@@ -154,8 +154,7 @@ export function JobView({ jobId, focus, onCustomizeMcp, onNew, onHome }: { jobId
   });
 
   const retry = attempt("Retry failed", async () => {
-    if (!newestLead) throw new Error("the session has no agent to retry with");
-    await sendToAgent(newestLead.id, "Try again.");
+    if (newestLead) await sendToAgent(newestLead.id, "Try again.");
     await refresh();
   });
 
@@ -235,7 +234,7 @@ export function JobView({ jobId, focus, onCustomizeMcp, onNew, onHome }: { jobId
       </p>
       {current && newestLead && subagents.length > 0 && !changesOpen && <AgentStrip lead={newestLead} subagents={subagents} current={current} asking={asking} tokens={tokens} />}
       {showMoment && <MergedMoment id={job.id} title={job.title} commit={outcome && "Merged" in outcome ? outcome.Merged.commit : undefined} onNew={onNew} onHome={onHome} />}
-      {summary && !showMoment && <SessionStatus summary={summary} onRetry={job?.status === "failed" && !failure ? retry : undefined} />}
+      {summary && !showMoment && <SessionStatus summary={summary} onRetry={job?.status === "failed" && !failure && newestLead ? retry : undefined} />}
       {current && <SettingsBanner key={current.id} agent={current} onRestart={refresh} />}
       {overlaps.map((overlap) => (
         <p key={overlap.job_id} className="chat-column text-caption text-muted">
