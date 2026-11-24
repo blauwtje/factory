@@ -307,6 +307,25 @@ function Steps() {
   );
 }
 
+export function doneToday(entries: Entry[], now: number) {
+  const today = new Date(now * 1000).toDateString();
+  return entries.filter(({ session }) => session.status === "merged" && session.lastActiveAt !== undefined && new Date(session.lastActiveAt * 1000).toDateString() === today).length;
+}
+
+function Calm({ merged, idle }: { merged: number; idle: boolean }) {
+  return (
+    <div className="flex flex-col gap-1">
+      {idle && (
+        <>
+          <p className="text-body text-ink">Nothing needs you right now.</p>
+          <p className="text-label text-muted">A good moment to start something new.</p>
+        </>
+      )}
+      {merged > 0 && <p className="text-label text-muted">Done today: {merged} merged</p>}
+    </div>
+  );
+}
+
 function sessionsOf(projects: ProjectSummary[]) {
   return projects
     .flatMap((project) => project.sessions.map((session) => ({ project, session })))
@@ -317,6 +336,7 @@ function Desk({ projects, initialPath, onOpen, onCreated }: Omit<Props, "compose
   const [prompt, setPrompt] = useState("");
   const [projectPath, setProjectPath] = useState(initialPath ?? "");
   const textarea = useRef<HTMLTextAreaElement>(null);
+  const [now] = useState(() => Date.now() / 1000);
   const [days] = usePref("sessionWindow", 0);
   const [archived] = usePref("showArchived", false);
   const all = sessionsOf(projects);
@@ -331,6 +351,8 @@ function Desk({ projects, initialPath, onOpen, onCreated }: Omit<Props, "compose
   ];
   const sections = blocks.filter((block) => block !== false);
   const next = nextStep(sessions);
+  const merged = doneToday(all, now);
+  const idle = all.length > 0 && needsYou.length === 0 && running.length === 0;
 
   useEffect(() => {
     void listProjects().then((recent) => setProjectPath((current) => current || recent[0]?.path || ""));
@@ -356,6 +378,7 @@ function Desk({ projects, initialPath, onOpen, onCreated }: Omit<Props, "compose
             <div className="flex flex-col gap-10 pt-6">
               {all.length === 0 && <Steps />}
               {next && <NextStepCard step={next} onOpen={onOpen} />}
+              {(idle || merged > 0) && <Calm merged={merged} idle={idle} />}
               {sections.map(({ title, count, body }) => (
                 <Section key={title} title={title} count={count}>
                   {body}
