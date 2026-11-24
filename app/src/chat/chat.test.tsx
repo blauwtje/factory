@@ -147,6 +147,9 @@ test("sending a message shows it and invokes send_message", async () => {
 
 test("permission key hints stay dimmed until the card itself has focus", async () => {
   await mounted();
+  const composer = screen.getByLabelText("Message");
+  fireEvent.change(composer, { target: { value: "half a message" } });
+  act(() => composer.focus());
   await send("a1", { ControlRequest: { request_id: "r1", tool_name: "Bash", input: { command: "ls" } } });
   const card = await screen.findByRole("region", { name: "Permission Bash" });
   const dimmed = () => [...card.querySelectorAll("kbd")].every((kbd) => kbd.classList.contains("opacity-60"));
