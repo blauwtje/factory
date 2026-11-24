@@ -352,9 +352,11 @@ test("a session with no agents says so instead of staying blank", async () => {
   expect(await screen.findByText(/No agents yet/)).toBeTruthy();
 });
 
-test("a merged session shows the Merged moment with both actions", async () => {
-  job = { id: "j1", status: "merged" };
+test("a session merged in this view shows the Merged moment with both actions", async () => {
+  job = { id: "j1", status: "done" };
   renderJob();
+  fireEvent.click(await screen.findByRole("button", { name: "Merge" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Confirm merge" }));
   fireEvent.click(await screen.findByRole("button", { name: "Start the next one" }));
   fireEvent.click(screen.getByRole("button", { name: "Back to Home" }));
   expect(onNew).toHaveBeenCalledTimes(1);

@@ -154,7 +154,8 @@ export function JobView({ jobId, focus, onCustomizeMcp, onNew, onHome }: { jobId
   });
 
   const retry = attempt("Retry failed", async () => {
-    if (newestLead) await sendToAgent(newestLead.id, "Try again.");
+    if (!newestLead) throw new Error("the session has no agent to retry with");
+    await sendToAgent(newestLead.id, "Try again.");
     await refresh();
   });
 
@@ -162,7 +163,7 @@ export function JobView({ jobId, focus, onCustomizeMcp, onNew, onHome }: { jobId
   const subagents = roster.filter((agent) => agent.kind !== "lead" && (agent.status !== "done" || agent.id === current?.id));
   const rawSummary = failure ?? (job && summarize(job, roster, asking, outcome, forecast, questioning));
   const merged = outcome !== undefined && "Merged" in outcome;
-  const showMoment = job !== undefined && onNew !== undefined && onHome !== undefined && (merged || job.status === "merged");
+  const showMoment = job !== undefined && onNew !== undefined && onHome !== undefined && merged;
   const conflicting = (outcome && "Conflict" in outcome) || (forecast && forecast !== "Clean");
   const working = roster.some((agent) => agent.status === "running");
   const action =
@@ -234,7 +235,7 @@ export function JobView({ jobId, focus, onCustomizeMcp, onNew, onHome }: { jobId
       </p>
       {current && newestLead && subagents.length > 0 && !changesOpen && <AgentStrip lead={newestLead} subagents={subagents} current={current} asking={asking} tokens={tokens} />}
       {showMoment && <MergedMoment id={job.id} title={job.title} commit={outcome && "Merged" in outcome ? outcome.Merged.commit : undefined} onNew={onNew} onHome={onHome} />}
-      {summary && !showMoment && <SessionStatus summary={summary} onRetry={job?.status === "failed" && !failure && newestLead ? retry : undefined} />}
+      {summary && !showMoment && <SessionStatus summary={summary} onRetry={job?.status === "failed" && !failure ? retry : undefined} />}
       {current && <SettingsBanner key={current.id} agent={current} onRestart={refresh} />}
       {overlaps.map((overlap) => (
         <p key={overlap.job_id} className="chat-column text-caption text-muted">

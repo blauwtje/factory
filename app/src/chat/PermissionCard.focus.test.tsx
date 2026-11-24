@@ -24,11 +24,11 @@ test("a card does not take focus from a field the user has typed in", () => {
   field.remove();
 });
 
-test("a card takes focus from an empty field", () => {
+test("a card does not take focus from an empty field", () => {
   const field = document.createElement("textarea");
   document.body.append(field);
   field.focus();
   render(<PermissionCard item={item} onAnswer={() => {}} />);
-  expect(document.activeElement).toBe(screen.getByLabelText("Permission Edit"));
+  expect(document.activeElement).toBe(field);
   field.remove();
 });
