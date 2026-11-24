@@ -12,8 +12,6 @@ import { SlashMenu, useSlashMenu } from "@/chat/SlashMenu";
 import { createJob, listProjects, projectAccounts, setProjectAccount } from "@/ipc";
 import { PermissionMenu } from "@/job/AgentControls";
 import { usePref } from "@/lib/prefs";
-import { Kbd } from "@/components/ui/kbd";
-import { isMac } from "@/lib/platform";
 import { cn } from "@/lib/utils";
 import { useLeadItems } from "@/new-job/lead";
 import { AccountChip } from "@/usage/AccountChip";
@@ -224,10 +222,6 @@ function NextStepCard({ step, onOpen }: { step: NextStep; onOpen: Props["onOpen"
           <span className="text-label text-muted">{step.action}</span>
         </span>
         <ProjectLine project={step.project} />
-        <span className="flex shrink-0 items-center gap-0.5" aria-hidden>
-          <Kbd>{isMac ? "⌘" : "Ctrl"}</Kbd>
-          <Kbd>J</Kbd>
-        </span>
       </SessionLink>
     </Section>
   );
