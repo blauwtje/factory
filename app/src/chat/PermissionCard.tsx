@@ -101,13 +101,6 @@ export function PermissionCard({
 
   useEffect(() => {
     if (!open) return;
-    const active = document.activeElement;
-    const typing = active instanceof HTMLTextAreaElement || active instanceof HTMLInputElement || (active instanceof HTMLElement && active.isContentEditable);
-    if (!typing) ref.current?.focus();
-  }, [open]);
-
-  useEffect(() => {
-    if (!open) return;
     function keyDown(event: KeyboardEvent) {
       if (event.defaultPrevented || event.target !== ref.current) return;
       const choice = choiceFor(event, choices);

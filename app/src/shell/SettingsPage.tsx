@@ -20,11 +20,12 @@ import { cn } from "@/lib/utils";
 import { UpdateRows } from "@/update/UpdateRows";
 import { cardClass, Panel, Row, Rows, Section, SettingRow } from "@/settings/parts";
 import { Mark } from "./brand";
+import { loadPermissionLog, loadStatsTab, loadUsagePage } from "./pages";
 import type { SettingsSection } from "./types";
 
-const PermissionLog = lazy(() => import("@/settings/PermissionLog").then((m) => ({ default: m.PermissionLog })));
-const StatsTab = lazy(() => import("@/stats/StatsTab").then((m) => ({ default: m.StatsTab })));
-const UsagePage = lazy(() => import("@/usage/UsagePage").then((m) => ({ default: m.UsagePage })));
+const PermissionLog = lazy(loadPermissionLog);
+const StatsTab = lazy(loadStatsTab);
+const UsagePage = lazy(loadUsagePage);
 
 export type ClaudeResult = { info: ClaudeInfo } | { error: string };
 

@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils";
 import type { SearchHit } from "@/ipc";
 import { CommandPalette } from "./CommandPalette";
 import { Home, type Compose } from "./Home";
+import { loadCustomizePage, loadSettingsPage, preloadPages } from "./pages";
 import { NAV_LABELS, SECTIONS, SettingsNav } from "./SettingsNav";
 import type { ClaudeResult } from "./SettingsPage";
 import { Sidebar, SidebarHeader } from "./Sidebar";
@@ -23,8 +24,8 @@ import { enableTranslucency } from "./translucency";
 import { withoutArchived, type Page, type ProjectSummary, type SessionSummary, type SettingsSection } from "./types";
 import "./shell.css";
 
-const CustomizePage = lazy(() => import("@/customize/CustomizePage").then((m) => ({ default: m.CustomizePage })));
-const SettingsPage = lazy(() => import("./SettingsPage").then((m) => ({ default: m.SettingsPage })));
+const CustomizePage = lazy(loadCustomizePage);
+const SettingsPage = lazy(loadSettingsPage);
 
 const CLAUDE_UNCHECKED: ClaudeResult = { error: "Claude was not checked" };
 
@@ -167,6 +168,8 @@ export function Shell({ projects, claude = CLAUDE_UNCHECKED, onSessionsChanged }
   useNotices(projects, select);
 
   useEffect(() => void enableTranslucency(), []);
+
+  useEffect(preloadPages, []);
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {

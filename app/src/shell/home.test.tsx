@@ -165,12 +165,12 @@ test("the lead model and effort prefs seed the composer pickers", async () => {
   expect(createJobArgs()).toEqual({ project_path: "~/code/web", prompt: "Tidy the README", model: "claude-haiku-5-5", effort: "low" });
 });
 
-test("a failed session is listed under Needs attention and shows a visible word in the sidebar", async () => {
+test("a failed session is the Next step and shows a visible word in the sidebar", async () => {
   const failed: ProjectSummary[] = [{ path: "~/code/app", name: "app", sessions: [{ id: "j2", title: "Broken build", status: "failed" }] }];
   render(<Shell projects={failed} />);
   await act(async () => {});
-  const needsYou = screen.getByRole("region", { name: "Needs attention" });
-  expect(within(needsYou).getByText("Broken build")).not.toBeNull();
+  const next = screen.getByRole("region", { name: "Next step" });
+  expect(within(next).getByText("Broken build")).not.toBeNull();
   const sidebar = screen.getByRole("navigation", { name: "Sessions" });
   expect(within(sidebar).getByText("Failed")).not.toBeNull();
 });
@@ -181,7 +181,8 @@ test("Needs attention lists a finished session as ready to merge and leaves out 
       path: "~/code/app",
       name: "app",
       sessions: [
-        { id: "j3", title: "Finished search", status: "done" },
+        { id: "j3", title: "Finished search", status: "done", lastActiveAt: 9 },
+        { id: "j6", title: "Earlier finish", status: "done", lastActiveAt: 1 },
         { id: "j4", title: "Old header work", status: "merged" },
         { id: "j5", title: "Busy refactor", status: "building" },
       ],

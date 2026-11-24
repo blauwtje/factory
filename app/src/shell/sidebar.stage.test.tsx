@@ -24,3 +24,10 @@ test("the track names its stage and fills the passed segments", () => {
   expect(track.children).toHaveLength(4);
   expect([...track.children].map((segment) => segment.classList.contains("bg-accent"))).toEqual([true, true, false, false]);
 });
+
+test("a failed session paints its current segment in the failed tone, not the progress accent", () => {
+  render(<StageTrack status="failed" />);
+  const segments = [...screen.getByRole("img", { name: "Stage 2 of 4: Build" }).children];
+  expect(segments.map((segment) => segment.classList.contains("bg-failed"))).toEqual([false, true, false, false]);
+  expect(segments[1].classList.contains("bg-accent")).toBe(false);
+});

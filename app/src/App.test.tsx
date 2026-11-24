@@ -97,7 +97,7 @@ test("a planning session with no agent at work is idle and asks for nothing", as
   render(<App />);
   expect(await within(await screen.findByRole("navigation", { name: "Sessions" })).findByText("Idle")).not.toBeNull();
   expect(screen.queryByText("Your turn")).toBeNull();
-  expect(screen.queryByRole("region", { name: "Needs attention" })).toBeNull();
+  expect(screen.queryByRole("region", { name: "Next step" })).toBeNull();
   expect(screen.queryByRole("region", { name: "Running" })).toBeNull();
 });
 
@@ -125,7 +125,7 @@ test("a second turn leaves Idle at its Init event and returns to Idle at its Res
   expect(sidebar.getByText("Idle")).not.toBeNull();
 });
 
-test("a session with an open permission request is listed under Needs attention", async () => {
+test("a session with an open permission request is offered as the Next step", async () => {
   mockIPC(
     (cmd) =>
       cmd === "list_jobs"
@@ -140,7 +140,7 @@ test("a session with an open permission request is listed under Needs attention"
   await within(await screen.findByRole("navigation", { name: "Sessions" })).findByText("Fix login");
   expect(screen.queryByRole("region", { name: "Needs attention" })).toBeNull();
   await act(() => emit("agent-event", { job_id: "j1", agent_id: "a1", event: { ControlRequest: { request_id: "r1", tool_name: "Bash", input: { command: "npm test" } } } }));
-  expect(within(screen.getByRole("region", { name: "Needs attention" })).getByText("Fix login")).not.toBeNull();
+  expect(within(screen.getByRole("region", { name: "Next step" })).getByText("Fix login")).not.toBeNull();
 });
 
 test("picking a colour in Settings sets the palette on the root", async () => {

@@ -51,3 +51,10 @@ test("Home shows no Next step card when nothing needs you", async () => {
   await mountShell([{ path: "~/code/app", name: "app", sessions: [{ id: "j3", title: "Add search", status: "building" }] }]);
   expect(screen.queryByRole("region", { name: "Next step" })).toBeNull();
 });
+
+test("the Next step session is not listed again under Needs attention", async () => {
+  await mountShell();
+  const list = screen.getByRole("region", { name: "Needs attention" });
+  expect(within(list).queryByText("Fix login")).toBeNull();
+  expect(within(list).getByText("Ship the header")).not.toBeNull();
+});

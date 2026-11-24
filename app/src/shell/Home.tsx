@@ -341,7 +341,8 @@ function Desk({ projects, initialPath, onOpen, onCreated }: Omit<Props, "compose
   const [archived] = usePref("showArchived", false);
   const all = sessionsOf(projects);
   const sessions = all.filter(({ session }) => session.status !== "merged" && visible(session, { window: days, archived }));
-  const needsYou = sessions.filter(({ session }) => NEEDS_YOU.includes(STATUS_TONE[session.status]));
+  const next = nextStep(sessions);
+  const needsYou = sessions.filter(({ session }) => session !== next?.session && NEEDS_YOU.includes(STATUS_TONE[session.status]));
   const running = sessions.filter(({ session }) => STATUS_TONE[session.status] === "running");
   const recent = sessions.filter(({ session }) => !NEEDS_YOU.includes(STATUS_TONE[session.status]) && STATUS_TONE[session.status] !== "running").slice(0, RECENT);
   const blocks: (Block | false)[] = [
@@ -350,9 +351,8 @@ function Desk({ projects, initialPath, onOpen, onCreated }: Omit<Props, "compose
     recent.length > 0 && { title: "Recent", count: recent.length, body: <Recent entries={recent} onOpen={onOpen} /> },
   ];
   const sections = blocks.filter((block) => block !== false);
-  const next = nextStep(sessions);
   const merged = doneToday(all, now);
-  const idle = all.length > 0 && needsYou.length === 0 && running.length === 0;
+  const idle = all.length > 0 && !next && needsYou.length === 0 && running.length === 0;
 
   useEffect(() => {
     void listProjects().then((recent) => setProjectPath((current) => current || recent[0]?.path || ""));

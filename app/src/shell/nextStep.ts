@@ -5,7 +5,7 @@ type Entry = { project: ProjectSummary; session: SessionSummary };
 export type NextStep = Entry & { action: string };
 
 const KINDS: { action: string; matches: (session: SessionSummary) => boolean }[] = [
-  { action: "Answer the request", matches: (session) => session.needsReply === true },
+  { action: "Answer the request", matches: (session) => session.needsReply === true && session.status !== "awaiting_approval" },
   { action: "Approve the plan", matches: (session) => session.status === "awaiting_approval" },
   { action: "Look at what failed", matches: (session) => session.status === "failed" },
   { action: "Merge the changes", matches: (session) => session.status === "done" },

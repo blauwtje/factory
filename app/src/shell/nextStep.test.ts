@@ -29,3 +29,8 @@ test("within a kind the session untouched the longest comes first", () => {
 test("archived sessions are skipped", () => {
   expect(nextStep([entry("gone", "awaiting_approval", { archived: true }), entry("kept", "done")])?.session.id).toBe("kept");
 });
+
+test("a plan awaiting approval that also needs a reply is the plan to approve", () => {
+  const found = nextStep([entry("plan", "awaiting_approval", { needsReply: true })]);
+  expect(found?.action).toBe("Approve the plan");
+});
