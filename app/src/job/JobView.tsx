@@ -154,7 +154,7 @@ export function JobView({ jobId, focus, onCustomizeMcp }: { jobId: string; focus
 
   const current = roster.find((a) => a.id === selected) ?? newestLead ?? roster[0];
   const subagents = roster.filter((agent) => agent.kind !== "lead" && (agent.status !== "done" || agent.id === current?.id));
-  const summary = failure ?? (job && summarize(job, roster, asking, outcome, forecast, questioning));
+  const rawSummary = failure ?? (job && summarize(job, roster, asking, outcome, forecast, questioning));
   const merged = outcome !== undefined && "Merged" in outcome;
   const conflicting = (outcome && "Conflict" in outcome) || (forecast && forecast !== "Clean");
   const working = roster.some((agent) => agent.status === "running");
@@ -164,6 +164,10 @@ export function JobView({ jobId, focus, onCustomizeMcp }: { jobId: string; focus
       : job?.status === "done" && !merged
         ? ({ kind: "merge", run: merge } as const)
         : undefined;
+  const askers = roster.filter((agent) => asking.has(agent.id));
+  const requestShownInChat =
+    askers.length > 0 ? askers.every((agent) => agent.id === current?.id) : action?.kind === "approve" && current?.id === newestLead?.id;
+  const summary = rawSummary?.tone === "approval" && requestShownInChat ? undefined : rawSummary;
 
   const tokens = new Map(sessionTotals?.agents.map(({ agent_id, tokens }) => [agent_id, tokens]));
   const latest = busMessages.at(-1);

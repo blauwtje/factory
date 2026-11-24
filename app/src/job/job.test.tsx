@@ -187,26 +187,34 @@ test("with merge confirmation turned off, Merge merges at once", async () => {
   expect(screen.queryByRole("button", { name: "Confirm merge" })).toBeNull();
 });
 
-test("the session header names the agent that asks for permission until it moves on", async () => {
-  renderJob();
-  await screen.findByRole("button", { name: /Model/ });
-  await emit("agent-event", {
-    agent_id: "a1",
-    event: { ControlRequest: { request_id: "r1", tool_name: "Bash", input: { command: "npm test" } } },
-  });
-  expect(await screen.findByText("lead needs your permission")).not.toBeNull();
-  await emit("agent-event", { agent_id: "a1", event: { TextDelta: { text: "ok" } } });
-  await waitFor(() => expect(screen.queryByText("lead needs your permission")).toBeNull());
+const permission = (agent_id: string) => ({
+  agent_id,
+  event: { ControlRequest: { request_id: "r1", tool_name: "Bash", input: { command: "npm test" } } },
+});
+const question = (agent_id: string) => ({
+  agent_id,
+  event: { ControlRequest: { request_id: "r1", tool_name: "AskUserQuestion", input: { questions: [] } } },
 });
 
-test("the session header says the agent has a question when it asks one", async () => {
+test("the session header names another agent that asks for permission until it moves on, and hides for the open agent", async () => {
   renderJob();
   await screen.findByRole("button", { name: /Model/ });
-  await emit("agent-event", {
-    agent_id: "a1",
-    event: { ControlRequest: { request_id: "r1", tool_name: "AskUserQuestion", input: { questions: [] } } },
-  });
-  expect(await screen.findByText("lead has a question")).not.toBeNull();
+  await emit("agent-event", permission("a2"));
+  expect(await screen.findByText("builder needs your permission")).not.toBeNull();
+  await emit("agent-event", { agent_id: "a2", event: { TextDelta: { text: "ok" } } });
+  await waitFor(() => expect(screen.queryByText("builder needs your permission")).toBeNull());
+  await emit("agent-event", permission("a1"));
+  await screen.findAllByRole("button", { name: /Allow/ });
+  expect(screen.queryByText("lead needs your permission")).toBeNull();
+});
+
+test("the session header says another agent has a question, and hides for the open agent", async () => {
+  renderJob();
+  await screen.findByRole("button", { name: /Model/ });
+  await emit("agent-event", question("a2"));
+  expect(await screen.findByText("builder has a question")).not.toBeNull();
+  await emit("agent-event", question("a1"));
+  await waitFor(() => expect(screen.queryByText("lead has a question")).toBeNull());
 });
 
 test("the session header shows the agent working from the Init event of a new turn", async () => {
