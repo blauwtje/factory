@@ -77,9 +77,11 @@ test("archived sessions show in their project group only when asked", async () =
   expect(screen.queryByRole("heading", { name: /Archived/ })).toBeNull();
 });
 
-test("a row shows the branch without its prefix and the total context", () => {
+test("a row shows its stage and keeps the branch and total context in a tooltip", () => {
   renderSidebar();
   const row = screen.getByTitle("Beta").closest("div") as HTMLElement;
-  expect(within(row).getByText("fix-login")).not.toBeNull();
-  expect(within(row).getByText("42k")).not.toBeNull();
+  expect(within(row).getByRole("img", { name: /^Stage \d of 4: / })).not.toBeNull();
+  expect(within(row).queryByText("fix-login")).toBeNull();
+  expect(within(row).queryByText("42k")).toBeNull();
+  expect(screen.getByTitle("fix-login · 42k tokens")).not.toBeNull();
 });

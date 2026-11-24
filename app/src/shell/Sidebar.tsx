@@ -1,5 +1,5 @@
 import { ContextMenu } from "@base-ui/react/context-menu";
-import { Archive, ArchiveRestore, ChevronRight, Copy, Ellipsis, FolderOpen, GitBranch, PanelLeftClose, Pencil, Pin, PinOff, Search, Settings, SlidersVertical, SquarePen, SquareTerminal, Trash2, Type, type LucideIcon } from "lucide-react";
+import { Archive, ArchiveRestore, ChevronRight, Copy, Ellipsis, FolderOpen, PanelLeftClose, Pencil, Pin, PinOff, Search, Settings, SlidersVertical, SquarePen, SquareTerminal, Trash2, Type, type LucideIcon } from "lucide-react";
 import { useState, type MouseEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -16,6 +16,7 @@ import { UsageMeter } from "@/usage/UsageMeter";
 import { Mark, ProjectAvatar } from "./brand";
 import { DeleteSessionDialog } from "./DeleteSessionDialog";
 import { RenameSessionDialog } from "./RenameSessionDialog";
+import { StageTrack } from "./StageTrack";
 import { arrange, branchName, compactTokens, needsReply, type Arranged } from "./arrange";
 import { STATUS_WORD, StatusDot } from "./status";
 import { relativeTime } from "./time";
@@ -119,6 +120,7 @@ function SessionRow({ selected, onChanged, ...rest }: RowProps) {
   const word = session.needsReply && session.status !== "awaiting_approval" ? "Needs reply" : STATUS_LABELS[session.status];
   const stamp = session.lastActiveAt ?? session.createdAt;
   const branch = session.branch ? branchName(session.branch) : session.worktree;
+  const details = [branch, session.contextTokens !== undefined && `${compactTokens(session.contextTokens)} tokens`].filter(Boolean).join(" · ") || undefined;
   const actions: ActionsProps = {
     ...rest,
     onRename: () => setRenaming(true),
@@ -188,16 +190,10 @@ function SessionRow({ selected, onChanged, ...rest }: RowProps) {
                 </span>
               )}
             </span>
-            <span className="flex w-full min-w-0 items-center gap-1.5 text-caption text-muted">
+            <span title={details} className="flex w-full min-w-0 items-center gap-1.5 text-caption text-muted">
               {asking ? <span aria-hidden className="size-2 shrink-0 rounded-full bg-accent shadow-[0_0_0_3px_var(--accent-soft)]" /> : <StatusDot status={session.status} />}
               <span className={cn("shrink-0", asking ? "font-medium text-accent-text" : STATUS_WORD[session.status]?.className)}>{word}</span>
-              {branch && (
-                <span className="flex min-w-0 items-center gap-1">
-                  <GitBranch aria-hidden className="size-3 shrink-0 text-faint" />
-                  <span className="truncate font-mono">{branch}</span>
-                </span>
-              )}
-              {session.contextTokens !== undefined && <span className="ml-auto shrink-0 tabular-nums text-faint">{compactTokens(session.contextTokens)}</span>}
+              <StageTrack status={session.status} className="ml-auto" />
             </span>
           </button>
           <DropdownMenu>
