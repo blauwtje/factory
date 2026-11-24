@@ -19,6 +19,7 @@ import { BranchChip } from "./BranchChip";
 import { BusTimeline } from "./BusTimeline";
 import { ChangesPanel } from "./ChangesPanel";
 import { PullRequestChips, useJobLinks } from "./PullRequestChips";
+import { MergedMoment } from "./MergedMoment";
 import { ActionButton, SessionStatus } from "./SessionBar";
 import { SessionStatusMenu } from "./SessionStatusMenu";
 import { SettingsBanner } from "./SettingsBanner";
@@ -54,7 +55,7 @@ function toBusMessage(agentId: string, event: StreamEvent): BusMessage | undefin
   return { id, text: [tool, input.name].filter(Boolean).join(" "), label: BUS_LABELS[tool](target), agentId, target, at: Date.now() };
 }
 
-export function JobView({ jobId, focus, onCustomizeMcp }: { jobId: string; focus?: Focus; onCustomizeMcp?: () => void }) {
+export function JobView({ jobId, focus, onCustomizeMcp, onNew, onHome }: { jobId: string; focus?: Focus; onCustomizeMcp?: () => void; onNew?: () => void; onHome?: () => void }) {
   const [agents, setAgents] = useState<AgentRow[] | undefined>(() => cached(`agents:${jobId}`));
   const [job, setJob] = useState<JobRow | undefined>(() => readPersisted<JobRow[]>("jobs")?.find((j) => j.id === jobId));
   const [outcome, setOutcome] = useState<MergeOutcome>();
@@ -161,6 +162,7 @@ export function JobView({ jobId, focus, onCustomizeMcp }: { jobId: string; focus
   const subagents = roster.filter((agent) => agent.kind !== "lead" && (agent.status !== "done" || agent.id === current?.id));
   const rawSummary = failure ?? (job && summarize(job, roster, asking, outcome, forecast, questioning));
   const merged = outcome !== undefined && "Merged" in outcome;
+  const showMoment = job !== undefined && onNew !== undefined && onHome !== undefined && (merged || job.status === "merged");
   const conflicting = (outcome && "Conflict" in outcome) || (forecast && forecast !== "Clean");
   const working = roster.some((agent) => agent.status === "running");
   const action =
@@ -231,7 +233,8 @@ export function JobView({ jobId, focus, onCustomizeMcp }: { jobId: string; focus
         {latest && `${latestSender} ${latest.label}`}
       </p>
       {current && newestLead && subagents.length > 0 && !changesOpen && <AgentStrip lead={newestLead} subagents={subagents} current={current} asking={asking} tokens={tokens} />}
-      {summary && <SessionStatus summary={summary} onRetry={job?.status === "failed" && !failure && newestLead ? retry : undefined} />}
+      {showMoment && <MergedMoment id={job.id} title={job.title} commit={outcome && "Merged" in outcome ? outcome.Merged.commit : undefined} onNew={onNew} onHome={onHome} />}
+      {summary && !showMoment && <SessionStatus summary={summary} onRetry={job?.status === "failed" && !failure && newestLead ? retry : undefined} />}
       {current && <SettingsBanner key={current.id} agent={current} onRestart={refresh} />}
       {overlaps.map((overlap) => (
         <p key={overlap.job_id} className="chat-column text-caption text-muted">

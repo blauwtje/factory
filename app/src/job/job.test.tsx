@@ -7,11 +7,14 @@ import { BusTimeline } from "./BusTimeline";
 import { JobView } from "./JobView";
 import type { AgentRow, JobState, MergeForecast, MergeOutcome } from "./types";
 
+const onNew = vi.fn();
+const onHome = vi.fn();
+
 function renderJob() {
   return render(
     <TitleActionsProvider>
       <TitleActionsSlot />
-      <JobView jobId="j1" />
+      <JobView jobId="j1" onNew={onNew} onHome={onHome} />
     </TitleActionsProvider>,
   );
 }
@@ -31,6 +34,8 @@ let cleanedUp: boolean;
 let sessionTotal: { input: number; cache_write: number; cache_read: number; output: number; uncached: number };
 
 beforeEach(() => {
+  onNew.mockClear();
+  onHome.mockClear();
   calls = [];
   job = { id: "j1", status: "building" };
   roster = agents;
@@ -118,7 +123,7 @@ test("a done job shows Merge, asks to confirm and shows the merged commit", asyn
   fireEvent.click(await screen.findByRole("button", { name: "Merge" }));
   expect(calls.map((c) => c.cmd)).not.toContain("merge_job");
   fireEvent.click(await screen.findByRole("button", { name: "Confirm merge" }));
-  expect(await screen.findByText("Merged abc1234")).not.toBeNull();
+  expect(await screen.findByText("abc1234")).not.toBeNull();
   expect(calls.find((c) => c.cmd === "merge_job")!.args).toEqual({ job_id: "j1" });
 });
 
@@ -183,7 +188,7 @@ test("with merge confirmation turned off, Merge merges at once", async () => {
   job = { id: "j1", status: "done" };
   renderJob();
   fireEvent.click(await screen.findByRole("button", { name: "Merge" }));
-  expect(await screen.findByText("Merged abc1234")).not.toBeNull();
+  expect(await screen.findByText("abc1234")).not.toBeNull();
   expect(screen.queryByRole("button", { name: "Confirm merge" })).toBeNull();
 });
 
@@ -345,4 +350,13 @@ test("a session with no agents says so instead of staying blank", async () => {
   mockIPC((cmd) => (cmd === "list_agents" || cmd === "list_jobs" ? [] : undefined), { shouldMockEvents: true });
   renderJob();
   expect(await screen.findByText(/No agents yet/)).toBeTruthy();
+});
+
+test("a merged session shows the Merged moment with both actions", async () => {
+  job = { id: "j1", status: "merged" };
+  renderJob();
+  fireEvent.click(await screen.findByRole("button", { name: "Start the next one" }));
+  fireEvent.click(screen.getByRole("button", { name: "Back to Home" }));
+  expect(onNew).toHaveBeenCalledTimes(1);
+  expect(onHome).toHaveBeenCalledTimes(1);
 });

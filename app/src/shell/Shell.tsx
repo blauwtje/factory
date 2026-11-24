@@ -249,7 +249,7 @@ export function Shell({ projects, claude = CLAUDE_UNCHECKED, onSessionsChanged }
                       <CustomizePage section={section} project={customizeProject} onProject={setCustomizeProject} onSection={setSection} />
                     </div>
                   )}
-                  {page === "session" && selectedId && <JobView key={selectedId} jobId={selectedId} focus={focus} onCustomizeMcp={() => openOverlay("customize", "mcp")} />}
+                  {page === "session" && selectedId && <JobView key={selectedId} jobId={selectedId} focus={focus} onCustomizeMcp={() => openOverlay("customize", "mcp")} onNew={() => newSession(selected?.project.path)} onHome={() => select(null)} />}
                   {page === "home" && <Home projects={live} compose={compose} onOpen={select} onCreated={created} />}
                 </div>
               </main>
