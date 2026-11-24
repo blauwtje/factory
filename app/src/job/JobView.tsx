@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Tabs } from "@base-ui/react/tabs";
-import { ChatView, type Focus } from "@/chat/ChatView";
+import { ChatView, sendToAgent, type Focus } from "@/chat/ChatView";
 import { ChevronDown, Users } from "lucide-react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { approvePlan, listAgents, listJobs, jobOverlaps, mergeForecast, mergeJob, onAgentEvent, resolveConflicts, onTokens, sessionTokens, type JobRow, type Overlap, type SessionTokens } from "@/ipc";
@@ -152,6 +152,11 @@ export function JobView({ jobId, focus, onCustomizeMcp }: { jobId: string; focus
     await refresh();
   });
 
+  const retry = attempt("Retry failed", async () => {
+    if (newestLead) await sendToAgent(newestLead.id, "Try again.");
+    await refresh();
+  });
+
   const current = roster.find((a) => a.id === selected) ?? newestLead ?? roster[0];
   const subagents = roster.filter((agent) => agent.kind !== "lead" && (agent.status !== "done" || agent.id === current?.id));
   const rawSummary = failure ?? (job && summarize(job, roster, asking, outcome, forecast, questioning));
@@ -226,7 +231,7 @@ export function JobView({ jobId, focus, onCustomizeMcp }: { jobId: string; focus
         {latest && `${latestSender} ${latest.label}`}
       </p>
       {current && newestLead && subagents.length > 0 && !changesOpen && <AgentStrip lead={newestLead} subagents={subagents} current={current} asking={asking} tokens={tokens} />}
-      {summary && <SessionStatus summary={summary} />}
+      {summary && <SessionStatus summary={summary} onRetry={job?.status === "failed" && !failure && newestLead ? retry : undefined} />}
       {current && <SettingsBanner key={current.id} agent={current} onRestart={refresh} />}
       {overlaps.map((overlap) => (
         <p key={overlap.job_id} className="chat-column text-caption text-muted">

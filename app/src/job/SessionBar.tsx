@@ -100,7 +100,7 @@ export function ActionButton({ action }: { action: Action }) {
   );
 }
 
-export function SessionStatus({ summary }: { summary: Summary }) {
+export function SessionStatus({ summary, onRetry }: { summary: Summary; onRetry?: () => void }) {
   const look = TONES[summary.tone];
   const Icon = look.icon;
   return (
@@ -117,6 +117,11 @@ export function SessionStatus({ summary }: { summary: Summary }) {
           <span className={cn("min-w-0 font-medium [overflow-wrap:anywhere]", look.title)}>{summary.title}</span>
           <span className="text-pretty text-muted">{summary.detail}</span>
         </p>
+        {onRetry && (
+          <Button variant="outline" size="sm" className="ml-auto shrink-0" onClick={onRetry}>
+            Retry
+          </Button>
+        )}
       </motion.div>
     </section>
   );
