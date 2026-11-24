@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 import { ConfirmDialog } from "@/settings/ConfirmDialog";
 import { cardClass } from "@/settings/parts";
 import { focusRow, ItemDetail, type Detail } from "./ItemBrowser";
+import { setLeaveGuard } from "./guard";
 import { isOwn, KINDS } from "./kinds";
 
 type EditKind = CustomizeSaveRequest["kind"];
@@ -202,9 +203,6 @@ export function NewMenu({ kind, project, extra, onNew }: Places) {
   );
 }
 
-let leaveGuard: ((then: () => void) => void) | null = null;
-export const guardLeave = (then: () => void) => (leaveGuard ? leaveGuard(then) : then());
-
 export function useItemEditor(project: string | null, reload: () => Promise<Customize | void>, items: CustomizeItem[] = []) {
   const [selected, setSelected] = useState<string | null>(null);
   const [editing, setEditing] = useState<Editing | null>(null);
@@ -216,9 +214,9 @@ export function useItemEditor(project: string | null, reload: () => Promise<Cust
 
   useEffect(() => {
     if (!unsaved) return;
-    leaveGuard = (then) => setLeaving(() => then);
+    setLeaveGuard((then) => setLeaving(() => then));
     return () => {
-      leaveGuard = null;
+      setLeaveGuard(null);
     };
   }, [unsaved]);
 

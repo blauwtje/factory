@@ -149,7 +149,7 @@ test("picking a colour in Settings sets the palette on the root", async () => {
   expect(document.documentElement.dataset.palette).toBe("graphite");
   fireEvent.click(screen.getByRole("button", { name: "Settings" }));
   await act(async () => {});
-  fireEvent.click(within(screen.getByRole("group", { name: "Color" })).getByRole("button", { name: "Red" }));
+  fireEvent.click(within(await screen.findByRole("group", { name: "Color" })).getByRole("button", { name: "Red" }));
   expect(document.documentElement.dataset.palette).toBe("oxide");
 });
 

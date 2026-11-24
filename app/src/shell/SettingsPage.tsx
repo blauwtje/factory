@@ -2,7 +2,7 @@ import { getVersion } from "@tauri-apps/api/app";
 import { Toggle } from "@base-ui/react/toggle";
 import { ToggleGroup } from "@base-ui/react/toggle-group";
 import { Copy, RefreshCw } from "lucide-react";
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { ModelMenu } from "@/components/ai/model-menu";
@@ -18,12 +18,13 @@ import { PALETTES, useScheme, type Palette } from "@/lib/theme";
 import { useLeadItems } from "@/new-job/lead";
 import { cn } from "@/lib/utils";
 import { UpdateRows } from "@/update/UpdateRows";
-import { PermissionLog } from "@/settings/PermissionLog";
-import { StatsTab } from "@/stats/StatsTab";
-import { UsagePage } from "@/usage/UsagePage";
 import { cardClass, Panel, Row, Rows, Section, SettingRow } from "@/settings/parts";
 import { Mark } from "./brand";
 import type { SettingsSection } from "./types";
+
+const PermissionLog = lazy(() => import("@/settings/PermissionLog").then((m) => ({ default: m.PermissionLog })));
+const StatsTab = lazy(() => import("@/stats/StatsTab").then((m) => ({ default: m.StatsTab })));
+const UsagePage = lazy(() => import("@/usage/UsagePage").then((m) => ({ default: m.UsagePage })));
 
 export type ClaudeResult = { info: ClaudeInfo } | { error: string };
 
@@ -350,14 +351,18 @@ function Content({ section, claude, onResult }: { section: SettingsSection; clau
   if (section === "permissions") {
     return (
       <Section title="Permission log" description="Every permission you answered, per project. Kept on this computer only.">
-        <PermissionLog />
+        <Suspense fallback={null}>
+          <PermissionLog />
+        </Suspense>
       </Section>
     );
   }
   if (section === "usage") {
     return (
       <Section title="Usage" description="The limits of your Claude accounts and which projects use which." wide>
-        <UsagePage />
+        <Suspense fallback={null}>
+          <UsagePage />
+        </Suspense>
         <UsageRows />
       </Section>
     );
@@ -388,7 +393,11 @@ function StatisticsSection() {
     statsProject = path;
     setProject(path);
   };
-  return <StatsTab key={project} project={project} onProject={pick} />;
+  return (
+    <Suspense fallback={null}>
+      <StatsTab key={project} project={project} onProject={pick} />
+    </Suspense>
+  );
 }
 
 export function SettingsPage({ claude, section }: { claude: ClaudeResult; section: SettingsSection }) {

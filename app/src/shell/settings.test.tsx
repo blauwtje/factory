@@ -115,7 +115,7 @@ test("Customize is its own page with its own navigation and breadcrumb, ", async
 test("Statistics is a section of Settings", async () => {
   await openSettings();
   fireEvent.click(within(settingsNav()!).getByRole("button", { name: "Statistics" }));
-  expect(statisticsHeading()).not.toBeNull();
+  await waitFor(() => expect(statisticsHeading()).not.toBeNull());
 });
 
 test("choosing a section shows its page and names it in the breadcrumb", async () => {

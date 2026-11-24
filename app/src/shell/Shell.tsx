@@ -1,12 +1,11 @@
 import { House, PanelLeftOpen } from "lucide-react";
 import { AnimatePresence, motion, useIsPresent, type Variants } from "motion/react";
-import { useEffect, useRef, useState, type MouseEvent, type ReactNode, type Ref, type TransitionEvent } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type MouseEvent, type ReactNode, type Ref, type TransitionEvent } from "react";
 import { Group, Panel, Separator, useDefaultLayout, usePanelRef } from "react-resizable-panels";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import type { Focus } from "@/chat/ChatView";
-import { CustomizePage } from "@/customize/CustomizePage";
-import { guardLeave } from "@/customize/ItemEditor";
+import { guardLeave } from "@/customize/guard";
 import { JobView } from "@/job/JobView";
 import { duration, ease } from "@/lib/motion";
 import { isMac } from "@/lib/platform";
@@ -15,7 +14,7 @@ import type { SearchHit } from "@/ipc";
 import { CommandPalette } from "./CommandPalette";
 import { Home, type Compose } from "./Home";
 import { NAV_LABELS, SECTIONS, SettingsNav } from "./SettingsNav";
-import { SettingsPage, type ClaudeResult } from "./SettingsPage";
+import type { ClaudeResult } from "./SettingsPage";
 import { Sidebar, SidebarHeader } from "./Sidebar";
 import { StatusBadge } from "./status";
 import { TitleActionsProvider, TitleActionsSlot } from "./title-actions";
@@ -23,6 +22,9 @@ import { useNotices } from "./notices";
 import { enableTranslucency } from "./translucency";
 import { withoutArchived, type Page, type ProjectSummary, type SessionSummary, type SettingsSection } from "./types";
 import "./shell.css";
+
+const CustomizePage = lazy(() => import("@/customize/CustomizePage").then((m) => ({ default: m.CustomizePage })));
+const SettingsPage = lazy(() => import("./SettingsPage").then((m) => ({ default: m.SettingsPage })));
 
 const CLAUDE_UNCHECKED: ClaudeResult = { error: "Claude was not checked" };
 
@@ -243,10 +245,16 @@ export function Shell({ projects, claude = CLAUDE_UNCHECKED, onSessionsChanged }
               </header>
               <main className="flex min-h-0 flex-1 flex-col overflow-hidden">
                 <div key={page === "session" ? selectedId : page} data-enter={isOverlay(page) ? undefined : ""} className="flex min-h-0 flex-1 flex-col">
-                  {page === "settings" && <SettingsPage claude={claude} section={section} />}
+                  {page === "settings" && (
+                    <Suspense fallback={null}>
+                      <SettingsPage claude={claude} section={section} />
+                    </Suspense>
+                  )}
                   {page === "customize" && (
                     <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto px-8 pb-6 pt-10">
-                      <CustomizePage section={section} project={customizeProject} onProject={setCustomizeProject} onSection={setSection} />
+                      <Suspense fallback={null}>
+                        <CustomizePage section={section} project={customizeProject} onProject={setCustomizeProject} onSection={setSection} />
+                      </Suspense>
                     </div>
                   )}
                   {page === "session" && selectedId && <JobView key={selectedId} jobId={selectedId} focus={focus} onCustomizeMcp={() => openOverlay("customize", "mcp")} onNew={() => newSession(selected?.project.path)} onHome={() => select(null)} />}

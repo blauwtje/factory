@@ -15,7 +15,8 @@ import { ProjectPicker } from "@/shell/ProjectPicker";
 import { SECTIONS } from "@/shell/SettingsNav";
 import type { SettingsSection } from "@/shell/types";
 import { ItemBrowser, ReadOnlyMark, type Detail } from "./ItemBrowser";
-import { canEdit, guardLeave, NewButton, NewMenu, useItemEditor } from "./ItemEditor";
+import { guardLeave } from "./guard";
+import { canEdit, NewButton, NewMenu, useItemEditor } from "./ItemEditor";
 import { inSection, isOwn, kindOf, KINDS } from "./kinds";
 import { Overview } from "./Overview";
 
