@@ -12,6 +12,8 @@ import { SlashMenu, useSlashMenu } from "@/chat/SlashMenu";
 import { createJob, listProjects, projectAccounts, setProjectAccount } from "@/ipc";
 import { PermissionMenu } from "@/job/AgentControls";
 import { usePref } from "@/lib/prefs";
+import { Kbd } from "@/components/ui/kbd";
+import { isMac } from "@/lib/platform";
 import { cn } from "@/lib/utils";
 import { useLeadItems } from "@/new-job/lead";
 import { AccountChip } from "@/usage/AccountChip";
@@ -24,6 +26,7 @@ import { ProjectPicker } from "./ProjectPicker";
 import { visible } from "./arrange";
 import { STATUS_TONE, STATUS_WORD, StatusDot } from "./status";
 import { dayPart } from "./greeting";
+import { nextStep, type NextStep } from "./nextStep";
 import { relativeTime } from "./time";
 import { STATUS_LABELS, type ProjectSummary, type SessionSummary } from "./types";
 
@@ -211,6 +214,25 @@ function ProjectLine({ project, children }: { project: ProjectSummary; children?
 const ROW = "flex items-center gap-3 px-3 py-2.5 transition-colors duration-(--duration-press) hover:bg-active/60 focus-visible:bg-active/60";
 const LIST = "-mx-3 flex flex-col divide-y divide-rule";
 
+function NextStepCard({ step, onOpen }: { step: NextStep; onOpen: Props["onOpen"] }) {
+  return (
+    <Section title="Next step">
+      <SessionLink id={step.session.id} onOpen={onOpen} className="flex items-center gap-3 rounded-xl border border-rule bg-raised px-4 py-3.5 transition-colors duration-(--duration-press) hover:bg-active/60 focus-visible:bg-active/60">
+        <StatusDot status={step.session.status} />
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className="truncate text-body font-medium text-ink">{step.session.title}</span>
+          <span className="text-label text-muted">{step.action}</span>
+        </span>
+        <ProjectLine project={step.project} />
+        <span className="flex shrink-0 items-center gap-0.5" aria-hidden>
+          <Kbd>{isMac ? "⌘" : "Ctrl"}</Kbd>
+          <Kbd>J</Kbd>
+        </span>
+      </SessionLink>
+    </Section>
+  );
+}
+
 const NEEDS_YOU: string[] = ["approval", "failed", "done"];
 const READY_TO_MERGE = { label: "Ready to merge", className: "text-done-ink" };
 
@@ -314,6 +336,7 @@ function Desk({ projects, initialPath, onOpen, onCreated }: Omit<Props, "compose
     recent.length > 0 && { title: "Recent", count: recent.length, body: <Recent entries={recent} onOpen={onOpen} /> },
   ];
   const sections = blocks.filter((block) => block !== false);
+  const next = nextStep(sessions);
 
   useEffect(() => {
     void listProjects().then((recent) => setProjectPath((current) => current || recent[0]?.path || ""));
@@ -338,6 +361,7 @@ function Desk({ projects, initialPath, onOpen, onCreated }: Omit<Props, "compose
             {projectPath && <ProjectNotice path={projectPath} />}
             <div className="flex flex-col gap-10 pt-6">
               {all.length === 0 && <Steps />}
+              {next && <NextStepCard step={next} onOpen={onOpen} />}
               {sections.map(({ title, count, body }) => (
                 <Section key={title} title={title} count={count}>
                   {body}

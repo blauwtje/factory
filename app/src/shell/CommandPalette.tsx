@@ -6,9 +6,11 @@ import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Kbd } from "@/components/ui/kbd";
 import { searchSessions, type SearchHit } from "@/ipc";
 import { ProjectAvatar } from "./brand";
+import { isMac } from "@/lib/platform";
 import { cn } from "@/lib/utils";
+import { nextStep } from "./nextStep";
 import { STATUS_TONE, STATUS_WORD, StatusDot } from "./status";
-import { STATUS_LABELS, type JobStatus, type ProjectSummary, type SessionSummary } from "./types";
+import { STATUS_LABELS, type JobStatus, type ProjectSummary, type SessionSummary, withoutArchived } from "./types";
 
 type Props = {
   open: boolean;
@@ -67,6 +69,18 @@ export function CommandPalette({ open, onOpenChange, projects, onSelect, onOpenH
     document.addEventListener("keydown", toggle);
     return () => document.removeEventListener("keydown", toggle);
   }, [open, onOpenChange]);
+
+  useEffect(() => {
+    function openNextStep(event: KeyboardEvent) {
+      if (event.key !== "j" || !(isMac ? event.metaKey : event.ctrlKey)) return;
+      const next = nextStep(withoutArchived(projects).flatMap((project) => project.sessions.map((session) => ({ project, session }))));
+      if (!next) return;
+      event.preventDefault();
+      onSelect(next.session.id);
+    }
+    document.addEventListener("keydown", openNextStep);
+    return () => document.removeEventListener("keydown", openNextStep);
+  }, [projects, onSelect]);
 
   const [query, setQuery] = useState("");
   const [hits, setHits] = useState<SearchHit[]>([]);
