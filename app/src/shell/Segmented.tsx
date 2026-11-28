@@ -2,7 +2,7 @@ import { Toggle } from "@base-ui/react/toggle";
 import { ToggleGroup } from "@base-ui/react/toggle-group";
 import { cn } from "@/lib/utils";
 
-export type Segment<T extends string> = { value: T; label: string; title: string; keyshortcuts?: string };
+export type Segment<T extends string> = { value: T; label: string; title?: string; keyshortcuts?: string };
 
 type Props<T extends string> = { label: string; segments: Segment<T>[]; value: T; onChange: (value: T) => void; className?: string };
 

@@ -21,7 +21,7 @@ export function modeOfKey(event: { key: string; metaKey: boolean; ctrlKey: boole
   return MODES[Number(event.key) - 1]?.value;
 }
 
-type Props = { value: Mode; onChange: (mode: Mode) => void; label?: string; className?: string };
+type Props = { value: Mode; onChange: (mode: Mode) => void; label?: string; className?: string; shortcuts?: boolean };
 
 const SEGMENTS = MODES.map((mode, index) => {
   const digit = String(index + 1);
@@ -32,6 +32,6 @@ const SEGMENTS = MODES.map((mode, index) => {
   };
 });
 
-export function ModeSwitch({ label = "Work mode", ...props }: Props) {
-  return <Segmented label={label} segments={SEGMENTS} {...props} />;
+export function ModeSwitch({ label = "Work mode", shortcuts = true, ...props }: Props) {
+  return <Segmented label={label} segments={shortcuts ? SEGMENTS : MODES} {...props} />;
 }
