@@ -174,9 +174,9 @@ components:
   sidebar-row:
     textColor: "{colors.ink}"
     typography: "{typography.body}"
-    rounded: "{rounded.md}"
-    padding: "0 8px"
-    height: "28px"
+    rounded: "{rounded.lg}"
+    padding: "0 10px"
+    height: "52px"
   sidebar-row-selected:
     backgroundColor: "{colors.active}"
   terminal:
@@ -253,7 +253,7 @@ Running (green), done, failed (red) and approval (amber) each have a base, `-sof
 
 ## Layout
 
-A two-pane desktop shell: a resizable sidebar (sessions grouped by project, usage at the bottom) and a main pane with a 40px title bar. Content columns cap at 52rem for chat and 64rem for settings, centred. Spacing follows a 4px grid: 4 and 8 inside controls, 12 and 16 between related items, 24 and 32 between groups. Rows in the sidebar and lists are 28 to 32px. Settings rows put title and a one-line muted description on the left and the control on the right, separated by hairlines.
+A two-pane desktop shell: a resizable sidebar (sessions grouped by project, usage at the bottom) and a main pane with a 44px title bar, level with the 44px sidebar header. Content columns cap at 52rem for chat and 64rem for settings, centred. Spacing follows a 4px grid: 4 and 8 inside controls, 12 and 16 between related items, 24 and 32 between groups. Session rows in the sidebar are 52px with two lines; rows in lists and menus are 28 to 32px. Settings rows put title and a one-line muted description on the left and the control on the right, separated by hairlines.
 
 ## Elevation & Depth
 
@@ -269,7 +269,7 @@ Depth is tonal first. Cards and the composer get a 1px edge ring (`--elev-card`,
 
 ## Shapes
 
-Soft, small corners that grow with the container: 5px for kbd and tiny marks, 8px for buttons, inputs, rows and menu items, 10px for cards and the terminal, 14px for menus and popovers, 16px for the composer and dialogs, full round only for chips, avatars, status dots and the send button. Borders are 1px hairlines; a 2px accent outline is reserved for keyboard focus.
+Soft, small corners that grow with the container: 5px for kbd and tiny marks, 8px for buttons, inputs and menu items, 10px for sidebar rows and the terminal, 14px for cards, menus and popovers, 16px for the composer and dialogs, full round only for chips, avatars, status dots and the send button. Borders are 1px hairlines; a 2px accent outline is reserved for keyboard focus.
 
 ## Components
 
@@ -291,11 +291,11 @@ Quiet until needed. The variant names are the code names in `app/src/components/
 - **State:** hover and open fill `active`. Used for account, model, permission and branch pickers.
 
 ### Segmented control (mode switch)
-- **Style:** a `well` track with 2px inset, 28px high; the selected segment is a `surface` pill with an edge ring that slides between segments (transform, 180ms).
+- **Style:** a `well` track with 2px inset, 28px high; segments share one width, and the selected one is a `surface` pill of that width with an edge ring that slides between segments (transform, 180ms).
 - **Use:** Orchestrator | Chat | Terminal in the composer, and Chat | Terminal in the session title bar. Each segment shows its shortcut on hover.
 
 ### Cards / Containers
-- **Corner Style:** 10px (`rounded-lg`).
+- **Corner Style:** 14px (`rounded-xl`, `cardClass`).
 - **Background:** `raised` on surface.
 - **Shadow Strategy:** 1px edge ring only (Float-Only Rule).
 - **Internal Padding:** 12px to 16px.
@@ -306,8 +306,8 @@ Quiet until needed. The variant names are the code names in `app/src/components/
 - **Error / Disabled:** failed-ink helper text under the field; disabled at 50% opacity.
 
 ### Navigation
-- **Sidebar rows:** 28 to 32px, body type, ghost at rest, `active` fill when selected, actions appear on hover or focus.
-- **Title bar:** 40px, breadcrumb or session title left, context chips right.
+- **Sidebar rows:** 52px with two lines, body type, ghost at rest, `active` fill when selected (no stripe), actions appear on hover or focus.
+- **Title bar:** 44px, breadcrumb or session title left, context chips right.
 - **Command palette (⌘K):** one input, grouped results with small muted headings, the highlighted row filled `active` with its shortcut right-aligned. Every action in the app is reachable from it.
 
 ### Composer
@@ -322,19 +322,20 @@ Motion explains a change of place or state; it never decorates.
 
 | Token | Value | Use |
 |---|---|---|
-| `--duration-press` | 120ms | press scale, hover colour |
+| `--duration-press` | 120ms | press scale, hover and focus ring colour |
 | `--duration-tooltip` | 150ms | tooltips |
 | `--duration-menu` | 180ms | menus, popovers, palette, segmented thumb, list items |
 | `--duration-panel` | 200ms | panels, collapsibles, page enter, sidebar |
-| `--duration-dialog` | 220ms | dialogs, toasts |
+| `--duration-dialog` | 220ms | dialogs |
+| `--duration-toast` | 220ms | toasts |
 | exit | 120ms | every exit is shorter than its enter |
 | `--ease-out` | cubic-bezier(0.23, 1, 0.32, 1) | every enter and state change |
 | `--ease-in-out` | cubic-bezier(0.77, 0, 0.175, 1) | on-screen movement between two places |
 
-- **Properties:** movement uses `transform` and `opacity` only. Size changes (collapsibles, list add and remove, sidebar) use a FLIP transform or a fade, never an animated height, width or flex-grow. Hover may fade colour.
+- **Properties:** movement uses `transform` and `opacity` only. Size changes (collapsibles, list add and remove, sidebar) use a FLIP transform or a fade, never an animated height, width or flex-grow. Hover and focus rings fade colour only.
 - **Distances:** 4 to 8px for rises, 0.96 to 0.98 for scale-in; nothing travels further than 16px.
 - **Loops:** the running pulse and loaders are ambient state, not transitions; they stop under reduced motion.
-- **Reduced motion:** every transform is dropped and the transition becomes an opacity fade of at most 150ms; loops stop.
+- **Reduced motion:** every transform is dropped and the transition becomes an opacity fade of at most 150ms, page switches included; colour fades stay; loops and the terminal cursor blink stop.
 
 ## Do's and Don'ts
 
