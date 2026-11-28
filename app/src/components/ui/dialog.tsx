@@ -7,13 +7,12 @@ export const dialogPopup = "ui-dialog fixed left-1/2 top-1/2 max-h-[calc(100dvh-
 export const Dialog = BaseDialog.Root;
 export const DialogTrigger = BaseDialog.Trigger;
 
-export function DialogContent({ className, children, instant, ...props }: ComponentProps<typeof BaseDialog.Popup> & { instant?: boolean }) {
+export function DialogContent({ className, children, ...props }: ComponentProps<typeof BaseDialog.Popup>) {
   return (
     <BaseDialog.Portal>
-      <BaseDialog.Backdrop data-instant={instant || undefined} className="ui-backdrop fixed inset-0 bg-ink/15 dark:bg-black/50" />
+      <BaseDialog.Backdrop className="ui-backdrop fixed inset-0 bg-ink/15 dark:bg-black/50" />
       <BaseDialog.Popup
         className={cn(dialogPopup, className)}
-        data-instant={instant || undefined}
         {...props}
       >
         {children}

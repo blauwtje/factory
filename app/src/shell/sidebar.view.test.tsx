@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test } from "vitest";
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { clearMocks, mockIPC } from "@tauri-apps/api/mocks";
 import { Sidebar } from "./Sidebar";
 import type { ProjectSummary } from "./types";
@@ -63,7 +63,7 @@ test("sorting by recently started puts the newest main session first", async () 
 test("a one day window hides older sessions", async () => {
   renderSidebar();
   await choose("1d");
-  expect(titles()).not.toContain("Alpha");
+  await waitFor(() => expect(titles()).not.toContain("Alpha"));
   expect(titles()).toContain("Beta");
 });
 

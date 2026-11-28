@@ -1,3 +1,4 @@
+import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { Tabs } from "@base-ui/react/tabs";
@@ -6,6 +7,7 @@ import { ChevronDown, Users } from "lucide-react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { approvePlan, listAgents, listJobs, jobOverlaps, mergeForecast, mergeJob, onAgentEvent, resolveConflicts, setJobView, onTokens, sessionTokens, type JobRow, type Overlap, type SessionTokens } from "@/ipc";
 import { Button } from "@/components/ui/button";
+import { useRise } from "@/lib/motion";
 import { readPersisted } from "@/lib/persisted";
 import { usePref } from "@/lib/prefs";
 import { cached, remember } from "@/lib/cache";
@@ -61,6 +63,7 @@ function toBusMessage(agentId: string, event: StreamEvent): BusMessage | undefin
 }
 
 export function JobView({ jobId, focus, onCustomizeMcp, onNew, onHome }: { jobId: string; focus?: Focus; onCustomizeMcp?: () => void; onNew?: () => void; onHome?: () => void }) {
+  const { hidden, shown, presence } = useRise();
   const [agents, setAgents] = useState<AgentRow[] | undefined>(() => cached(`agents:${jobId}`));
   const [job, setJob] = useState<JobRow | undefined>(() => readPersisted<JobRow[]>("jobs")?.find((j) => j.id === jobId));
   const [outcome, setOutcome] = useState<MergeOutcome>();
@@ -273,18 +276,30 @@ export function JobView({ jobId, focus, onCustomizeMcp, onNew, onHome }: { jobId
       <div className="mt-2 min-h-0 flex-1" hidden={changesOpen}>
         {roster.map((agent) => (
           <Tabs.Panel key={agent.id} value={agent.id} keepMounted tabIndex={undefined} className="h-full">
-            {job?.view === "terminal" && agent.id === newestLead?.id ? (
-              <TerminalView agentId={agent.id} />
-            ) : (
-              <ChatView
-                agentId={agent.id}
-                project={job?.project_path}
-                focus={focus?.agentId === agent.id ? focus : undefined}
-                planPhase={planPhase(job)}
-                aboveComposer={action?.kind === "approve" && agent.id === newestLead?.id && <ApprovalBar action={action} />}
-                composerTools={agent.id === current?.id && <AgentControls key={agent.id} agent={agent} onChange={refresh} />}
-              />
-            )}
+            <motion.div
+              data-motion="agent-panel"
+              initial={false}
+              animate={agent.id === current?.id ? shown : hidden}
+              transition={presence.transition}
+              className="relative h-full"
+            >
+              <AnimatePresence initial={false} mode="popLayout">
+                <motion.div key={job?.view === "terminal" && agent.id === newestLead?.id ? "terminal" : "chat"} data-motion="view" className="h-full" {...presence}>
+                  {job?.view === "terminal" && agent.id === newestLead?.id ? (
+                    <TerminalView agentId={agent.id} />
+                  ) : (
+                    <ChatView
+                      agentId={agent.id}
+                      project={job?.project_path}
+                      focus={focus?.agentId === agent.id ? focus : undefined}
+                      planPhase={planPhase(job)}
+                      aboveComposer={action?.kind === "approve" && agent.id === newestLead?.id && <ApprovalBar action={action} />}
+                      composerTools={agent.id === current?.id && <AgentControls key={agent.id} agent={agent} onChange={refresh} />}
+                    />
+                  )}
+                </motion.div>
+              </AnimatePresence>
+            </motion.div>
           </Tabs.Panel>
         ))}
       </div>

@@ -606,12 +606,6 @@ samp {
     transition-duration: 160ms;
   }
 
-  .ui-popup[data-instant],
-  .ui-dialog[data-instant],
-  .ui-backdrop[data-instant] {
-    transition-duration: 0ms;
-  }
-
   .ui-collapse {
     height: var(--collapsible-panel-height);
     overflow: hidden;

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ClipboardEvent, type Dispatch, type KeyboardEvent, type ReactNode, type RefObject, type SetStateAction } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import { toast } from "sonner";
 import { AttachmentChips, useAttachments, withAttachments } from "@/components/ai/attachments";
 import { ModelMenu } from "@/components/ai/model-menu";
@@ -11,6 +12,7 @@ import { GithubChips } from "@/chat/GithubChip";
 import { SlashMenu, useSlashMenu } from "@/chat/SlashMenu";
 import { createJob, listProjects, projectAccounts, setProjectAccount } from "@/ipc";
 import { PermissionMenu } from "@/job/AgentControls";
+import { useRise } from "@/lib/motion";
 import { usePref } from "@/lib/prefs";
 import { cn } from "@/lib/utils";
 import { useLeadItems } from "@/new-job/lead";
@@ -241,19 +243,30 @@ function NextStepCard({ step, onOpen }: { step: NextStep; onOpen: Props["onOpen"
 const NEEDS_YOU: string[] = ["approval", "failed", "done"];
 const READY_TO_MERGE = { label: "Ready to merge", className: "text-done-ink" };
 
+function Item({ children }: { children: ReactNode }) {
+  const { presence } = useRise();
+  return (
+    <motion.li layout="position" data-motion="session-row" {...presence}>
+      {children}
+    </motion.li>
+  );
+}
+
 function NeedsYou({ entries, onOpen }: { entries: Entry[]; onOpen: Props["onOpen"] }) {
   return (
     <ul className={LIST}>
+      <AnimatePresence initial={false}>
       {entries.map(({ project, session }) => (
-        <li key={session.id}>
+        <Item key={session.id}>
           <SessionLink id={session.id} onOpen={onOpen} className={ROW}>
             <StatusDot status={session.status} />
             <span className="min-w-0 flex-1 truncate text-body text-ink">{session.title}</span>
             <ProjectLine project={project} />
             <span className={cn("text-label font-medium", session.status === "done" ? READY_TO_MERGE.className : STATUS_WORD[session.status]?.className)}>{session.status === "done" ? READY_TO_MERGE.label : STATUS_LABELS[session.status]}</span>
           </SessionLink>
-        </li>
+        </Item>
       ))}
+      </AnimatePresence>
     </ul>
   );
 }
@@ -261,8 +274,9 @@ function NeedsYou({ entries, onOpen }: { entries: Entry[]; onOpen: Props["onOpen
 function Running({ entries, onOpen }: { entries: Entry[]; onOpen: Props["onOpen"] }) {
   return (
     <ul className={LIST}>
+      <AnimatePresence initial={false}>
       {entries.map(({ project, session }) => (
-        <li key={session.id}>
+        <Item key={session.id}>
           <SessionLink id={session.id} onOpen={onOpen} className={ROW}>
             <StatusDot status={session.status} />
             <span className="min-w-0 flex-1 truncate text-body text-ink">{session.title}</span>
@@ -270,8 +284,9 @@ function Running({ entries, onOpen }: { entries: Entry[]; onOpen: Props["onOpen"
             <TextShimmer className="text-label font-medium">{STATUS_LABELS[session.status]}</TextShimmer>
             {session.createdAt !== undefined && <span className="w-9 shrink-0 text-right text-caption text-faint">{relativeTime(session.createdAt)}</span>}
           </SessionLink>
-        </li>
+        </Item>
       ))}
+      </AnimatePresence>
     </ul>
   );
 }
@@ -288,8 +303,9 @@ function moveFocus(event: KeyboardEvent<HTMLUListElement>) {
 function Recent({ entries, onOpen }: { entries: Entry[]; onOpen: Props["onOpen"] }) {
   return (
     <ul className={LIST} onKeyDown={moveFocus}>
+      <AnimatePresence initial={false}>
       {entries.map(({ project, session }) => (
-        <li key={session.id}>
+        <Item key={session.id}>
           <SessionLink id={session.id} onOpen={onOpen} className={ROW}>
             <StatusDot status={session.status} />
             <span className="min-w-0 flex-1 truncate text-body text-ink">{session.title}</span>
@@ -297,8 +313,9 @@ function Recent({ entries, onOpen }: { entries: Entry[]; onOpen: Props["onOpen"]
             {session.status !== "waiting" && <span className={cn("font-mono text-caption", STATUS_WORD[session.status]?.className)}>{STATUS_LABELS[session.status]}</span>}
             {session.createdAt !== undefined && <span className="w-9 shrink-0 text-right text-caption text-faint">{relativeTime(session.createdAt)}</span>}
           </SessionLink>
-        </li>
+        </Item>
       ))}
+      </AnimatePresence>
     </ul>
   );
 }

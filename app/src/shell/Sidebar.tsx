@@ -1,5 +1,6 @@
 import { ContextMenu } from "@base-ui/react/context-menu";
 import { Archive, ArchiveRestore, ChevronRight, Copy, Ellipsis, FolderOpen, PanelLeftClose, Pencil, Pin, PinOff, Search, Settings, SlidersVertical, SquarePen, SquareTerminal, Trash2, Type, type LucideIcon } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
 import { useState, type MouseEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -9,6 +10,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { popupClass } from "@/components/ui/surface";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { archiveJob, deleteJob, pinJob, renameJob, resumeCommand } from "@/ipc";
+import { useRise } from "@/lib/motion";
 import { isMac, TRAFFIC_LIGHTS } from "@/lib/platform";
 import { usePref } from "@/lib/prefs";
 import { cn } from "@/lib/utils";
@@ -231,11 +233,16 @@ function SessionRow({ selected, onChanged, ...rest }: RowProps) {
 type GroupProps = { group: Arranged } & Pick<Props, "selectedId" | "onSelect" | "onNewSession" | "onChanged">;
 
 function Rows({ group, ...rest }: GroupProps) {
+  const { presence } = useRise();
   return (
     <div className="flex flex-col gap-0.5 pb-2">
-      {group.entries.map(({ session, project }) => (
-        <SessionRow key={session.id} session={session} project={project} selected={session.id === rest.selectedId} onSelect={rest.onSelect} onNewSession={rest.onNewSession} onChanged={rest.onChanged} />
-      ))}
+      <AnimatePresence initial={false}>
+        {group.entries.map(({ session, project }) => (
+          <motion.div key={session.id} layout="position" data-motion="session-row" {...presence}>
+            <SessionRow session={session} project={project} selected={session.id === rest.selectedId} onSelect={rest.onSelect} onNewSession={rest.onNewSession} onChanged={rest.onChanged} />
+          </motion.div>
+        ))}
+      </AnimatePresence>
     </div>
   );
 }

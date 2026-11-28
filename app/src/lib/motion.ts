@@ -1,3 +1,5 @@
+import { useReducedMotion } from "motion/react";
+
 export const ease = {
   out: [0.23, 1, 0.32, 1],
   inOut: [0.77, 0, 0.175, 1],
@@ -15,3 +17,21 @@ export const duration = {
 } as const;
 
 export const tween = { duration: 0.22, ease: ease.out } as const;
+
+const RISE = "translateY(4px)";
+const SHOWN = { opacity: 1, transform: "none" };
+
+export function useRise() {
+  const reduced = useReducedMotion();
+  const hidden = { opacity: 0, transform: reduced ? "none" : RISE };
+  return {
+    hidden,
+    shown: SHOWN,
+    presence: {
+      initial: hidden,
+      animate: SHOWN,
+      exit: { ...hidden, transition: { duration: duration.swap, ease: ease.out } },
+      transition: { duration: reduced ? duration.tooltip : duration.menu, ease: ease.out },
+    },
+  };
+}

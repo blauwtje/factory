@@ -158,7 +158,7 @@ export function CommandPalette({ open, onOpenChange, projects, onSelect, onOpenH
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent instant className="top-[calc(50%-min(16rem,50dvh-1.5rem))] flex max-h-[min(32rem,calc(100dvh-3rem))] max-w-[min(42rem,calc(100vw-2rem))] translate-y-0 flex-col overflow-hidden p-0">
+      <DialogContent className="top-[calc(50%-min(16rem,50dvh-1.5rem))] flex max-h-[min(32rem,calc(100dvh-3rem))] max-w-[min(42rem,calc(100vw-2rem))] translate-y-0 flex-col overflow-hidden p-0">
         <DialogTitle className="sr-only">Command palette</DialogTitle>
         <Command
           inline
