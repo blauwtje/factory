@@ -3,6 +3,7 @@ import { FitAddon } from "@xterm/addon-fit";
 import { Terminal } from "@xterm/xterm";
 import "@xterm/xterm/css/xterm.css";
 import { Button } from "@/components/ui/button";
+import { isAppShortcut } from "@/shell/shortcuts";
 import { onTerminalData, onTerminalExit, terminalOpen, terminalResize, terminalWrite } from "@/ipc";
 
 function themeFrom(element: HTMLElement) {
@@ -37,25 +38,39 @@ export function TerminalView({ agentId }: { agentId: string }) {
       fontFamily: getComputedStyle(element).getPropertyValue("--font-mono"),
       fontSize: 12,
       theme: themeFrom(element),
+      screenReaderMode: true,
+      minimumContrastRatio: 4.5,
       cursorBlink: !matchMedia("(prefers-reduced-motion: reduce)").matches,
     });
     const fit = new FitAddon();
     terminal.loadAddon(fit);
-    terminal.attachCustomKeyEventHandler((event) => !(event.ctrlKey && event.code === "Backquote"));
+    terminal.attachCustomKeyEventHandler((event) => !isAppShortcut(event));
     terminal.open(element);
+    terminal.textarea?.setAttribute("aria-description", "Tab stays in the terminal. Press Ctrl+` to switch to Chat.");
     fit.fit();
 
-    const stopData = onTerminalData((id, data) => id === agentId && terminal.write(data));
+    let replayEnd: number | undefined;
+    const held: { data: string; end: number }[] = [];
+    const stopData = onTerminalData((id, data, end) => {
+      if (id !== agentId) return;
+      if (replayEnd === undefined) held.push({ data, end });
+      else terminal.write(data);
+    });
     const stopExit = onTerminalExit((id, code) => id === agentId && show(`The terminal exited (code ${code}).`));
     const typing = terminal.onData((data) => terminalWrite(agentId, data).catch((error) => show(String(error))));
     terminalOpen(agentId, terminal.cols, terminal.rows)
-      .then(({ replay }) => !closed && terminal.write(replay))
+      .then(({ replay, end }) => {
+        if (closed) return;
+        terminal.write(replay);
+        replayEnd = end;
+        for (const chunk of held) if (chunk.end > end) terminal.write(chunk.data);
+      })
       .catch((error) => show(String(error)));
     terminal.focus();
 
     const observer = new ResizeObserver(() => {
       fit.fit();
-      terminalResize(agentId, terminal.cols, terminal.rows);
+      terminalResize(agentId, terminal.cols, terminal.rows).catch((error) => show(String(error)));
     });
     observer.observe(element);
 

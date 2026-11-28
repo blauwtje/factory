@@ -20,7 +20,7 @@ async function openApp(page: Page, options: { busy?: boolean } = {}) {
       jobs[0].view = view;
       return null;
     }
-    if (cmd === "terminal_open") return { replay: "$ claude\r\n" };
+    if (cmd === "terminal_open") return { replay: "$ claude\r\n", end: 10 };
     if (cmd === "create_job") {
       const { project_path, prompt, mode, view } = (args as { job: { project_path: string; prompt: string; mode: string; view: string } }).job;
       jobs.push({ id: "job-1", title: prompt, status: "building", project_path, project_name: "app", mode, view });
@@ -97,7 +97,7 @@ test("terminal shows output and sends keystrokes", async ({ page }) => {
   await page.getByRole("button", { name: /Open the shell/ }).click();
   await expect.poll(() => app.calls.some((call) => call.cmd === "terminal_open")).toBe(true);
   await expect(page.locator(".xterm-rows")).toContainText("$ claude");
-  await app.emit("terminal-data", { agent_id: "lead-1", data: "hello from claude" });
+  await app.emit("terminal-data", { agent_id: "lead-1", data: "hello from claude", end: 27 });
   await expect(page.locator(".xterm-rows")).toContainText("hello from claude");
   await expect(page.getByRole("combobox", { name: "Message" })).toHaveCount(0);
   await page.locator(".xterm-helper-textarea").focus();

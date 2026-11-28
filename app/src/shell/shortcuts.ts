@@ -85,6 +85,8 @@ export const hintOf = ({ modifier, glyph }: Keys) => [modifier === "mod" && isMa
 const pressed = (event: KeyboardEvent, { modifier, code }: Keys) =>
   event.code === code && !event.shiftKey && !event.altKey && (modifier === "mod" && isMac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey);
 
+export const isAppShortcut = (event: KeyboardEvent) => ACTIONS.some(({ keys }) => keys && pressed(event, keys));
+
 const MODALS = '[role="dialog"], [role="alertdialog"]';
 
 export const modalOpen = () => document.querySelector(MODALS) !== null;

@@ -20,7 +20,7 @@ async function openApp(page: Page, agents: typeof SOLO) {
       jobs.find((job) => job.id === "job-1")!.view = (args as { view: string }).view;
       return null;
     }
-    if (cmd === "terminal_open") return { replay: "$ claude\r\n" };
+    if (cmd === "terminal_open") return { replay: "$ claude\r\n", end: 10 };
     if (cmd === "create_job") {
       const { project_path, prompt, mode, view } = (args as { job: { project_path: string; prompt: string; mode: string; view: string } }).job;
       jobs.push({ id: "job-1", title: prompt, status: "building", project_path, project_name: "app", mode, view });
