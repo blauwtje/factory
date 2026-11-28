@@ -1,0 +1,150 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-28T09:35:38.468Z",
+  "title": "Design System: Factory",
+  "extensions": {
+    "colorMeta": {
+      "accent": {
+        "role": "primary",
+        "displayName": "Workbench Blue",
+        "canonical": "#1e4a9a"
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Surface",
+        "canonical": "#f6f7f8"
+      },
+      "frame": {
+        "role": "neutral",
+        "displayName": "Frame",
+        "canonical": "#e9eaed"
+      }
+    },
+    "shadows": [
+      {
+        "name": "popover",
+        "value": "0 0 0 1px var(--edge), 0 8px 24px -10px rgb(var(--shadow-tint) / 0.2)",
+        "purpose": "Menus, popovers, tooltips, command palette."
+      },
+      {
+        "name": "dialog",
+        "value": "0 0 0 1px var(--edge), 0 24px 48px -16px rgb(var(--shadow-tint) / 0.28)",
+        "purpose": "Modal dialogs."
+      },
+      {
+        "name": "card",
+        "value": "0 0 0 1px var(--edge)",
+        "purpose": "Cards and composer: ring only."
+      },
+      {
+        "name": "lift",
+        "value": "0 0 0 1px var(--control), 0 6px 14px -8px rgb(var(--shadow-tint) / 0.2)",
+        "purpose": "Dragged or pinned element."
+      }
+    ],
+    "motion": [
+      {
+        "name": "duration-press",
+        "value": "120ms",
+        "purpose": "Press scale and hover colour."
+      },
+      {
+        "name": "duration-tooltip",
+        "value": "150ms",
+        "purpose": "Tooltips."
+      },
+      {
+        "name": "duration-menu",
+        "value": "180ms",
+        "purpose": "Menus, popovers, palette, segmented thumb, list items."
+      },
+      {
+        "name": "duration-panel",
+        "value": "200ms",
+        "purpose": "Panels, collapsibles, page enter, sidebar."
+      },
+      {
+        "name": "duration-dialog",
+        "value": "220ms",
+        "purpose": "Dialogs and toasts."
+      },
+      {
+        "name": "duration-exit",
+        "value": "120ms",
+        "purpose": "Every exit."
+      },
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.23, 1, 0.32, 1)",
+        "purpose": "Enters and state changes."
+      },
+      {
+        "name": "ease-in-out",
+        "value": "cubic-bezier(0.77, 0, 0.175, 1)",
+        "purpose": "Movement between two on-screen places."
+      },
+      {
+        "name": "press-scale",
+        "value": "0.97",
+        "purpose": "Button press."
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one next step per screen.",
+      "html": "<button class=\"ds-btn-primary\">Start</button>",
+      "css": ".ds-btn-primary{height:32px;padding:0 12px;border:0;border-radius:8px;background:#1e4a9a;color:#f6f8fc;font:500 14px/20px \"Geist Variable\",system-ui,sans-serif;transition:background-color 120ms cubic-bezier(0.23,1,0.32,1),transform 120ms cubic-bezier(0.23,1,0.32,1)}.ds-btn-primary:hover{background:#133e8d}.ds-btn-primary:active{transform:scale(0.97)}"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Default for every other action.",
+      "html": "<button class=\"ds-btn-ghost\">Diff</button>",
+      "css": ".ds-btn-ghost{height:28px;padding:0 10px;border:0;border-radius:8px;background:transparent;color:#484e5a;font:500 14px/20px \"Geist Variable\",system-ui,sans-serif;transition:background-color 120ms cubic-bezier(0.23,1,0.32,1),color 120ms cubic-bezier(0.23,1,0.32,1)}.ds-btn-ghost:hover{background:#e0e2e6;color:#16191f}"
+    },
+    {
+      "name": "Mode Switch",
+      "kind": "custom",
+      "refersTo": "segmented",
+      "description": "Orchestrator | Chat | Terminal.",
+      "html": "<div class=\"ds-seg\"><button aria-pressed=\"true\">Orchestrator</button><button>Chat</button><button>Terminal</button></div>",
+      "css": ".ds-seg{display:inline-flex;gap:2px;padding:2px;border-radius:8px;background:#eceef0;font:500 12px/16px \"Geist Variable\",system-ui,sans-serif}.ds-seg button{height:24px;padding:0 8px;border:0;border-radius:6px;background:transparent;color:#484e5a}.ds-seg button[aria-pressed=true]{background:#f6f7f8;color:#16191f;box-shadow:0 0 0 1px #d3d6db}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Quiet Workbench",
+    "overview": "The agents' work is the content; chrome recedes to hairlines, tonal surfaces and quiet text so the one next step stands out.",
+    "keyCharacteristics": [
+      "One primary per screen",
+      "Ghost controls, 28 to 32px",
+      "Tonal depth, shadows only when floating",
+      "Motion 120 to 220ms, transform and opacity only",
+      "Three work modes in one shell"
+    ],
+    "rules": [
+      {
+        "name": "The One Voice Rule",
+        "body": "The accent fill appears on at most one control per screen: the next step.",
+        "section": "colors"
+      },
+      {
+        "name": "The Float-Only Rule",
+        "body": "A shadow means the layer floats; buttons, cards, inputs and rows never cast one.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do give each screen exactly one accent-filled control.",
+      "Do use duration tokens only."
+    ],
+    "donts": [
+      "Don't animate height, width or flex-grow.",
+      "Don't run a transition outside 120 to 220ms."
+    ]
+  }
+}
