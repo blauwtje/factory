@@ -33,20 +33,35 @@ function mockScopes() {
   return requested;
 }
 
+const scope = () => screen.getByRole("combobox", { name: "Scope" });
+
+async function choose(name: string) {
+  fireEvent.click(scope());
+  const option = await screen.findByRole("option", { name });
+  fireEvent.pointerMove(option);
+  fireEvent.pointerDown(option);
+  fireEvent.mouseDown(option);
+  fireEvent.pointerUp(option);
+  fireEvent.mouseUp(option);
+  fireEvent.click(option);
+}
+
 test("the scope select starts on Branch and lists Uncommitted and each commit", async () => {
   mockScopes();
   render(<ChangesPanel jobId="j1" />);
   expect(await screen.findByTestId("diff-branch.txt")).toBeTruthy();
-  const select = screen.getByLabelText("Scope") as HTMLSelectElement;
-  expect(select.value).toBe("branch");
-  expect(Array.from(select.options).map((o) => o.textContent)).toEqual(["Branch", "Uncommitted", "abcdef1 Add login"]);
+  expect(scope().textContent).toContain("Branch");
+  await waitFor(() => expect(scope().tagName).not.toBe("SELECT"));
+  fireEvent.click(scope());
+  const options = await screen.findAllByRole("option");
+  expect(options.map((o) => o.textContent)).toEqual(["Branch", "Uncommitted", "abcdef1 Add login"]);
 });
 
 test("choosing Uncommitted loads the uncommitted changes", async () => {
   const requested = mockScopes();
   render(<ChangesPanel jobId="j1" />);
   await screen.findByTestId("diff-branch.txt");
-  fireEvent.change(screen.getByLabelText("Scope"), { target: { value: "uncommitted" } });
+  await choose("Uncommitted");
   expect(await screen.findByTestId("diff-wip.txt")).toBeTruthy();
   expect(screen.queryByTestId("diff-branch.txt")).toBeNull();
   expect(requested.at(-1)).toEqual({ kind: "uncommitted" });
@@ -56,8 +71,7 @@ test("choosing a commit loads that commit's changes", async () => {
   const requested = mockScopes();
   render(<ChangesPanel jobId="j1" />);
   await screen.findByTestId("diff-branch.txt");
-  await waitFor(() => expect((screen.getByLabelText("Scope") as HTMLSelectElement).options.length).toBe(3));
-  fireEvent.change(screen.getByLabelText("Scope"), { target: { value: sha } });
+  await choose("abcdef1 Add login");
   expect(await screen.findByTestId("diff-one.txt")).toBeTruthy();
   expect(requested.at(-1)).toEqual({ kind: "commit", sha });
 });

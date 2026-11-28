@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { DiffView, lineCounts, type DiffLine } from "@/chat/DiffView";
 import { sendToAgent } from "@/chat/ChatView";
 import { jobChanges, jobCommits, type CommitRow, type FileChange, type Scope } from "@/ipc";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 type Kind = "question" | "change";
 type Draft = { path: string; line: DiffLine; text: string; kind: Kind };
@@ -122,22 +123,25 @@ export function ChangesPanel({ jobId, leadId }: { jobId: string; leadId?: string
   }, [jobId, scope]);
 
   if (!changes) return null;
+  const scopes = [
+    { value: "branch", label: "Branch" },
+    { value: "uncommitted", label: "Uncommitted" },
+    ...commits.map((commit) => ({ value: commit.sha, label: `${commit.sha.slice(0, 7)} ${commit.subject}` })),
+  ];
   return (
     <div className="chat-column flex h-full flex-col gap-3 overflow-auto pb-4">
-      <select
-        aria-label="Scope"
-        value={scope}
-        onChange={(event) => setScope(event.target.value)}
-        className="self-start rounded-md border border-rule bg-transparent px-2 py-1 text-label text-ink"
-      >
-        <option value="branch">Branch</option>
-        <option value="uncommitted">Uncommitted</option>
-        {commits.map((commit) => (
-          <option key={commit.sha} value={commit.sha}>
-            {commit.sha.slice(0, 7)} {commit.subject}
-          </option>
-        ))}
-      </select>
+      <Select items={scopes} value={scope} onValueChange={(next) => next && setScope(next)}>
+        <SelectTrigger aria-label="Scope" size="sm" className="self-start">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {scopes.map((item) => (
+            <SelectItem key={item.value} value={item.value}>
+              {item.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
       {changes.length === 0 && <p className="text-label text-muted">No changes yet.</p>}
       {changes.map((change) => (
         <FileDiff key={change.path} change={change} onComment={(draft) => setDrafts((all) => [...all, draft])} />
