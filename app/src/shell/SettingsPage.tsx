@@ -154,7 +154,7 @@ function SessionsRows() {
     <>
       <Panel title="New sessions">
         <SettingRow label="Default mode" description="Claude Code starts new sessions in this mode." value={defaultMode}>
-          <ModeSwitch value={defaultMode} onChange={setDefaultMode} />
+          <ModeSwitch label="Default mode" value={defaultMode} onChange={setDefaultMode} />
         </SettingRow>
         <div className="border-t border-rule">
           <SettingRow label="Default model" description="The model and effort the Orchestrator of a new session starts on." value={`${model} ${effort}`}>

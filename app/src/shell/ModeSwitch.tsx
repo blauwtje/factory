@@ -1,6 +1,8 @@
 import type { NewJob } from "@/ipc";
 import type { Mode } from "@/lib/prefs";
+import { isMac } from "@/lib/platform";
 import { Segmented } from "./Segmented";
+import { hintOf } from "./shortcuts";
 
 export const MODES: { value: Mode; label: string }[] = [
   { value: "orchestrator", label: "Orchestrator" },
@@ -19,10 +21,17 @@ export function modeOfKey(event: { key: string; metaKey: boolean; ctrlKey: boole
   return MODES[Number(event.key) - 1]?.value;
 }
 
-type Props = { value: Mode; onChange: (mode: Mode) => void; className?: string };
+type Props = { value: Mode; onChange: (mode: Mode) => void; label?: string; className?: string };
 
-const SEGMENTS = MODES.map((mode, index) => ({ ...mode, title: `${mode.label} (Cmd+${index + 1})` }));
+const SEGMENTS = MODES.map((mode, index) => {
+  const digit = String(index + 1);
+  return {
+    ...mode,
+    title: `${mode.label} (${hintOf({ modifier: "mod", code: `Digit${digit}`, glyph: digit }).join("+")})`,
+    keyshortcuts: `${isMac ? "Meta" : "Control"}+${digit}`,
+  };
+});
 
-export function ModeSwitch(props: Props) {
-  return <Segmented label="Work mode" segments={SEGMENTS} {...props} />;
+export function ModeSwitch({ label = "Work mode", ...props }: Props) {
+  return <Segmented label={label} segments={SEGMENTS} {...props} />;
 }

@@ -70,7 +70,7 @@ export function StatusDot({ status, className }: { status: JobStatus; className?
 
 export function StatusBadge({ status }: { status: JobStatus }) {
   return (
-    <span className="inline-flex items-center gap-1.5 text-label text-muted">
+    <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-label text-muted">
       <StatusIcon status={status} />
       {STATUS_LABELS[status]}
     </span>

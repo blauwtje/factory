@@ -118,7 +118,7 @@ function SessionRow({ selected, onChanged, ...rest }: RowProps) {
   const { session, onSelect } = rest;
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [renaming, setRenaming] = useState(false);
-  const asking = needsReply(session);
+  const asking = needsReply(session) && session.status !== "awaiting_approval";
   const word = session.needsReply && session.status !== "awaiting_approval" ? "Needs reply" : STATUS_LABELS[session.status];
   const stamp = session.lastActiveAt ?? session.createdAt;
   const branch = session.branch ? branchName(session.branch) : session.worktree;
@@ -164,11 +164,10 @@ function SessionRow({ selected, onChanged, ...rest }: RowProps) {
             aria-current={selected}
             className={cn(
               "ui-press relative flex h-13 w-full flex-col justify-center gap-1 rounded-lg px-2.5 text-left ui-focus hover:bg-active/50",
-              selected && "bg-accent/10 hover:bg-accent/10",
+              selected && "bg-active hover:bg-active",
               (session.archived || session.status === "merged") && "opacity-60",
             )}
           >
-            {selected && <span aria-hidden className="absolute inset-y-2 left-0 w-0.5 rounded-full bg-accent" />}
             <span className="flex w-full min-w-0 items-center gap-2">
               {session.pinned && (
                 <>
