@@ -13,7 +13,7 @@ export function Segmented<T extends string>({ label, segments, value, onChange, 
       aria-label={label}
       value={[value]}
       onValueChange={([next]) => next && onChange(next as T)}
-      className={cn("relative flex h-7 w-fit items-center rounded-lg bg-well p-0.5", className)}
+      className={cn("relative isolate grid h-7 w-fit auto-cols-fr grid-flow-col items-center rounded-lg bg-well p-0.5", className)}
     >
       <span
         aria-hidden
@@ -25,7 +25,7 @@ export function Segmented<T extends string>({ label, segments, value, onChange, 
           key={segment.value}
           value={segment.value}
           title={segment.title}
-          className="ui-focus-inset relative z-10 h-6 flex-1 rounded-md px-2.5 text-label font-medium whitespace-nowrap text-muted transition-colors duration-(--duration-press) hover:text-ink data-[pressed]:text-ink"
+          className="ui-focus-inset relative z-10 h-6 rounded-md px-2.5 text-label font-medium whitespace-nowrap text-muted transition-colors duration-(--duration-press) hover:text-ink data-[pressed]:text-ink"
         >
           {segment.label}
         </Toggle>
