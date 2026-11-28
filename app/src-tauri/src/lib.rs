@@ -10,6 +10,7 @@ pub mod github;
 pub mod kit;
 pub mod permission;
 pub mod protocol;
+pub mod pty;
 pub mod scan;
 pub mod store;
 pub mod transcripts;
@@ -39,6 +40,7 @@ pub fn run() {
             let emit = commands::tauri_emit(app.handle().clone());
             let core = commands::Core::open(paths, emit).map_err(|error| error.to_string())?;
             app.manage(core.clone());
+            app.manage(pty::PtyHub::new(pty::tauri_sink(app.handle().clone())));
             let model = app.path().app_data_dir()?.join("models").join(voice::MODEL_FILE);
             app.manage(std::sync::Arc::new(voice::Voice::new(model)));
             core.watch_accounts();
@@ -120,12 +122,23 @@ pub fn run() {
             commands::reset_kind,
             commands::save_attachment,
             commands::attach_path,
+            commands::terminal_open,
+            commands::terminal_write,
+            commands::terminal_resize,
+            commands::terminal_close,
             tray::set_tray_status,
             voice::prepare_dictation,
             voice::transcribe,
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running factory");
+        .build(tauri::generate_context!())
+        .expect("error while building factory")
+        .run(|app, event| {
+            if let tauri::RunEvent::Exit = event {
+                if let Some(terminals) = app.try_state::<pty::PtyHub>() {
+                    terminals.close_all();
+                }
+            }
+        });
 }
 
 #[cfg(test)]

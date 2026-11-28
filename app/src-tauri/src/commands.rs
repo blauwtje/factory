@@ -24,6 +24,7 @@ use crate::github;
 use crate::kit::{self, Kind, KindRow, Kit, KitRole, Role, Skill};
 use crate::permission::Decision;
 use crate::protocol::{parse_transcript_line, Outcome, StreamEvent, Turn, Window};
+use crate::pty::PtyHub;
 use crate::store::{self, AccountRow, Job, JobStatus, Project, RecentProject, Store, StoredMeasurement};
 use crate::transcripts::{Index, Progress, SearchHit, Stats, Tokens};
 use crate::worktree::{self, CommitRow, FileChange, MergeForecast, MergeOutcome, Worktree};
@@ -204,6 +205,11 @@ pub struct AgentTokens {
 pub struct SessionTokens {
     pub total: Tokens,
     pub agents: Vec<AgentTokens>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct TerminalOpened {
+    pub replay: String,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -1250,14 +1256,14 @@ impl Core {
         Ok(running)
     }
 
-    fn spawn_lead(
+    fn lead_spec(
         &self,
         row: &store::Agent,
         resume: bool,
         bus: &Bus,
         config_dir: Option<PathBuf>,
-    ) -> Result<(Agent, Receiver<StreamEvent>), CoreError> {
-        let mut agent = Agent::spawn(AgentSpec {
+    ) -> AgentSpec {
+        AgentSpec {
             role: row.role.clone(),
             name: row.name.clone(),
             model: row.model.clone(),
@@ -1271,9 +1277,51 @@ impl Core {
             permission_mode: row.permission_mode.clone(),
             allowed_tools: bus.allowed_tools(),
             config_dir,
-        })?;
+        }
+    }
+
+    fn spawn_lead(
+        &self,
+        row: &store::Agent,
+        resume: bool,
+        bus: &Bus,
+        config_dir: Option<PathBuf>,
+    ) -> Result<(Agent, Receiver<StreamEvent>), CoreError> {
+        let mut agent = Agent::spawn(self.lead_spec(row, resume, bus, config_dir))?;
         let events = agent.events().expect("a new agent has its events");
         Ok((agent, events))
+    }
+
+    pub fn terminal_open(
+        self: &Arc<Self>,
+        terminals: &PtyHub,
+        agent_id: &str,
+        cols: u16,
+        rows: u16,
+    ) -> Result<TerminalOpened, CoreError> {
+        let replay = terminals.open(agent_id, cols, rows, || self.terminal_command(agent_id))?;
+        Ok(TerminalOpened { replay })
+    }
+
+    fn terminal_command(self: &Arc<Self>, agent_id: &str) -> Result<std::process::Command, CoreError> {
+        let (job, row) = self.agent(agent_id)?;
+        let running = match self.running(&job.id) {
+            Ok(running) => running,
+            Err(_) => {
+                let worktree = Worktree {
+                    path: row.worktree.clone(),
+                    branch: job.branch.clone(),
+                };
+                self.start(&job, worktree, row.clone(), true)?
+            }
+        };
+        if running.lead.as_ref().is_some_and(|lead| lead.lock().unwrap().id == agent_id) {
+            return invalid("agent is running in chat");
+        }
+        let prompt = self.store().take_pending_prompt(&job.id)?;
+        let config_dir = config_dir_of(&self.job_account(&job.id));
+        let spec = self.lead_spec(&row, prompt.is_none(), &running.bus, config_dir);
+        Ok(agent::interactive_command(&spec, &system_env(), prompt.as_deref())?)
     }
 
     fn forward(self: &Arc<Self>, lead: Arc<Mutex<Lead>>, messages: Receiver<String>) {
@@ -2042,6 +2090,37 @@ pub fn tauri_emit(app: AppHandle) -> Emit {
             eprintln!("emit: {error}");
         }
     })
+}
+
+#[tauri::command(async, rename_all = "snake_case")]
+pub fn terminal_open(
+    core: State<'_, Arc<Core>>,
+    terminals: State<'_, PtyHub>,
+    agent_id: String,
+    cols: u16,
+    rows: u16,
+) -> Result<TerminalOpened, CoreError> {
+    core.terminal_open(&terminals, &agent_id, cols, rows)
+}
+
+#[tauri::command(async, rename_all = "snake_case")]
+pub fn terminal_write(terminals: State<'_, PtyHub>, agent_id: String, data: String) -> Result<(), CoreError> {
+    Ok(terminals.write(&agent_id, &data)?)
+}
+
+#[tauri::command(async, rename_all = "snake_case")]
+pub fn terminal_resize(
+    terminals: State<'_, PtyHub>,
+    agent_id: String,
+    cols: u16,
+    rows: u16,
+) -> Result<(), CoreError> {
+    Ok(terminals.resize(&agent_id, cols, rows)?)
+}
+
+#[tauri::command(async, rename_all = "snake_case")]
+pub fn terminal_close(terminals: State<'_, PtyHub>, agent_id: String) -> Result<(), CoreError> {
+    Ok(terminals.close(&agent_id)?)
 }
 
 #[tauri::command(async, rename_all = "snake_case")]

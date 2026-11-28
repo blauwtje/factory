@@ -218,6 +218,12 @@ export const settingsChanged = (agent_id: string) => invoke<boolean>("settings_c
 export type McpServer = { name: string; status: "connected" | "failed" | "needs-auth" | "pending" | "disabled"; error?: string };
 export const mcpStatus = (agent_id: string) => invoke<McpServer[]>("mcp_status", { agent_id });
 export const mcpReconnect = (agent_id: string, server: string) => invoke<void>("mcp_reconnect", { agent_id, server });
+export const terminalOpen = (agent_id: string, cols: number, rows: number) =>
+  invoke<{ replay: string }>("terminal_open", { agent_id, cols, rows });
+export const terminalWrite = (agent_id: string, data: string) => invoke<void>("terminal_write", { agent_id, data });
+export const terminalResize = (agent_id: string, cols: number, rows: number) =>
+  invoke<void>("terminal_resize", { agent_id, cols, rows });
+export const terminalClose = (agent_id: string) => invoke<void>("terminal_close", { agent_id });
 export const listRoles = () => invoke<Role[]>("list_roles");
 export const saveRole = (role: RoleInput) => invoke<Role>("save_role", { role });
 export const resetRole = (name: string) => invoke("reset_role", { name });

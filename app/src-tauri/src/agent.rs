@@ -498,6 +498,72 @@ fn refuse(
     });
 }
 
+const STREAM_ARGS: [&str; 9] = [
+    "-p",
+    "--input-format",
+    "stream-json",
+    "--output-format",
+    "stream-json",
+    "--verbose",
+    "--include-partial-messages",
+    "--permission-prompt-tool",
+    "stdio",
+];
+
+fn claude_command(spec: &AgentSpec, env: &Env, mode_args: &[&str]) -> Result<Command, AgentError> {
+    let (mut command, _) = resolve_claude(env)?;
+    let settings = json!({ "outputStyle": output_style() }).to_string();
+    command
+        .args(mode_args)
+        .args([
+            "--model",
+            &spec.model,
+            "--effort",
+            &spec.effort,
+            if spec.resume {
+                "--resume"
+            } else {
+                "--session-id"
+            },
+            &spec.session_id,
+            "--plugin-dir",
+        ])
+        .arg(&spec.plugin_dir)
+        .arg("--add-dir")
+        .arg(&spec.add_dir)
+        .args([
+            "--agent",
+            &format!("factory:{}", spec.role),
+            "--settings",
+            &settings,
+        ]);
+    if let Some(mcp_config) = &spec.mcp_config {
+        command.arg("--mcp-config").arg(mcp_config);
+    }
+    if !spec.permission_mode.is_empty() {
+        command.args(["--permission-mode", &spec.permission_mode]);
+    }
+    for tool in spec.allowed_tools.lock().unwrap().iter() {
+        command.args(["--allowedTools", tool]);
+    }
+    command.current_dir(&spec.cwd);
+    account_env(&mut command, env, spec.config_dir.as_deref());
+    command.env("ENABLE_TOOL_SEARCH", "true");
+    Ok(command)
+}
+
+pub fn interactive_command(
+    spec: &AgentSpec,
+    env: &Env,
+    prompt: Option<&str>,
+) -> Result<Command, AgentError> {
+    let mut command = claude_command(spec, env, &[])?;
+    if let Some(prompt) = prompt {
+        command.args(["--", prompt]);
+    }
+    Ok(command)
+}
+
 impl Process {
     fn start(
         spec: &AgentSpec,
@@ -507,56 +573,11 @@ impl Process {
         replies: &Replies,
         turns: &Turns,
     ) -> Result<Process, AgentError> {
-        let (mut command, _) = resolve_claude(env)?;
-        let settings = json!({ "outputStyle": output_style() }).to_string();
+        let mut command = claude_command(spec, env, &STREAM_ARGS)?;
         command
-            .args([
-                "-p",
-                "--input-format",
-                "stream-json",
-                "--output-format",
-                "stream-json",
-                "--verbose",
-                "--include-partial-messages",
-                "--permission-prompt-tool",
-                "stdio",
-                "--model",
-                &spec.model,
-                "--effort",
-                &spec.effort,
-                if spec.resume {
-                    "--resume"
-                } else {
-                    "--session-id"
-                },
-                &spec.session_id,
-                "--plugin-dir",
-            ])
-            .arg(&spec.plugin_dir)
-            .arg("--add-dir")
-            .arg(&spec.add_dir)
-            .args([
-                "--agent",
-                &format!("factory:{}", spec.role),
-                "--settings",
-                &settings,
-            ]);
-        if let Some(mcp_config) = &spec.mcp_config {
-            command.arg("--mcp-config").arg(mcp_config);
-        }
-        if !spec.permission_mode.is_empty() {
-            command.args(["--permission-mode", &spec.permission_mode]);
-        }
-        for tool in spec.allowed_tools.lock().unwrap().iter() {
-            command.args(["--allowedTools", tool]);
-        }
-        command
-            .current_dir(&spec.cwd)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::null());
-        account_env(&mut command, env, spec.config_dir.as_deref());
-        command.env("ENABLE_TOOL_SEARCH", "true");
         let mut child = spawn_group(&mut command).map_err(io_error("start claude"))?;
         let stdin = child.inner().stdin.take().expect("stdin is piped");
         let stdout = child.inner().stdout.take().expect("stdout is piped");
