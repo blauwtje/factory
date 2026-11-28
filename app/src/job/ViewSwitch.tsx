@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Popover, PopoverContent, PopoverDescription, PopoverTitle } from "@/components/ui/popover";
+import { AlertDialog } from "@base-ui/react/alert-dialog";
+import { dialogPopup } from "@/components/ui/dialog";
+import { cn } from "@/lib/utils";
 import type { JobView } from "@/shell/types";
 import { Segmented } from "@/shell/Segmented";
 import { modalOpen, useSessionActions } from "@/shell/shortcuts";
@@ -18,7 +20,6 @@ const STOP_AGENT: Confirm = { target: "terminal", question: "The agent is workin
 type Props = { view: JobView; onSwitch: (view: JobView, force: boolean) => Promise<void> };
 
 export function ViewSwitch({ view, onSwitch }: Props) {
-  const anchor = useRef<HTMLSpanElement>(null);
   const [confirm, setConfirm] = useState<Confirm>();
   const focusComposer = useRef(false);
 
@@ -60,23 +61,24 @@ export function ViewSwitch({ view, onSwitch }: Props) {
 
   return (
     <>
-      <span ref={anchor} className="mr-1 inline-flex">
+      <span className="mr-1 inline-flex">
         <Segmented label="Session view" segments={[...SEGMENTS]} value={view} onChange={request} />
       </span>
-      <Popover open={confirm !== undefined} onOpenChange={(open) => !open && setConfirm(undefined)}>
-        <PopoverContent anchor={anchor} align="end">
-          <PopoverTitle className="sr-only">Switch view</PopoverTitle>
-          <PopoverDescription>{confirm?.question}</PopoverDescription>
-          <div className="flex justify-end gap-2">
-            <Button size="sm" onClick={() => setConfirm(undefined)}>
-              Cancel
-            </Button>
-            <Button size="sm" variant="outline" onClick={accept}>
-              {confirm?.action}
-            </Button>
-          </div>
-        </PopoverContent>
-      </Popover>
+      <AlertDialog.Root open={confirm !== undefined} onOpenChange={(open) => !open && setConfirm(undefined)}>
+        <AlertDialog.Portal>
+          <AlertDialog.Backdrop className="ui-backdrop fixed inset-0 bg-ink/15 dark:bg-black/50" />
+          <AlertDialog.Popup className={cn(dialogPopup, "flex flex-col gap-2")}>
+            <AlertDialog.Title className="text-title font-medium text-ink">Switch view</AlertDialog.Title>
+            <AlertDialog.Description className="text-body text-muted text-pretty">{confirm?.question}</AlertDialog.Description>
+            <div className="mt-4 flex justify-end gap-2">
+              <AlertDialog.Close render={<Button variant="ghost" />}>Cancel</AlertDialog.Close>
+              <Button variant="destructive" onClick={accept}>
+                {confirm?.action}
+              </Button>
+            </div>
+          </AlertDialog.Popup>
+        </AlertDialog.Portal>
+      </AlertDialog.Root>
     </>
   );
 }

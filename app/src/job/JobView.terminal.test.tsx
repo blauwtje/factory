@@ -56,7 +56,7 @@ const renderJob = () =>
 
 const endTerminal = async () => {
   fireEvent.click(await screen.findByRole("button", { name: "Chat" }));
-  return screen.findByRole("dialog");
+  return screen.findByRole("alertdialog");
 };
 
 test("Stop agent does nothing in a Terminal session", async () => {

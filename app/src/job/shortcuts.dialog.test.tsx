@@ -33,7 +33,7 @@ test("Ctrl+` is ignored while a dialog is open", async () => {
     </TitleActionsProvider>,
   );
   fireEvent.click(await screen.findByRole("button", { name: "Chat" }));
-  await screen.findByRole("dialog");
+  await screen.findByRole("alertdialog");
   const event = new KeyboardEvent("keydown", { key: "`", code: "Backquote", ctrlKey: true, bubbles: true, cancelable: true });
   window.dispatchEvent(event);
   expect(event.defaultPrevented).toBe(false);
