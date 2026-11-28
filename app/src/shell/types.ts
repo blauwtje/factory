@@ -20,6 +20,8 @@ export type SessionSummary = {
   archived?: boolean;
   pinned?: boolean;
   view?: JobView;
+  solo?: boolean;
+  planReady?: boolean;
   branch?: string;
   worktree?: string;
   needsReply?: boolean;

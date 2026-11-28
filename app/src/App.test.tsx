@@ -174,3 +174,22 @@ test("dock badge shows the number of agents with an open permission request and 
   await act(() => emit("agent-event", { job_id: "j-a2", agent_id: "a2", event: { Result: { session_id: "s2", outcome: "Finished" } } }));
   expect(badges.at(-1)).toBeUndefined();
 });
+
+test("a tool permission request does not offer Approve plan in the palette", async () => {
+  mockIPC(
+    (cmd) =>
+      cmd === "list_jobs"
+        ? [{ id: "j1", title: "Fix login", status: "building", active: true, project_path: "~/code/app", project_name: "app", mode: "solo" }]
+        : cmd === "list_projects" || cmd === "list_agents"
+          ? []
+          : undefined,
+    { shouldMockEvents: true },
+  );
+  mockWindows("main");
+  render(<App />);
+  fireEvent.click(await within(await screen.findByRole("navigation", { name: "Sessions" })).findByText("Fix login"));
+  await act(() => emit("agent-event", { job_id: "j1", agent_id: "a1", event: { ControlRequest: { request_id: "r1", tool_name: "Bash", input: { command: "npm test" } } } }));
+  fireEvent.keyDown(document, { key: "k", ctrlKey: true });
+  await screen.findByRole("dialog");
+  expect(screen.getAllByRole("option").some((node) => node.textContent?.startsWith("Approve plan"))).toBe(false);
+});

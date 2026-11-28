@@ -74,3 +74,11 @@ test("hits clear when the palette closes", async () => {
   view.rerender(<CommandPalette open onOpenChange={onOpenChange} onOpenHit={onOpenHit} {...props} />);
   await waitFor(() => expect(screen.queryByRole("option", { name: /the zebra plan/ })).toBeNull());
 });
+
+test("the Nothing matches line breaks a long query inside the dialog", async () => {
+  mockIPC(() => []);
+  setup();
+  type("x".repeat(110));
+  const line = await screen.findByText(/Nothing matches/);
+  expect(line.className).toContain("[overflow-wrap:anywhere]");
+});

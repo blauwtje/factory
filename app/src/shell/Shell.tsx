@@ -1,6 +1,6 @@
 import { House, PanelLeftOpen } from "lucide-react";
 import { AnimatePresence, motion, useIsPresent, type Variants } from "motion/react";
-import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode, type Ref } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type MouseEvent, type ReactNode, type Ref } from "react";
 import { Group, Panel, Separator, useDefaultLayout, usePanelRef } from "react-resizable-panels";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -104,7 +104,7 @@ function Breadcrumb({ page, section, selected, onRoot }: { page: Page; section: 
     <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-2.5 text-label">
       <span className="truncate text-body font-medium text-ink">{selected.session.title}</span>
       <Tooltip>
-        <TooltipTrigger render={<span tabIndex={0} className="shrink-0 rounded-xs text-muted ui-focus" />}>{selected.project.name}</TooltipTrigger>
+        <TooltipTrigger render={<span tabIndex={0} className="min-w-0 max-w-40 truncate rounded-xs text-muted ui-focus" />}>{selected.project.name}</TooltipTrigger>
         <TooltipContent side="bottom">{selected.project.path}</TooltipContent>
       </Tooltip>
       <StatusBadge status={selected.session.status} />
@@ -131,6 +131,7 @@ export function Shell({ projects, claude = CLAUDE_UNCHECKED, onSessionsChanged }
   const main = useRef<HTMLDivElement>(null);
   const mainLeft = useRef<number>(undefined);
   const aside = useRef<HTMLElement>(null);
+  const sidebarPanel = useRef<HTMLDivElement>(null);
   const layout = useDefaultLayout({ id: "shell", storage: localStorage });
 
   const selected = projects.flatMap((project) => project.sessions.map((session) => ({ project, session }))).find(({ session }) => session.id === selectedId);
@@ -167,15 +168,19 @@ export function Shell({ projects, claude = CLAUDE_UNCHECKED, onSessionsChanged }
     if (sidebar.current?.isCollapsed()) sidebar.current.expand();
     else sidebar.current?.collapse();
   }
-  useLayoutEffect(() => {
-    const from = mainLeft.current;
-    mainLeft.current = undefined;
-    if (from === undefined || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const options = { duration: duration.panel * 1000, easing: getComputedStyle(document.documentElement).getPropertyValue("--ease-out") };
-    const distance = from - (main.current?.getBoundingClientRect().left ?? from);
-    main.current?.animate({ transform: [`translateX(${distance}px)`, "translateX(0)"] }, options);
-    if (!collapsed) aside.current?.animate({ opacity: [0, 1] }, options);
-  }, [collapsed]);
+  useEffect(() => {
+    const observer = new MutationObserver(() => {
+      const from = mainLeft.current;
+      mainLeft.current = undefined;
+      if (from === undefined || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      const options = { duration: duration.panel * 1000, easing: getComputedStyle(document.documentElement).getPropertyValue("--ease-out") };
+      const distance = from - (main.current?.getBoundingClientRect().left ?? from);
+      main.current?.animate({ transform: [`translateX(${distance}px)`, "translateX(0)"] }, options);
+      if (!sidebar.current?.isCollapsed()) aside.current?.animate({ opacity: [0, 1] }, options);
+    });
+    observer.observe(sidebarPanel.current!, { attributes: true, attributeFilter: ["style"] });
+    return () => observer.disconnect();
+  }, [sidebar]);
   const live = withoutArchived(projects);
   function sessionsChanged(removedId?: string) {
     if (removedId && removedId === selectedId) select(null);
@@ -244,6 +249,7 @@ export function Shell({ projects, claude = CLAUDE_UNCHECKED, onSessionsChanged }
           <Panel
             id="sidebar"
             panelRef={sidebar}
+            elementRef={sidebarPanel}
             defaultSize={300}
             minSize={240}
             maxSize={440}

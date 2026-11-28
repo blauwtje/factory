@@ -12,7 +12,7 @@ export function TitleActionsProvider({ children }: { children: ReactNode }) {
 
 export function TitleActionsSlot() {
   const { setNode } = useContext(SlotContext);
-  return <div ref={setNode} className="ml-auto flex items-center gap-0.5" />;
+  return <div ref={setNode} className="ml-auto flex shrink-0 items-center gap-0.5" />;
 }
 
 export function TitleActions({ children }: { children: ReactNode }) {

@@ -174,7 +174,7 @@ export function CommandPalette({ open, onOpenChange, projects, onSelect, onOpenH
             <CommandInput placeholder="Search sessions and actions" className="border-0 px-0 py-4 text-heading" />
           </div>
           <CommandEmpty className="flex flex-col items-center gap-1 px-6 py-10 text-center empty:hidden">
-            <span className="text-body text-ink">Nothing matches “{query.trim()}”</span>
+            <span className="max-w-full text-body text-ink [overflow-wrap:anywhere]">Nothing matches “{query.trim()}”</span>
             <span className="text-label text-muted">{query.trim().length < MIN_QUERY ? "Type two or more characters to search messages too." : "Sessions, actions and messages were searched."}</span>
           </CommandEmpty>
           <CommandList className="min-h-0 flex-1 overflow-y-auto px-2 pb-2 empty:hidden">

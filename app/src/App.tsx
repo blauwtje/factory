@@ -21,7 +21,7 @@ function shown(status: JobStatus, active: boolean, failed: boolean): JobStatus {
 
 function toProjects(jobs: ListedJob[], asking: ReadonlySet<string>): ProjectSummary[] {
   const byPath = new Map<string, ProjectSummary>();
-  for (const { id, title, status, active, failed, archived, pinned, view, created_at, project_path, project_name, branch, worktree, needs_reply, context_tokens, last_active_at, account_id } of jobs) {
+  for (const { id, title, status, active, failed, archived, pinned, view, mode, created_at, project_path, project_name, branch, worktree, needs_reply, context_tokens, last_active_at, account_id } of jobs) {
     const project = byPath.get(project_path) ?? { path: project_path, name: project_name, sessions: [] };
     project.sessions.push({
       id,
@@ -31,6 +31,8 @@ function toProjects(jobs: ListedJob[], asking: ReadonlySet<string>): ProjectSumm
       archived,
       pinned,
       view,
+      solo: mode === "solo",
+      planReady: status === "awaiting_approval",
       branch: branch || undefined,
       worktree: worktree?.split("/").filter(Boolean).at(-1),
       needsReply: needs_reply,

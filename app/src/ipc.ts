@@ -14,6 +14,7 @@ export type JobRow = {
   archived: boolean;
   pinned: boolean;
   view?: JobView;
+  mode?: string;
   active: boolean;
   failed: boolean;
   cleaned_up: boolean;

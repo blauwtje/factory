@@ -62,9 +62,9 @@ export const ACTIONS: Action[] = [
 ];
 
 const APPLIES: Partial<Record<ActionId, (session: SessionSummary) => boolean>> = {
-  "switch-chat": (session) => session.view === "terminal",
-  "switch-terminal": (session) => session.view !== "terminal",
-  approve: (session) => session.status === "awaiting_approval",
+  "switch-chat": (session) => session.solo === true && session.view === "terminal",
+  "switch-terminal": (session) => session.solo === true && session.view !== "terminal",
+  approve: (session) => session.planReady === true,
   merge: (session) => session.status === "done",
   stop: (session) => session.status === "building" || session.status === "planning",
 };
@@ -85,9 +85,12 @@ export const hintOf = ({ modifier, glyph }: Keys) => [modifier === "mod" && isMa
 const pressed = (event: KeyboardEvent, { modifier, code }: Keys) =>
   event.code === code && !event.shiftKey && !event.altKey && (modifier === "mod" && isMac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey);
 
+const MODALS = '[role="dialog"], [role="alertdialog"]';
+
 export function useShortcuts(run: (id: ActionId) => void) {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      if (document.querySelector(MODALS)) return;
       const action = ACTIONS.find(({ keys, handledElsewhere }) => keys && !handledElsewhere && pressed(event, keys));
       if (!action) return;
       event.preventDefault();

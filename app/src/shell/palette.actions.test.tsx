@@ -61,14 +61,20 @@ test("without a session the session actions are absent", () => {
 });
 
 test.each(SESSION)("with a session %s is listed with its shortcut", (label, keys) => {
-  setup({ id: "j1", title: "Fix login", status: "waiting", view: "chat" });
+  setup({ id: "j1", title: "Fix login", status: "waiting", view: "chat", solo: true });
   expect(keysOf(label)).toEqual(keys);
 });
 
 test("a chat session offers Terminal and a terminal session offers Chat", () => {
-  setup({ id: "j1", title: "Fix login", status: "waiting", view: "terminal" });
+  setup({ id: "j1", title: "Fix login", status: "waiting", view: "terminal", solo: true });
   expect(option("Switch to Chat")).toBeTruthy();
   expect(option("Switch to Terminal")).toBeUndefined();
+});
+
+test("an Orchestrator session offers neither switch", () => {
+  setup({ id: "j1", title: "Fix login", status: "waiting", view: "chat", solo: false });
+  expect(option("Switch to Terminal")).toBeUndefined();
+  expect(option("Switch to Chat")).toBeUndefined();
 });
 
 test("a pinned and archived session offers the reverse", () => {
@@ -78,7 +84,7 @@ test("a pinned and archived session offers the reverse", () => {
 });
 
 test("Approve plan, Merge and Stop agent appear for the status that allows them", () => {
-  setup({ id: "j1", title: "Fix login", status: "awaiting_approval" });
+  setup({ id: "j1", title: "Fix login", status: "awaiting_approval", planReady: true });
   expect(keysOf("Approve plan")).toEqual(["Ctrl", "↵"]);
   expect(option("Merge")).toBeUndefined();
   expect(option("Stop agent")).toBeUndefined();
