@@ -1,6 +1,6 @@
 import { AnimatePresence, motion, type Transition } from "motion/react";
 import { Children, cloneElement, useId, useState, type ReactElement, type ReactNode } from "react";
-import { spring } from "@/lib/motion";
+import { tween } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 type ItemProps = {
@@ -24,7 +24,7 @@ export type AnimatedBackgroundProps = {
   enableHover?: boolean;
 };
 
-export function AnimatedBackground({ children, defaultValue, onValueChange, className, transition = spring, enableHover = false }: AnimatedBackgroundProps) {
+export function AnimatedBackground({ children, defaultValue, onValueChange, className, transition = tween, enableHover = false }: AnimatedBackgroundProps) {
   const [activeId, setActiveId] = useState<string | null>(defaultValue ?? null);
   const layoutId = `background-${useId()}`;
 

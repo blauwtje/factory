@@ -29,7 +29,7 @@ function RecordingDot({ level }: { level: number }) {
   return (
     <span className="relative flex size-5 items-center justify-center" aria-hidden>
       <span
-        className="absolute inset-0 rounded-full bg-failed/25 transition-transform duration-100 ease-out"
+        className="absolute inset-0 rounded-full bg-failed/25 transition-transform duration-(--duration-press) ease-out"
         style={{ transform: `scale(${0.4 + level * 0.6})` }}
       />
       <span className="relative size-2 rounded-full bg-failed" />

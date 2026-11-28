@@ -1,7 +1,7 @@
 import { Tabs } from "@base-ui/react/tabs";
 import { motion } from "motion/react";
 import { useEffect, useId, useRef, useState } from "react";
-import { spring } from "@/lib/motion";
+import { tween } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { StatusDot } from "@/shell/status";
 import { formatTokens } from "@/stats/format";
@@ -58,7 +58,7 @@ function AgentTab({ agent, label, active, layoutId, asking, tokens, size }: TabP
   const lead = size === "lead";
   return (
     <Tabs.Tab value={agent.id} className={cn(tabClass, lead ? "h-9 px-3 text-body" : "h-7 px-2")}>
-      {active && <motion.span aria-hidden layoutId={layoutId} transition={spring} className={cn("absolute inset-0 rounded-full", lead ? "bg-active ring-1 ring-edge" : "bg-active")} />}
+      {active && <motion.span aria-hidden layoutId={layoutId} transition={tween} className={cn("absolute inset-0 rounded-full", lead ? "bg-active ring-1 ring-edge" : "bg-active")} />}
       <AgentGlyph name={agent.name} role={agent.role} className={cn("relative rounded-full", lead ? "size-6 [&>svg]:size-3.5" : "size-4 [&>svg]:size-2.5")} />
       <span className={cn("relative truncate font-medium", lead ? "max-w-40" : "max-w-28")}>{label}</span>
       <StatusDot status={asking.has(agent.id) ? "awaiting_approval" : DOT_STATUS[agent.status]} className="relative" />

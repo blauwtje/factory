@@ -1,6 +1,6 @@
 import { House, PanelLeftOpen } from "lucide-react";
 import { AnimatePresence, motion, useIsPresent, type Variants } from "motion/react";
-import { lazy, Suspense, useEffect, useRef, useState, type MouseEvent, type ReactNode, type Ref, type TransitionEvent } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode, type Ref } from "react";
 import { Group, Panel, Separator, useDefaultLayout, usePanelRef } from "react-resizable-panels";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -120,8 +120,10 @@ export function Shell({ projects, claude = CLAUDE_UNCHECKED, onSessionsChanged }
   const [focus, setFocus] = useState<Focus>();
   const jumps = useRef(0);
   const [collapsed, setCollapsed] = useState(false);
-  const [sliding, setSliding] = useState(false);
   const sidebar = usePanelRef();
+  const main = useRef<HTMLDivElement>(null);
+  const mainLeft = useRef<number>(undefined);
+  const aside = useRef<HTMLElement>(null);
   const layout = useDefaultLayout({ id: "shell", storage: localStorage });
 
   const selected = projects.flatMap((project) => project.sessions.map((session) => ({ project, session }))).find(({ session }) => session.id === selectedId);
@@ -154,11 +156,19 @@ export function Shell({ projects, claude = CLAUDE_UNCHECKED, onSessionsChanged }
     onSessionsChanged?.();
   }
   function toggleSidebar() {
-    setSliding(true);
+    mainLeft.current = main.current?.getBoundingClientRect().left;
     if (sidebar.current?.isCollapsed()) sidebar.current.expand();
     else sidebar.current?.collapse();
   }
-  const endSlide = (event: TransitionEvent) => event.target === event.currentTarget && setSliding(false);
+  useLayoutEffect(() => {
+    const from = mainLeft.current;
+    mainLeft.current = undefined;
+    if (from === undefined || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const options = { duration: duration.panel * 1000, easing: getComputedStyle(document.documentElement).getPropertyValue("--ease-out") };
+    const distance = from - (main.current?.getBoundingClientRect().left ?? from);
+    main.current?.animate({ transform: [`translateX(${distance}px)`, "translateX(0)"] }, options);
+    if (!collapsed) aside.current?.animate({ opacity: [0, 1] }, options);
+  }, [collapsed]);
   const live = withoutArchived(projects);
   function sessionsChanged(removedId?: string) {
     if (removedId && removedId === selectedId) select(null);
@@ -189,17 +199,15 @@ export function Shell({ projects, claude = CLAUDE_UNCHECKED, onSessionsChanged }
           <Panel
             id="sidebar"
             panelRef={sidebar}
-            data-sliding={sliding || undefined}
             defaultSize={300}
             minSize={240}
             maxSize={440}
             collapsible
             groupResizeBehavior="preserve-pixel-size"
             style={{ overflow: "hidden" }}
-            onTransitionEnd={endSlide}
             onResize={(size) => setCollapsed(size.inPixels === 0)}
           >
-            <aside className="flex h-full min-w-60 flex-col">
+            <aside ref={aside} className="flex h-full min-w-60 flex-col">
               <SidebarHeader onCollapse={toggleSidebar} />
               <div className="relative flex min-h-0 flex-1 flex-col">
                 <AnimatePresence initial={false} mode="popLayout" custom={slide}>
@@ -230,7 +238,7 @@ export function Shell({ projects, claude = CLAUDE_UNCHECKED, onSessionsChanged }
             </aside>
           </Panel>
           <Separator className="relative w-px bg-edge outline-none transition-colors duration-(--duration-press) before:absolute before:inset-y-0 before:-left-1 before:-right-2 hover:bg-accent/50 focus-visible:bg-accent focus-visible:shadow-[0_0_0_1px_var(--accent)] data-[separator=active]:bg-accent" />
-          <Panel id="main" minSize={480}>
+          <Panel id="main" elementRef={main} minSize={480}>
             <div className="flex h-full min-w-0 flex-col bg-surface">
               <header data-tauri-drag-region className={cn("flex h-11 shrink-0 items-center gap-3 pl-4 pr-3", collapsed && (isMac ? "pl-[78px]" : "pl-2"))}>
                 {collapsed && (

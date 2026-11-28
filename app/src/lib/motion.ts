@@ -8,10 +8,10 @@ export const duration = {
   press: 0.12,
   tooltip: 0.15,
   menu: 0.18,
-  panel: 0.22,
-  swap: 0.09,
+  panel: 0.2,
+  swap: 0.12,
   dialog: 0.22,
-  toast: 0.4,
+  toast: 0.22,
 } as const;
 
-export const spring = { type: "spring", duration: 0.45, bounce: 0.15 } as const;
+export const tween = { duration: 0.22, ease: ease.out } as const;

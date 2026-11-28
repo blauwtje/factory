@@ -87,10 +87,10 @@
   --duration-press: 120ms;
   --duration-tooltip: 150ms;
   --duration-menu: 180ms;
-  --duration-panel: 220ms;
+  --duration-panel: 200ms;
   --duration-dialog: 220ms;
-  --duration-rise: 280ms;
-  --duration-toast: 400ms;
+  --duration-rise: 200ms;
+  --duration-toast: 220ms;
   --duration-loop: 2.4s;
 
   --press-scale: 0.97;
@@ -573,7 +573,7 @@ samp {
   }
 
   .ui-popup[data-ending-style] {
-    transition-duration: 100ms;
+    transition-duration: 120ms;
   }
 
   .ui-tooltip {
@@ -616,8 +616,8 @@ samp {
     height: var(--collapsible-panel-height);
     overflow: hidden;
     transition:
-      height var(--duration-panel) var(--ease-out),
-      opacity var(--duration-panel) var(--ease-out);
+      opacity var(--duration-panel) var(--ease-out),
+      transform var(--duration-panel) var(--ease-out);
   }
 
   .ui-collapse[data-tall] {
@@ -628,6 +628,7 @@ samp {
   .ui-collapse[data-ending-style] {
     height: 0;
     opacity: 0;
+    transform: translateY(4px);
   }
 
   .prose-chat {

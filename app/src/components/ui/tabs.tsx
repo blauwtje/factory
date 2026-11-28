@@ -23,8 +23,8 @@ export function TabsList({ className, variant = "default", children, ...props }:
       {children}
       <BaseTabs.Indicator
         className={cn(
-          "absolute transition-[left,width] duration-(--duration-panel) ease-out",
-          variant === "rail" ? "left-0 top-(--active-tab-top) h-(--active-tab-height) w-0.5 rounded-full bg-transparent transition-[top,height]!" : variant === "line" ? "left-(--active-tab-left) w-(--active-tab-width) bottom-[-1px] h-px bg-ink" : "left-(--active-tab-left) w-(--active-tab-width) top-0.5 h-(--active-tab-height) rounded-md bg-surface shadow-[0_0_0_1px_var(--edge)]",
+          "absolute transition-transform duration-(--duration-panel) ease-out",
+          variant === "rail" ? "left-0 top-0 translate-y-(--active-tab-top) h-(--active-tab-height) w-0.5 rounded-full bg-transparent" : variant === "line" ? "left-0 translate-x-(--active-tab-left) w-(--active-tab-width) bottom-[-1px] h-px bg-ink" : "left-0 translate-x-(--active-tab-left) w-(--active-tab-width) top-0.5 h-(--active-tab-height) rounded-md bg-surface shadow-[0_0_0_1px_var(--edge)]",
         )}
       />
     </BaseTabs.List>

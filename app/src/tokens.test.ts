@@ -121,3 +121,34 @@ test("reduced motion keeps only opacity and colour transitions", () => {
   expect(properties).toContain("opacity");
   expect(properties.filter((name) => /transform|translate|scale|rotate|all/.test(name))).toEqual([]);
 });
+
+describe("motion stays within 120 to 220ms on transform and opacity", () => {
+  const sources = readdirSync(__dirname, { recursive: true, encoding: "utf8" }).filter((file) => /\.tsx$/.test(file) && !/\.test\./.test(file));
+  const SIZE = /\b(height|width|flex-grow|top|left|margin|padding)\b/;
+
+  test("duration tokens other than the loop sit in 120 to 220ms", () => {
+    const tokens = [...css.matchAll(/--duration-([\w-]+):\s*(\d+)ms;/g)].filter(([, name]) => name !== "loop");
+    expect(tokens.length).toBeGreaterThan(0);
+    expect(tokens.filter(([, , ms]) => Number(ms) < 120 || Number(ms) > 220).map(([, name, ms]) => `--duration-${name}: ${ms}ms`)).toEqual([]);
+  });
+
+  test("no transition names a layout property", () => {
+    const fromCss = [...css.matchAll(/transition(?:-property)?:([^;]+);/g)].map(([, value]) => value.replace(/var\([^)]*\)/g, ""));
+    const offenders = fromCss.filter((value) => SIZE.test(value)).map((value) => value.trim());
+    const fromTsx = sources.flatMap((file) => [...read(file).matchAll(/transition-\[([^\]]+)\]/g)].filter(([, value]) => SIZE.test(value.replace(/-/g, " ").replace(/flex grow/, "flex-grow"))).map(([all]) => `${file}: ${all}`));
+    expect([...offenders, ...fromTsx]).toEqual([]);
+  });
+
+  test("components use duration tokens, not raw Tailwind durations", () => {
+    const offenders = sources.filter((file) => /\bduration-(\d|\[)/.test(read(file)));
+    expect(offenders).toEqual([]);
+  });
+
+  test("motion.ts has durations of 0.12 to 0.22 and no spring", () => {
+    const source = read("lib/motion.ts");
+    const values = [...source.matchAll(/^\s+\w+:\s*([\d.]+),$/gm)].map(([, value]) => Number(value));
+    expect(values.length).toBeGreaterThan(0);
+    expect(values.filter((value) => value < 0.12 || value > 0.22)).toEqual([]);
+    expect(source).not.toMatch(/spring/i);
+  });
+});
