@@ -182,6 +182,17 @@ describe("motion stays within 120 to 220ms on transform and opacity", () => {
     expect(rule).not.toMatch(/height/);
   });
 
+  test("toast parts and stacked toasts that leave use the toast token", () => {
+    const rule = /([^{}]*\[data-removed="true"\][^{}]*)\{([^}]*)\}/.exec(css);
+    expect(rule?.[1] ?? "").toContain("[data-sonner-toast][data-sonner-toast] > *");
+    expect(rule?.[1] ?? "").toContain("[data-button]");
+    expect(rule?.[2] ?? "").toMatch(/transition-duration:\s*var\(--duration-toast\)/);
+  });
+
+  test("a tall collapsible fades without a transform jump", () => {
+    expect(css).toMatch(/\.ui-collapse\[data-tall\]\[data-starting-style\],\s*\.ui-collapse\[data-tall\]\[data-ending-style\]\s*\{[^}]*transform:\s*none/);
+  });
+
   test("a closing collapsible fades instead of jumping its height", () => {
     const ending = /\.ui-collapse\[data-ending-style\]\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
     expect(ending).toMatch(/opacity:\s*0/);

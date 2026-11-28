@@ -636,6 +636,11 @@ samp {
     transform: translateY(4px);
   }
 
+  .ui-collapse[data-tall][data-starting-style],
+  .ui-collapse[data-tall][data-ending-style] {
+    transform: none;
+  }
+
   .prose-chat {
     font-variant-numeric: proportional-nums;
   }
@@ -731,6 +736,12 @@ samp {
   transition:
     transform var(--duration-toast) var(--ease-out),
     opacity var(--duration-toast) var(--ease-out);
+}
+
+[data-sonner-toast][data-sonner-toast] > *,
+[data-sonner-toast][data-sonner-toast] [data-button],
+[data-sonner-toast][data-sonner-toast][data-removed="true"][data-front="false"][data-swipe-out="false"][data-expanded="false"] {
+  transition-duration: var(--duration-toast);
 }
 
 @media (prefers-reduced-motion: reduce) {
