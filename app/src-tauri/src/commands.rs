@@ -1108,7 +1108,7 @@ impl Core {
             cli_version: String::new(),
             session_id: Uuid::new_v4().to_string(),
             worktree: worktree.path.clone(),
-            status: "running".into(),
+            status: if new.view == JobView::Terminal { "waiting" } else { "running" }.into(),
             permission_mode: new.permission_mode.unwrap_or_default(),
         };
         let lead_id = lead.id.clone();
@@ -1340,6 +1340,14 @@ impl Core {
                 branch: job.branch.clone(),
             };
             self.start(&job, worktree, lead.clone(), true)?;
+        }
+        Ok(())
+    }
+
+    pub fn close_job_terminal(&self, terminals: &PtyHub, job_id: &str) -> Result<(), CoreError> {
+        let agents = self.store().agents(job_id)?;
+        for lead in agents.iter().filter(|agent| agent.kind == LEAD_KIND) {
+            terminals.close(&lead.id)?;
         }
         Ok(())
     }
@@ -2196,7 +2204,12 @@ pub fn set_agent_model(
 }
 
 #[tauri::command(async, rename_all = "snake_case")]
-pub fn merge_job(core: State<'_, Arc<Core>>, job_id: String) -> Result<MergeOutcome, CoreError> {
+pub fn merge_job(
+    core: State<'_, Arc<Core>>,
+    terminals: State<'_, PtyHub>,
+    job_id: String,
+) -> Result<MergeOutcome, CoreError> {
+    core.close_job_terminal(&terminals, &job_id)?;
     core.merge_job(&job_id)
 }
 
@@ -2263,8 +2276,8 @@ pub fn answer_permission(
 }
 
 #[tauri::command(async)]
-pub fn agents_idle(core: State<'_, Arc<Core>>) -> bool {
-    core.idle()
+pub fn agents_idle(core: State<'_, Arc<Core>>, terminals: State<'_, PtyHub>) -> bool {
+    core.idle() && terminals.is_empty()
 }
 
 #[tauri::command(async, rename_all = "snake_case")]
@@ -2343,7 +2356,12 @@ pub fn resume_command(
 }
 
 #[tauri::command(async, rename_all = "snake_case")]
-pub fn delete_job(core: State<'_, Arc<Core>>, job_id: String) -> Result<(), CoreError> {
+pub fn delete_job(
+    core: State<'_, Arc<Core>>,
+    terminals: State<'_, PtyHub>,
+    job_id: String,
+) -> Result<(), CoreError> {
+    core.close_job_terminal(&terminals, &job_id)?;
     core.delete_job(&job_id)
 }
 

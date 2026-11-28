@@ -239,6 +239,10 @@ impl PtyHub {
         }
     }
 
+    pub fn is_empty(&self) -> bool {
+        self.terminals.lock().unwrap().is_empty()
+    }
+
     pub fn close_all(&self) {
         let open: Vec<_> = self.terminals.lock().unwrap().drain().collect();
         for (agent_id, terminal) in open {
@@ -329,6 +333,16 @@ mod tests {
         let started = hub.open("lead-4", 80, 24, || shell("printf ok")).unwrap();
         assert!(started.started);
         output_until(&events, "ok");
+    }
+
+    #[test]
+    fn pty_is_empty_until_a_terminal_runs_and_again_after_it_closes() {
+        let (hub, _events) = hub();
+        assert!(hub.is_empty());
+        hub.open("lead-5", 80, 24, || shell("sleep 30")).unwrap();
+        assert!(!hub.is_empty());
+        hub.close("lead-5").unwrap();
+        assert!(hub.is_empty());
     }
 
     #[test]

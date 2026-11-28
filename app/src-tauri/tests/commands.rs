@@ -1555,6 +1555,8 @@ fn a_terminal_job_records_its_lead_without_spawning_it() {
     assert_eq!(lead["role"], "solo-agent");
     assert_ne!(lead["session_id"], "");
     assert_eq!(lead["cli_version"], "");
+    assert_eq!(lead["status"], "waiting");
+    assert_eq!(listed(&fixture.core, &job_id).unwrap()["active"], false);
     let error = fixture.core.send_message(lead["id"].as_str().unwrap(), "hello").unwrap_err();
     assert!(error.to_string().contains("terminal"), "{error}");
     let chat = new_job(&fixture, JobMode::Solo);
@@ -1582,4 +1584,35 @@ fn a_solo_session_switches_between_chat_and_terminal() {
     fixture.core.set_job_view(&terminals, &job, JobView::Chat, true).unwrap();
     assert_eq!(listed(&fixture.core, &job).unwrap()["view"], "chat");
     fixture.core.send_message(&lead, "hello again").unwrap();
+}
+
+#[test]
+fn closing_a_job_terminal_ends_the_lead_process_of_its_terminal_session() {
+    let fixture = fixture();
+    let terminals = factory_lib::pty::PtyHub::new(Arc::new(|_| {}));
+    let job_id = fixture
+        .core
+        .create_job(NewJob {
+            account_id: None,
+            project_path: fixture.repo.clone(),
+            prompt: "Open the shell".into(),
+            mode: JobMode::Solo,
+            model: None,
+            effort: None,
+            permission_mode: None,
+            view: JobView::Terminal,
+        })
+        .unwrap()
+        .id;
+    let lead = agents(&fixture.core, &job_id)[0]["id"].as_str().unwrap().to_string();
+    terminals
+        .open(&lead, 80, 24, || {
+            let mut command = Command::new("/bin/sh");
+            command.args(["-c", "sleep 30"]);
+            Ok::<_, std::io::Error>(command)
+        })
+        .unwrap();
+    assert!(terminals.write(&lead, "x").is_ok());
+    fixture.core.close_job_terminal(&terminals, &job_id).unwrap();
+    assert!(terminals.write(&lead, "x").is_err());
 }
