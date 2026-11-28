@@ -500,20 +500,20 @@ samp {
 }
 
 @utility ui-focus {
-  outline: none;
+  outline: 2px solid transparent;
+  outline-offset: 2px;
 
   &:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
+    outline-color: var(--accent);
   }
 }
 
 @utility ui-focus-inset {
-  outline: none;
+  outline: 2px solid transparent;
+  outline-offset: -2px;
 
   &:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: -2px;
+    outline-color: var(--accent);
   }
 }
 
@@ -522,6 +522,12 @@ samp {
   width: 100%;
   max-width: 52rem;
   padding-inline: 1.5rem;
+}
+
+@layer base {
+  :where(.ui-focus, .ui-focus-inset) {
+    transition: outline-color var(--duration-press) var(--ease-out);
+  }
 }
 
 @layer components {
@@ -548,7 +554,8 @@ samp {
     transition:
       transform var(--duration-press) var(--ease-out),
       background-color var(--duration-press) var(--ease-out),
-      color var(--duration-press) var(--ease-out);
+      color var(--duration-press) var(--ease-out),
+      outline-color var(--duration-press) var(--ease-out);
   }
 
   .ui-press:hover {
@@ -618,9 +625,13 @@ samp {
     transition: opacity 150ms var(--ease-out);
   }
 
-  .ui-collapse[data-starting-style],
-  .ui-collapse[data-ending-style] {
+  .ui-collapse[data-starting-style] {
     height: 0;
+    opacity: 0;
+    transform: translateY(4px);
+  }
+
+  .ui-collapse[data-ending-style] {
     opacity: 0;
     transform: translateY(4px);
   }
@@ -722,9 +733,20 @@ samp {
   }
 }
 
+[data-sonner-toast][data-sonner-toast] {
+  transition:
+    transform var(--duration-toast) var(--ease-out),
+    opacity var(--duration-toast) var(--ease-out);
+}
+
 @media (prefers-reduced-motion: reduce) {
   :root {
     --press-scale: 1;
+    --duration-menu: 150ms;
+    --duration-panel: 150ms;
+    --duration-dialog: 150ms;
+    --duration-rise: 150ms;
+    --duration-toast: 150ms;
   }
 
   :not([data-loader], [data-loader] *),
@@ -750,6 +772,11 @@ samp {
   .ui-dialog[data-starting-style],
   .ui-dialog[data-ending-style] {
     transform: none;
+  }
+
+  .ui-dialog[data-ending-style],
+  .ui-backdrop[data-ending-style] {
+    transition-duration: var(--duration-tooltip);
   }
 }
 

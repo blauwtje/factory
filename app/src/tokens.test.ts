@@ -151,4 +151,52 @@ describe("motion stays within 120 to 220ms on transform and opacity", () => {
     expect(values.filter((value) => value < 0.12 || value > 0.22)).toEqual([]);
     expect(source).not.toMatch(/spring/i);
   });
+
+  const scanned = readdirSync(__dirname, { recursive: true, encoding: "utf8" }).filter((file) => /\.(tsx?|css)$/.test(file) && !/\.test\./.test(file));
+  const toMs = (value: number) => (value < 10 ? value * 1000 : value);
+  const outside = (ms: number) => ms !== 0 && (ms < 120 || ms > 220);
+
+  test("no motion duration or spring outside lib/motion.ts tokens", () => {
+    const offenders = scanned.flatMap((file) => {
+      const source = read(file);
+      if (file.endsWith(".css")) {
+        const declarations = [...source.matchAll(/(?:transition|animation)(?:-duration)?:([^;]+);/g)].map(([, value]) => value).filter((value) => !/infinite|!important/.test(value));
+        const times = declarations.flatMap((value) => [...value.matchAll(/(\d*\.?\d+)(ms|s)\b/g)].map(([, number, unit]) => (unit === "s" ? Number(number) * 1000 : Number(number))));
+        const delays = [...source.matchAll(/animation-delay:\s*(\d+)ms/g)].map(([, number]) => Number(number));
+        return [...times.filter(outside), ...delays.filter((ms) => ms > 100)].map((ms) => `${file}: ${ms}ms`);
+      }
+      const expressions = [...source.matchAll(/(?:(?<![-\w])duration:|animationDuration=\{)\s*([^,}\n]+)/g)].flatMap(([, value]) => [...value.replace(/duration\.\w+\s*\*\s*1000/g, "").matchAll(/\d*\.?\d+/g)].map(([number]) => toMs(Number(number))));
+      return [...expressions.filter(outside).map((ms) => `${file}: ${ms}ms`), ...(/type:\s*"spring"/.test(source) ? [`${file}: spring`] : [])];
+    });
+    expect(offenders).toEqual([]);
+  });
+
+  test("motion props never animate height or width", () => {
+    const offenders = scanned.filter((file) => file.endsWith(".tsx")).flatMap((file) => read(file).split("\n").filter((line) => /^\s*(initial|animate|exit)=/.test(line) && /\b(height|width)\s*:/.test(line)).map((line) => `${file}: ${line.trim()}`));
+    expect(offenders).toEqual([]);
+  });
+
+  test("toasts transition transform and opacity at the toast token", () => {
+    const rule = /\[data-sonner-toast\][^{]*\{([^}]*)\}/.exec(css)?.[1] ?? "";
+    expect(rule).toMatch(/transition:[^;]*transform var\(--duration-toast\)[^;]*opacity var\(--duration-toast\)/);
+    expect(rule).not.toMatch(/height/);
+  });
+
+  test("a closing collapsible fades instead of jumping its height", () => {
+    const ending = /\.ui-collapse\[data-ending-style\]\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
+    expect(ending).toMatch(/opacity:\s*0/);
+    expect(ending).not.toMatch(/height/);
+  });
+
+  test("the focus ring transitions its colour at the press token", () => {
+    expect(css).toMatch(/\.ui-focus[^{]*\{[^}]*transition:[^;]*outline-color var\(--duration-press\)/);
+  });
+
+  test("reduced motion caps fades at 150ms and keeps a page fade", () => {
+    const reducedCss = css.split("@media (prefers-reduced-motion: reduce)").slice(1).join("\n");
+    const tokens = [...css.matchAll(/--duration-(menu|panel|dialog|rise|toast):\s*(\d+)ms;/g)].filter(([, , ms]) => Number(ms) > 150).map(([, name]) => name);
+    const capped = tokens.filter((name) => !new RegExp(`--duration-${name}:\\s*(1[0-4]\\d|150)ms;`).test(reducedCss));
+    expect(capped).toEqual([]);
+    expect(read("shell/shell.css").split("@media (prefers-reduced-motion: reduce)")[1]).toMatch(/\[data-enter\][^{]*\{[^}]*animation-name:\s*page-fade/);
+  });
 });

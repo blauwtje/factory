@@ -66,7 +66,7 @@ export function SavedNote({ value }: { value: unknown }) {
     <span role="status" aria-live="polite" className="text-caption text-faint">
       <AnimatePresence>
         {saved && (
-          <motion.span initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.1, ease: ease.out } }} transition={{ duration: duration.press, ease: ease.out }}>
+          <motion.span initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: duration.press, ease: ease.out } }} transition={{ duration: duration.press, ease: ease.out }}>
             Saved
           </motion.span>
         )}

@@ -46,23 +46,23 @@
 
 .stats-rise,
 .stats-enter > * {
-  animation: stats-rise var(--duration-panel) var(--ease-out) both;
+  animation: stats-rise var(--duration-press) var(--ease-out) both;
 }
 
 .stats-enter > :nth-child(2) {
-  animation-delay: 50ms;
+  animation-delay: 25ms;
 }
 
 .stats-enter > :nth-child(3) {
-  animation-delay: 90ms;
+  animation-delay: 50ms;
 }
 
 .stats-enter > :nth-child(4) {
-  animation-delay: 120ms;
+  animation-delay: 75ms;
 }
 
 .stats-enter > :nth-child(5) {
-  animation-delay: 140ms;
+  animation-delay: 100ms;
 }
 
 @keyframes stats-rise {
@@ -88,7 +88,7 @@
   .stats-rise.stats-rise,
   .stats-enter.stats-enter > * {
     animation-name: stats-fade;
-    animation-duration: var(--duration-panel) !important;
+    animation-duration: var(--duration-tooltip) !important;
     animation-delay: 0ms;
   }
 }

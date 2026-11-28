@@ -57,9 +57,16 @@
   }
 }
 
+@keyframes page-fade {
+  from {
+    opacity: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  [data-enter] {
-    animation: none;
+  [data-enter][data-enter] {
+    animation-name: page-fade;
+    animation-duration: var(--duration-tooltip) !important;
   }
 
   .status-dot::after {

@@ -1,9 +1,9 @@
 import { Switch as BaseSwitch } from "@base-ui/react/switch";
 import { motion } from "motion/react";
+import { duration, ease } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 const TRAVEL = 16;
-const THUMB_SPRING = { type: "spring", duration: 0.3, bounce: 0 } as const;
 
 export function Switch({ className, ...props }: BaseSwitch.Root.Props) {
   return (
@@ -21,7 +21,7 @@ export function Switch({ className, ...props }: BaseSwitch.Root.Props) {
             {...(thumbProps as object)}
             initial={false}
             animate={{ x: state.checked ? TRAVEL : 0 }}
-            transition={THUMB_SPRING}
+            transition={{ duration: duration.press, ease: ease.out }}
             className={cn("block size-4 rounded-full shadow-card", state.checked ? "bg-accent-ink" : "bg-surface")}
           />
         )}

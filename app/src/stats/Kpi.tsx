@@ -10,8 +10,8 @@ const PERCENT = { style: "percent", maximumFractionDigits: 0 } as const;
 const EASE_OUT = "cubic-bezier(0.23, 1, 0.32, 1)";
 
 export const FLOW = {
-  transformTiming: { duration: 280, easing: EASE_OUT },
-  spinTiming: { duration: 280, easing: EASE_OUT },
+  transformTiming: { duration: 200, easing: EASE_OUT },
+  spinTiming: { duration: 200, easing: EASE_OUT },
   opacityTiming: { duration: 160, easing: EASE_OUT },
 };
 

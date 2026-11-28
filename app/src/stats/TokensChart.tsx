@@ -76,7 +76,7 @@ export function TokensChart({ days, emptyText, className }: { days: DayTotal[]; 
                 fill={color}
                 activeDot={{ r: 3.5, strokeWidth: 2, stroke: "var(--raised)" }}
                 isAnimationActive={!reduce}
-                animationDuration={280}
+                animationDuration={200}
                 animationEasing="ease-out"
               />
             ))}

@@ -46,7 +46,7 @@ export function ModelChart({ models }: { models: [string, Tokens][] }) {
             stroke="none"
             isAnimationActive={!reduce}
             animationBegin={0}
-            animationDuration={280}
+            animationDuration={200}
             animationEasing="ease-out"
             onMouseEnter={(_, index) => setActive(index)}
             onMouseLeave={() => setActive(null)}

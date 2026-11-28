@@ -286,10 +286,9 @@ export function StatsTab({ project, onProject }: Props) {
             {showProgress && (
               <motion.div
                 key="progress"
-                initial={reduce ? { opacity: 0 } : { height: 0, opacity: 0 }}
-                animate={{ height: "auto", opacity: 1, transition: { duration: reduce ? 0.12 : duration.panel, ease: ease.out } }}
-                exit={reduce ? { opacity: 0, transition: { duration: 0.12 } } : { height: 0, opacity: 0, transition: { duration: duration.menu, ease: ease.out } }}
-                className="overflow-hidden"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1, transition: { duration: reduce ? duration.press : duration.panel, ease: ease.out } }}
+                exit={{ opacity: 0, transition: { duration: reduce ? duration.press : duration.menu, ease: ease.out } }}
               >
                 <div className="pb-6">
                   <ProgressBar progress={progress} />
