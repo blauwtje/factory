@@ -167,14 +167,12 @@ test("a failed resize shows its error in the pane", async () => {
   expect(screen.getByRole("status").textContent).toContain("no terminal for agent");
 });
 
-test("app shortcuts with Ctrl are kept from the terminal and other Ctrl keys reach it", async () => {
+test("Ctrl+Backquote is kept from the terminal and every other Ctrl key reaches it off Mac", async () => {
   render(<TerminalView agentId="a1" />);
   await act(async () => {});
   const key = (code: string) => terminals[0].keyHandler!({ ctrlKey: true, metaKey: false, shiftKey: false, altKey: false, code } as KeyboardEvent);
-  expect(key("KeyK")).toBe(false);
-  expect(key("KeyN")).toBe(false);
   expect(key("Backquote")).toBe(false);
-  expect(key("KeyC")).toBe(true);
+  for (const code of ["KeyK", "KeyN", "KeyB", "Comma", "Enter", "KeyC"]) expect(key(code)).toBe(true);
 });
 
 test("Tab and Escape reach the terminal", async () => {
