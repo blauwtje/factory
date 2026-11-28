@@ -5,6 +5,7 @@ import { tween } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { StatusDot } from "@/shell/status";
 import { formatTokens } from "@/stats/format";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import type { Tokens } from "@/ipc";
 import { AgentGlyph } from "./look";
 import { DOT_STATUS } from "./AgentsSection";
@@ -19,6 +20,7 @@ type Props = {
 };
 
 const FADE = "1.5rem";
+const PLACEHOLDER_WHY = "Chosen when the session was created";
 
 function edgeMask(more: { start: boolean; end: boolean }) {
   if (!more.start && !more.end) return undefined;
@@ -56,7 +58,7 @@ type TabProps = { agent: AgentRow; label: string; active: boolean; layoutId: str
 function AgentTab({ agent, label, active, layoutId, asking, tokens, size }: TabProps) {
   const used = tokens.get(agent.id);
   const lead = size === "lead";
-  return (
+  const tab = (
     <Tabs.Tab value={agent.id} className={cn(tabClass, lead ? "h-9 px-3 text-body" : "h-7 px-2")}>
       {active && <motion.span aria-hidden layoutId={layoutId} transition={tween} className={cn("absolute inset-0 rounded-full", lead ? "bg-active ring-1 ring-edge" : "bg-active")} />}
       <AgentGlyph name={agent.name} role={agent.role} className={cn("relative rounded-full", lead ? "size-6 [&>svg]:size-3.5" : "size-4 [&>svg]:size-2.5")} />
@@ -69,6 +71,13 @@ function AgentTab({ agent, label, active, layoutId, asking, tokens, size }: TabP
         </span>
       )}
     </Tabs.Tab>
+  );
+  if (!agent.why || agent.why === PLACEHOLDER_WHY) return tab;
+  return (
+    <Tooltip>
+      <TooltipTrigger closeOnClick={false} render={tab} />
+      <TooltipContent side="bottom">{agent.why}</TooltipContent>
+    </Tooltip>
   );
 }
 

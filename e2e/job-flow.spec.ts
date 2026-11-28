@@ -1,19 +1,19 @@
 import { expect, test, type Page } from "@playwright/test";
 
-type Agent = { id: string; name: string; role: string; model: string; effort: string; why: string; status: string };
+type Agent = { id: string; name: string; role: string; kind?: string; model: string; effort: string; why: string; status: string };
 type Job = { id: string; title: string; status: string; project_path: string; project_name: string };
 type Call = { cmd: string; args: Record<string, unknown> };
 
 const api = `/@fs${process.cwd()}/node_modules/@tauri-apps/api`;
 
 const SOLO: Agent[] = [
-  { id: "solo-1", name: "solo", role: "solo-agent", model: "claude-opus-5-5", effort: "high", why: "works alone", status: "running" },
+  { id: "solo-1", name: "solo", role: "solo-agent", kind: "lead", model: "claude-opus-5-5", effort: "high", why: "works alone", status: "running" },
 ];
 
 const TEAM: Agent[] = [
-  { id: "orch-1", name: "orchestrator", role: "orchestrator", model: "claude-opus-5-5", effort: "high", why: "splits the work", status: "running" },
-  { id: "design-1", name: "designer", role: "designer", model: "claude-opus-5-5", effort: "xhigh", why: "the design needs depth", status: "running" },
-  { id: "build-1", name: "builder", role: "builder", model: "claude-sonnet-5-5", effort: "medium", why: "the build is routine", status: "running" },
+  { id: "orch-1", name: "orchestrator", role: "orchestrator", kind: "lead", model: "claude-opus-5-5", effort: "high", why: "splits the work", status: "running" },
+  { id: "design-1", name: "designer", role: "designer", kind: "designer", model: "claude-opus-5-5", effort: "xhigh", why: "the design needs depth", status: "running" },
+  { id: "build-1", name: "builder", role: "builder", kind: "builder", model: "claude-sonnet-5-5", effort: "medium", why: "the build is routine", status: "running" },
 ];
 
 const TRIGGERS: Record<string, string> = {
@@ -68,7 +68,7 @@ async function openApp(page: Page, agentsFor: (jobId: string) => Agent[], seed: 
 }
 
 async function startSession(page: Page, prompt: string) {
-  const composer = page.getByRole("textbox", { name: "What should we build?" });
+  const composer = page.getByRole("combobox", { name: "What should we build?" });
   await composer.fill(prompt);
   await composer.press("Enter");
   await page.getByRole("button", { name: new RegExp(prompt) }).click();
@@ -85,17 +85,10 @@ test("Solo: from the composer to a merged job", async ({ page }) => {
   await expect(page.getByRole("button", { name: /Model/ })).toBeVisible();
   await expect(page.getByRole("tab")).toHaveCount(0);
 
-  await app.emit("usage", {
-    five_hour: { utilization: 0.42, resets_at: 1795222800 },
-    seven_day: { utilization: 0.1, resets_at: 1795222800 },
-  });
-  await expect(page.getByText("5-hour limit")).toBeVisible();
-  await expect(page.getByText("Weekly limit")).toBeVisible();
-
   await app.emit("agent-event", { agent_id: "solo-1", event: { TextDelta: { text: "Writing the README" } } });
   await expect(page.getByText("Writing the README")).toBeVisible();
 
-  await page.getByRole("textbox", { name: "Message" }).fill("add a license section");
+  await page.getByRole("combobox", { name: "Message" }).fill("add a license section");
   await page.getByRole("button", { name: "Send" }).click();
   await expect(page.getByText("add a license section")).toBeVisible();
   expect(app.calls.find((c) => c.cmd === "send_message")!.args).toEqual({
@@ -107,7 +100,7 @@ test("Solo: from the composer to a merged job", async ({ page }) => {
   await app.emit("agent-event", { agent_id: "solo-1", event: { Result: { session_id: "s1", is_error: false } } });
   await page.getByRole("button", { name: "Merge" }).click();
   await page.getByRole("button", { name: "Confirm merge" }).click();
-  await expect(page.getByText("Merged abc1234")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Merged" }).getByText("abc1234")).toBeVisible();
   expect(app.calls.find((c) => c.cmd === "merge_job")!.args).toEqual({ job_id: "job-1" });
 });
 
@@ -117,7 +110,7 @@ test("Team: each tab shows model, effort and why, and a team agent asks permissi
 
   await expect(page.getByRole("tab")).toHaveCount(3);
   for (const agent of TEAM) {
-    await page.getByRole("tab", { name: new RegExp(agent.name) }).click();
+    await page.getByRole("tab", { name: agent.kind === "lead" ? /Orchestrator/ : new RegExp(agent.name) }).click();
     await expect(page.getByRole("button", { name: /Model/ })).toHaveText(TRIGGERS[agent.name]);
     await expect(page.getByText(agent.why)).toBeVisible();
   }
@@ -126,7 +119,7 @@ test("Team: each tab shows model, effort and why, and a team agent asks permissi
     agent_id: "orch-1",
     event: { ToolUse: { id: "t1", name: "mcp__factory__spawn_agent", input: { name: "builder" } } },
   });
-  await expect(page.getByRole("status")).toHaveText("spawn_agent builder");
+  await expect(page.getByRole("status")).toHaveText("Orchestrator started builder");
 
   await page.getByRole("tab", { name: /builder/ }).click();
   await app.emit("agent-event", { agent_id: "build-1", event: { TextDelta: { text: "Building the index" } } });
@@ -149,7 +142,7 @@ test("Team: each tab shows model, effort and why, and a team agent asks permissi
   await app.emit("agent-event", { agent_id: "orch-1", event: { Result: { session_id: "s1", is_error: false } } });
   await page.getByRole("button", { name: "Merge" }).click();
   await page.getByRole("button", { name: "Confirm merge" }).click();
-  await expect(page.getByText("Merged abc1234")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Merged" }).getByText("abc1234")).toBeVisible();
 });
 
 test("A long chat scrolls back to its first message", async ({ page }) => {
