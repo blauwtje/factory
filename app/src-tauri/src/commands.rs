@@ -210,6 +210,7 @@ pub struct SessionTokens {
 #[derive(Debug, Clone, Serialize)]
 pub struct TerminalOpened {
     pub replay: String,
+    pub end: u64,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -1304,7 +1305,7 @@ impl Core {
             let (job, _) = self.agent(agent_id)?;
             self.store().clear_pending_prompt(&job.id)?;
         }
-        Ok(TerminalOpened { replay: opened.replay })
+        Ok(TerminalOpened { replay: opened.replay, end: opened.end })
     }
 
     pub fn set_job_view(

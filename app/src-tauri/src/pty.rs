@@ -15,6 +15,7 @@ const SCROLLBACK_BYTES: usize = 256 * 1024;
 pub struct TerminalData {
     pub agent_id: String,
     pub data: String,
+    pub end: u64,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -35,11 +36,18 @@ struct Terminal {
     master: Mutex<Box<dyn MasterPty + Send>>,
     writer: Mutex<Box<dyn Write + Send>>,
     killer: Mutex<Box<dyn ChildKiller + Send + Sync>>,
-    scrollback: Mutex<String>,
+    scrollback: Mutex<Scrollback>,
+}
+
+#[derive(Default)]
+struct Scrollback {
+    text: String,
+    end: u64,
 }
 
 pub struct Opened {
     pub replay: String,
+    pub end: u64,
     pub started: bool,
 }
 
@@ -130,8 +138,10 @@ impl PtyHub {
     ) -> Result<Opened, E> {
         let mut terminals = self.terminals.lock().unwrap();
         if let Some(terminal) = terminals.get(agent_id) {
+            let scrollback = terminal.scrollback.lock().unwrap();
             return Ok(Opened {
-                replay: terminal.scrollback.lock().unwrap().clone(),
+                replay: scrollback.text.clone(),
+                end: scrollback.end,
                 started: false,
             });
         }
@@ -162,6 +172,7 @@ impl PtyHub {
         self.pump(agent_id.into(), terminal, reader, child);
         Ok(Opened {
             replay: String::new(),
+            end: 0,
             started: true,
         })
     }
@@ -190,20 +201,23 @@ impl PtyHub {
                     continue;
                 }
                 let mut scrollback = terminal.scrollback.lock().unwrap();
-                keep_tail(&mut scrollback, &data);
+                keep_tail(&mut scrollback.text, &data);
+                scrollback.end += data.len() as u64;
                 sink(TerminalEvent::Data(TerminalData {
                     agent_id: agent_id.clone(),
+                    end: scrollback.end,
                     data,
                 }));
             }
             let code = child.wait().map_or(1, |status| status.exit_code());
             let mut open = terminals.lock().unwrap();
-            if open
+            let current = open
                 .get(&agent_id)
-                .is_some_and(|current| Arc::ptr_eq(current, &terminal))
-            {
-                open.remove(&agent_id);
+                .is_some_and(|current| Arc::ptr_eq(current, &terminal));
+            if !current {
+                return;
             }
+            open.remove(&agent_id);
             drop(open);
             sink(TerminalEvent::Exit(TerminalExit { agent_id, code }));
         });
@@ -308,6 +322,28 @@ mod tests {
     }
 
     #[test]
+    fn pty_numbers_output_so_a_replay_and_live_data_can_be_told_apart() {
+        let (hub, events) = hub();
+        hub.open("lead-7", 80, 24, || shell("printf abc; sleep 0.3; printf de; sleep 30"))
+            .unwrap();
+        let mut last = 0;
+        let mut text = String::new();
+        while text != "abcde" {
+            match events.recv_timeout(Duration::from_secs(5)).unwrap() {
+                TerminalEvent::Data(data) => {
+                    text.push_str(&data.data);
+                    last = data.end;
+                }
+                TerminalEvent::Exit(_) => panic!("exited early"),
+            }
+        }
+        assert_eq!(last, 5);
+        let reopened = hub.open("lead-7", 80, 24, || shell("true")).unwrap();
+        assert_eq!((reopened.replay.as_str(), reopened.end), ("abcde", 5));
+        hub.close("lead-7").unwrap();
+    }
+
+    #[test]
     fn pty_second_open_returns_the_replay_without_spawning() {
         let (hub, events) = hub();
         hub.open("lead-2", 80, 24, || shell("printf ready; sleep 30"))
@@ -345,14 +381,45 @@ mod tests {
         assert!(hub.is_empty());
     }
 
+    fn is_alive(pid: &str) -> bool {
+        Command::new("kill")
+            .args(["-0", pid])
+            .output()
+            .unwrap()
+            .status
+            .success()
+    }
+
+    #[test]
+    fn pty_close_reports_no_exit_that_a_reopened_terminal_would_show() {
+        let (hub, events) = hub();
+        hub.open("lead-6", 80, 24, || shell("printf up; sleep 30"))
+            .unwrap();
+        output_until(&events, "up");
+        hub.close("lead-6").unwrap();
+        loop {
+            match events.recv_timeout(Duration::from_millis(1500)) {
+                Ok(TerminalEvent::Exit(exit)) => panic!("exit {} after a close", exit.code),
+                Ok(TerminalEvent::Data(_)) => continue,
+                Err(_) => break,
+            }
+        }
+    }
+
     #[test]
     fn pty_close_ends_the_child() {
         let (hub, events) = hub();
-        hub.open("lead-3", 80, 24, || shell("printf up; sleep 30"))
+        hub.open("lead-3", 80, 24, || shell("printf \"pid=$$;\"; sleep 30"))
             .unwrap();
-        output_until(&events, "up");
+        let output = output_until(&events, ";");
+        let pid = output.trim_start_matches("pid=").trim_end_matches(';');
+        assert!(is_alive(pid));
         hub.close("lead-3").unwrap();
-        exit_code(&events);
+        let deadline = std::time::Instant::now() + Duration::from_secs(5);
+        while is_alive(pid) {
+            assert!(std::time::Instant::now() < deadline, "the child {pid} still runs");
+            thread::sleep(Duration::from_millis(20));
+        }
         let error = hub.write("lead-3", "y").unwrap_err();
         assert_eq!(error.to_string(), "no terminal for agent \"lead-3\"");
     }
