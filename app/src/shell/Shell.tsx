@@ -131,6 +131,8 @@ export function Shell({ projects, claude = CLAUDE_UNCHECKED, onSessionsChanged }
   const main = useRef<HTMLDivElement>(null);
   const mainLeft = useRef<number>(undefined);
   const aside = useRef<HTMLElement>(null);
+  const showSidebar = useRef<HTMLButtonElement>(null);
+  const refocus = useRef(false);
   const sidebarPanel = useRef<HTMLDivElement>(null);
   const layout = useDefaultLayout({ id: "shell", storage: localStorage });
 
@@ -166,8 +168,16 @@ export function Shell({ projects, claude = CLAUDE_UNCHECKED, onSessionsChanged }
   function toggleSidebar() {
     mainLeft.current = main.current?.getBoundingClientRect().left;
     if (sidebar.current?.isCollapsed()) sidebar.current.expand();
-    else sidebar.current?.collapse();
+    else {
+      refocus.current = aside.current?.contains(document.activeElement) ?? false;
+      sidebar.current?.collapse();
+    }
   }
+  useEffect(() => {
+    if (!collapsed || !refocus.current) return;
+    refocus.current = false;
+    showSidebar.current?.focus();
+  }, [collapsed]);
   useEffect(() => {
     const observer = new MutationObserver(() => {
       const from = mainLeft.current;
@@ -294,7 +304,7 @@ export function Shell({ projects, claude = CLAUDE_UNCHECKED, onSessionsChanged }
               <header data-tauri-drag-region className={cn("flex h-11 shrink-0 items-center gap-3 pl-4 pr-3", collapsed && (isMac ? "pl-[78px]" : "pl-2"))}>
                 {collapsed && (
                   <Tooltip>
-                    <TooltipTrigger render={<Button variant="ghost" size="icon-sm" aria-label="Show sidebar" onClick={toggleSidebar} />}>
+                    <TooltipTrigger render={<Button variant="ghost" size="icon-sm" ref={showSidebar} aria-label="Show sidebar" onClick={toggleSidebar} />}>
                       <PanelLeftOpen />
                     </TooltipTrigger>
                     <TooltipContent side="bottom">
