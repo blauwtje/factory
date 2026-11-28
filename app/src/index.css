@@ -763,6 +763,10 @@ samp {
     scroll-behavior: auto !important;
   }
 
+  [data-sonner-toast][data-sonner-toast] {
+    transition: opacity var(--duration-toast) var(--ease-out) !important;
+  }
+
   [data-loader] {
     animation: loader-fade 1.6s var(--ease-in-out) infinite;
   }
