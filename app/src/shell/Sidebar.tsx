@@ -231,13 +231,15 @@ function SessionRow({ selected, onChanged, ...rest }: RowProps) {
 
 type GroupProps = { group: Arranged } & Pick<Props, "selectedId" | "onSelect" | "onNewSession" | "onChanged">;
 
+const LAYOUT_ROW_LIMIT = 50;
+
 function Rows({ group, ...rest }: GroupProps) {
   const { presence } = useRise();
   return (
     <div className="flex flex-col gap-0.5 pb-2">
       <AnimatePresence initial={false}>
         {group.entries.map(({ session, project }) => (
-          <motion.div key={session.id} layout="position" data-motion="session-row" {...presence}>
+          <motion.div key={session.id} layout={group.entries.length > LAYOUT_ROW_LIMIT ? false : "position"} data-motion="session-row" {...presence}>
             <SessionRow session={session} project={project} selected={session.id === rest.selectedId} onSelect={rest.onSelect} onNewSession={rest.onNewSession} onChanged={rest.onChanged} />
           </motion.div>
         ))}
