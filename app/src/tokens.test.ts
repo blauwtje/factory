@@ -99,6 +99,10 @@ describe.each(SCHEMES)("%s %s", (palette, mode) => {
     expect(lowest(name)).toBeGreaterThanOrEqual(4.5);
   });
 
+  test.each(["muted", "faint"])("--%s text reads at 4.5:1 on the sidebar frame and its active row", (name) => {
+    expect(Math.min(...["frame", "active"].map((ground) => contrast(token(name), token(ground))))).toBeGreaterThanOrEqual(4.5);
+  });
+
   test.each(["accent", "field-edge", "chart-1", "chart-input", "chart-cache-write", "chart-output", "chart-2", "chart-3", "chart-4", "chart-5", "chart-other"])("--%s stands out at 3:1 on surface and raised", (name) => {
     expect(lowest(name)).toBeGreaterThanOrEqual(3);
   });

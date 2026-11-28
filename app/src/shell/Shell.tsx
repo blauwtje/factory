@@ -258,7 +258,7 @@ export function Shell({ projects, claude = CLAUDE_UNCHECKED, onSessionsChanged }
             style={{ overflow: "hidden" }}
             onResize={(size) => setCollapsed(size.inPixels === 0)}
           >
-            <aside ref={aside} className="flex h-full min-w-60 flex-col">
+            <aside ref={aside} inert={collapsed} className="flex h-full min-w-60 flex-col">
               <SidebarHeader onCollapse={toggleSidebar} />
               <div className="relative flex min-h-0 flex-1 flex-col">
                 <AnimatePresence initial={false} mode="popLayout" custom={slide}>

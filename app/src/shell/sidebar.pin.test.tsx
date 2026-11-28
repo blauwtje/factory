@@ -46,7 +46,7 @@ afterEach(async () => {
 const rowOf = (title: string) => screen.getByTitle(title).closest("div") as HTMLElement;
 
 async function openRowMenu(title: string, item: string) {
-  fireEvent.click(within(rowOf(title)).getByRole("button", { name: "More options" }));
+  fireEvent.click(within(rowOf(title)).getByRole("button", { name: /^More options/ }));
   fireEvent.click(await screen.findByRole("menuitem", { name: item }));
 }
 

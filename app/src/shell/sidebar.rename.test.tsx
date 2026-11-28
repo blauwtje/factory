@@ -34,7 +34,7 @@ afterEach(async () => {
 
 async function openRename() {
   const row = screen.getByTitle("First").closest("div") as HTMLElement;
-  fireEvent.click(within(row).getByRole("button", { name: "More options" }));
+  fireEvent.click(within(row).getByRole("button", { name: /^More options/ }));
   fireEvent.click(await screen.findByRole("menuitem", { name: "Rename" }));
   return (await screen.findByLabelText("Title")) as HTMLInputElement;
 }

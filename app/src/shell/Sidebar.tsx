@@ -153,6 +153,7 @@ function SessionRow({ selected, onChanged, ...rest }: RowProps) {
     setConfirmingDelete(false);
     if (await attempt(deleteJob(session.id), "Could not delete the session")) onChanged(session.id);
   }
+  const dimmed = session.archived || session.status === "merged";
   return (
     <>
       <ContextMenu.Root>
@@ -165,7 +166,6 @@ function SessionRow({ selected, onChanged, ...rest }: RowProps) {
             className={cn(
               "ui-press relative flex h-13 w-full flex-col justify-center gap-1 rounded-lg px-2.5 text-left ui-focus hover:bg-active/50",
               selected && "bg-active hover:bg-active",
-              (session.archived || session.status === "merged") && "opacity-60",
             )}
           >
             <span className="flex w-full min-w-0 items-center gap-2">
@@ -181,7 +181,7 @@ function SessionRow({ selected, onChanged, ...rest }: RowProps) {
                   <span className="sr-only">Archived</span>
                 </>
               )}
-              <span className="min-w-0 flex-1 truncate text-body text-ink">{session.title}</span>
+              <span className={cn("min-w-0 flex-1 truncate text-body", dimmed ? "text-muted" : "text-ink")}>{session.title}</span>
               {stamp !== undefined && (
                 <span
                   title={new Date(stamp * 1000).toLocaleString()}
@@ -203,7 +203,7 @@ function SessionRow({ selected, onChanged, ...rest }: RowProps) {
                 <Button
                   variant="ghost"
                   size="icon-xs"
-                  aria-label="More options"
+                  aria-label={`More options for ${session.title}`}
                   className="absolute right-1.5 top-2 opacity-0 transition-[background-color,color,opacity] ease-(--ease-out) group-focus-within/row:opacity-100 group-hover/row:opacity-100 data-[popup-open]:opacity-100"
                 />
               }
