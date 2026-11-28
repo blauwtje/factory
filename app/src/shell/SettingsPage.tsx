@@ -63,7 +63,7 @@ function ThemeChoice() {
         <Toggle key={id} value={id} className="group flex w-full flex-col items-start gap-2 rounded-md text-left ui-focus">
           <span
             aria-hidden
-            className="relative aspect-[8/5] w-full overflow-hidden rounded-md shadow-card outline-2 outline-offset-0 outline-transparent transition-[box-shadow,outline-color,outline-offset] duration-(--duration-press) ease-(--ease-out) group-hover:shadow-lift group-data-[pressed]:outline-offset-2 group-data-[pressed]:outline-accent"
+            className="relative aspect-[8/5] w-full overflow-hidden rounded-md shadow-card outline-2 outline-offset-0 outline-transparent transition-[outline-color,outline-offset] duration-(--duration-press) ease-(--ease-out) group-data-[pressed]:outline-offset-2 group-data-[pressed]:outline-accent"
           >
             <SchemePreview scheme={id === "dark" ? "dark" : "light"} palette={palette} />
             {id === "system" && <SchemePreview scheme="dark" palette={palette} className="[clip-path:inset(0_0_0_50%)]" />}
@@ -89,7 +89,7 @@ function PaletteChoice() {
         <Toggle key={id} value={id} className="group flex w-full flex-col items-start gap-2 rounded-md text-left ui-focus">
           <span
             aria-hidden
-            className="relative aspect-[8/5] w-full overflow-hidden rounded-md shadow-card outline-2 outline-offset-0 outline-transparent transition-[box-shadow,outline-color,outline-offset] duration-(--duration-press) ease-(--ease-out) group-hover:shadow-lift group-data-[pressed]:outline-offset-2 group-data-[pressed]:outline-accent"
+            className="relative aspect-[8/5] w-full overflow-hidden rounded-md shadow-card outline-2 outline-offset-0 outline-transparent transition-[outline-color,outline-offset] duration-(--duration-press) ease-(--ease-out) group-data-[pressed]:outline-offset-2 group-data-[pressed]:outline-accent"
           >
             <SchemePreview scheme={scheme} palette={id} />
           </span>

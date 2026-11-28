@@ -23,8 +23,7 @@ export function PromptInput({ className, onSubmit, children, ...props }: PromptI
   return (
     <form
       className={cn(
-        "relative flex w-full flex-col rounded-2xl bg-surface text-ink shadow-composer transition-shadow duration-(--duration-panel) ease-out",
-        "focus-within:shadow-[0_0_0_1px_var(--faint),0_1px_3px_rgb(0_0_0/0.06)]",
+        "relative flex w-full flex-col rounded-2xl bg-surface text-ink shadow-composer outline-2 outline-offset-2 outline-transparent transition-[outline-color] duration-(--duration-press) ease-out has-[:focus-visible]:outline-accent",
         className,
       )}
       onSubmit={submit}

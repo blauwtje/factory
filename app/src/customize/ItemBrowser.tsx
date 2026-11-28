@@ -164,7 +164,7 @@ function ItemRow({ item, max, projectPath, end, endWidth, onSelect }: RowProps) 
           <span className="truncate text-caption tabular-nums text-faint">{usageText(item, projectPath)}</span>
         </span>
         <Weight item={item} max={max} />
-        <ChevronRight aria-hidden className="size-4 shrink-0 text-faint transition-[color,translate] duration-(--duration-press) group-hover/row:translate-x-0.5 group-hover/row:text-muted" />
+        <ChevronRight aria-hidden className="size-4 shrink-0 text-faint transition-colors duration-(--duration-press) group-hover/row:text-muted" />
       </button>
       {endWidth && <div className="relative z-10 flex w-16 shrink-0 items-center justify-end gap-0.5">{end}</div>}
     </li>
