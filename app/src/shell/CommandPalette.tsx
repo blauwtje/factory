@@ -1,12 +1,13 @@
 import { Autocomplete } from "@base-ui/react/autocomplete";
-import { Bot, ChartColumn, CornerDownLeft, House, PanelLeft, Search, Settings, SlidersVertical, User, type LucideIcon } from "lucide-react";
+import { Archive, Bot, ChartColumn, Check, CornerDownLeft, Copy, GitCompare, GitMerge, House, MessageSquare, Monitor, Moon, PanelLeft, Pencil, Pin, Search, Settings, SlidersVertical, Square, SquarePen, SquareTerminal, Sun, User, Workflow, type LucideIcon } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
-import { Kbd } from "@/components/ui/kbd";
+import { Kbd, KbdGroup } from "@/components/ui/kbd";
 import { searchSessions, type SearchHit } from "@/ipc";
 import { ProjectAvatar } from "./brand";
 import { cn } from "@/lib/utils";
+import { actionsFor, hintOf, type ActionId } from "./shortcuts";
 import { STATUS_TONE, STATUS_WORD, StatusDot } from "./status";
 import { STATUS_LABELS, type JobStatus, type ProjectSummary, type SessionSummary } from "./types";
 
@@ -16,20 +17,43 @@ type Props = {
   projects: ProjectSummary[];
   onSelect: (id: string) => void;
   onOpenHit: (hit: SearchHit) => void;
-  onHome: () => void;
-  onStatistics: () => void;
-  onCustomize: () => void;
-  onSettings: () => void;
-  onToggleSidebar: () => void;
+  session?: SessionSummary;
+  onRun: (id: ActionId) => void;
 };
 
-type Entry = { id: string; label: string; icon: ReactNode; status?: JobStatus; project?: string; hit?: SearchHit; run: () => void };
+type Entry = { id: string; label: string; icon: ReactNode; status?: JobStatus; keys?: string[]; project?: string; hit?: SearchHit; run: () => void };
 type Group = { value: string; icon?: ReactNode; items: Entry[] };
 
 const RECENT = 4;
 const MIN_QUERY = 2;
 
 const icon = (Icon: LucideIcon) => <Icon className="size-4 shrink-0 text-muted" aria-hidden />;
+
+const ACTION_ICONS: Record<ActionId, LucideIcon> = {
+  new: SquarePen,
+  "new-orchestrator": Workflow,
+  "new-chat": MessageSquare,
+  "new-terminal": SquareTerminal,
+  home: House,
+  search: Search,
+  settings: Settings,
+  customize: SlidersVertical,
+  statistics: ChartColumn,
+  sidebar: PanelLeft,
+  "theme-light": Sun,
+  "theme-dark": Moon,
+  "theme-system": Monitor,
+  "switch-chat": MessageSquare,
+  "switch-terminal": SquareTerminal,
+  approve: Check,
+  merge: GitMerge,
+  stop: Square,
+  diff: GitCompare,
+  rename: Pencil,
+  pin: Pin,
+  archive: Archive,
+  resume: Copy,
+};
 
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -57,7 +81,7 @@ const newestFirst = (a: SessionSummary, b: SessionSummary) => (b.createdAt ?? 0)
 
 const latest = (project: ProjectSummary) => Math.max(0, ...project.sessions.map((session) => session.createdAt ?? 0));
 
-export function CommandPalette({ open, onOpenChange, projects, onSelect, onOpenHit, onHome, onStatistics, onCustomize, onSettings, onToggleSidebar }: Props) {
+export function CommandPalette({ open, onOpenChange, projects, onSelect, onOpenHit, session, onRun }: Props) {
   useEffect(() => {
     function toggle(event: KeyboardEvent) {
       if (event.key !== "k" || !(event.metaKey || event.ctrlKey)) return;
@@ -110,18 +134,15 @@ export function CommandPalette({ open, onOpenChange, projects, onSelect, onOpenH
     .slice(0, RECENT);
   const isRecent = (session: SessionSummary) => recent.some((entry) => entry.session.id === session.id);
 
+  const actionEntries = (forSession: boolean): Entry[] =>
+    actionsFor(session)
+      .filter((action) => (action.session ?? false) === forSession)
+      .map(({ id, label, keys }) => ({ id, label, icon: icon(ACTION_ICONS[id]), keys: keys && hintOf(keys), run: () => onRun(id) }));
+
   const groups: Group[] = [
     { value: "Recent", items: recent.map(({ project, session }) => sessionEntry(session, project)) },
-    {
-      value: "Actions",
-      items: [
-        { id: "home", label: "Go home", icon: icon(House), run: onHome },
-        { id: "statistics", label: "Statistics", icon: icon(ChartColumn), run: onStatistics },
-        { id: "customize", label: "Customize", icon: icon(SlidersVertical), run: onCustomize },
-        { id: "sidebar", label: "Toggle sidebar", icon: icon(PanelLeft), run: onToggleSidebar },
-        { id: "settings", label: "Settings", icon: icon(Settings), run: onSettings },
-      ],
-    },
+    { value: "Session", items: actionEntries(true) },
+    { value: "Actions", items: actionEntries(false) },
     ...[...projects]
       .sort((a, b) => latest(b) - latest(a))
       .map((project) => ({
@@ -190,6 +211,13 @@ export function CommandPalette({ open, onOpenChange, projects, onSelect, onOpenH
                           <span className="min-w-0 flex-1 truncate">{entry.label}</span>
                           {entry.project && <span className="max-w-40 shrink-0 truncate text-label text-faint">{entry.project}</span>}
                           {entry.status && <StatusWord status={entry.status} />}
+                          {entry.keys && (
+                            <KbdGroup aria-hidden>
+                              {entry.keys.map((key) => (
+                                <Kbd key={key}>{key}</Kbd>
+                              ))}
+                            </KbdGroup>
+                          )}
                         </>
                       )}
                       <CornerDownLeft aria-hidden className={cn("hidden size-3.5 shrink-0 text-faint group-data-[highlighted]:block", entry.hit && "mt-1")} />

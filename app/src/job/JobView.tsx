@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { invoke } from "@tauri-apps/api/core";
 import { Tabs } from "@base-ui/react/tabs";
 import { ChatView, sendToAgent, type Focus } from "@/chat/ChatView";
 import { ChevronDown, Users } from "lucide-react";
@@ -9,6 +10,7 @@ import { readPersisted } from "@/lib/persisted";
 import { usePref } from "@/lib/prefs";
 import { cached, remember } from "@/lib/cache";
 import { cn } from "@/lib/utils";
+import { useSessionActions } from "@/shell/shortcuts";
 import { TitleActions } from "@/shell/title-actions";
 import type { PlanPhase } from "@/chat/PlanCard";
 import type { JobView as View } from "@/shell/types";
@@ -186,6 +188,12 @@ export function JobView({ jobId, focus, onCustomizeMcp, onNew, onHome }: { jobId
       : job?.status === "done" && !merged
         ? ({ kind: "merge", run: merge } as const)
         : undefined;
+  useSessionActions({
+    approve: action?.kind === "approve" ? approve : undefined,
+    merge: action?.kind === "merge" ? merge : undefined,
+    stop: () => void (newestLead && invoke("interrupt_agent", { agent_id: newestLead.id })),
+    diff: () => setChangesOpen((open) => !open),
+  });
   const askers = roster.filter((agent) => asking.has(agent.id));
   const requestShownInChat =
     askers.length > 0 ? askers.every((agent) => agent.id === current?.id) : action?.kind === "approve" && current?.id === newestLead?.id;

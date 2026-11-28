@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverDescription } from "@/components/ui/popover";
 import type { JobView } from "@/shell/types";
 import { Segmented } from "@/shell/Segmented";
+import { useSessionActions } from "@/shell/shortcuts";
 
 const SEGMENTS = [
   { value: "chat", label: "Chat", title: "Chat (Ctrl+`)" },
@@ -40,6 +41,8 @@ export function ViewSwitch({ view, onSwitch }: Props) {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   });
+
+  useSessionActions({ "switch-chat": () => void request("chat"), "switch-terminal": () => void request("terminal") });
 
   const accept = async () => {
     if (!confirm) return;

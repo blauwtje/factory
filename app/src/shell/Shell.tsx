@@ -8,14 +8,18 @@ import type { Focus } from "@/chat/ChatView";
 import { guardLeave } from "@/customize/guard";
 import { JobView } from "@/job/JobView";
 import { duration, ease } from "@/lib/motion";
+import { usePref, type Mode } from "@/lib/prefs";
 import { isMac } from "@/lib/platform";
 import { cn } from "@/lib/utils";
-import type { SearchHit } from "@/ipc";
+import { renameJob, type SearchHit } from "@/ipc";
+import { toast } from "sonner";
 import { CommandPalette } from "./CommandPalette";
 import { Home, type Compose } from "./Home";
+import { RenameSessionDialog } from "./RenameSessionDialog";
 import { loadCustomizePage, loadSettingsPage, preloadPages } from "./pages";
 import { NAV_LABELS, SECTIONS, SettingsNav } from "./SettingsNav";
 import type { ClaudeResult } from "./SettingsPage";
+import { archiveSession, copyResume, pinSession, runSessionAction, useShortcuts, type ActionId } from "./shortcuts";
 import { Sidebar, SidebarHeader } from "./Sidebar";
 import { StatusBadge } from "./status";
 import { TitleActionsProvider, TitleActionsSlot } from "./title-actions";
@@ -118,6 +122,9 @@ export function Shell({ projects, claude = CLAUDE_UNCHECKED, onSessionsChanged }
   const [slide, setSlide] = useState<Slide>(null);
   const [compose, setCompose] = useState<Compose>({ key: 0 });
   const [focus, setFocus] = useState<Focus>();
+  const [renaming, setRenaming] = useState(false);
+  const [, setDefaultMode] = usePref("defaultMode", "orchestrator");
+  const [, setTheme] = usePref("theme", "system");
   const jumps = useRef(0);
   const [collapsed, setCollapsed] = useState(false);
   const sidebar = usePanelRef();
@@ -174,6 +181,44 @@ export function Shell({ projects, claude = CLAUDE_UNCHECKED, onSessionsChanged }
     if (removedId && removedId === selectedId) select(null);
     onSessionsChanged?.();
   }
+  function newSessionIn(mode: Mode) {
+    setDefaultMode(mode);
+    newSession();
+  }
+  async function rename(title: string) {
+    setRenaming(false);
+    if (!selected) return;
+    try {
+      await renameJob(selected.session.id, title);
+      onSessionsChanged?.();
+    } catch (reason) {
+      toast.error("Could not rename the session", { description: String(reason) });
+    }
+  }
+  function run(id: ActionId) {
+    const session = selected?.session;
+    const actions: Partial<Record<ActionId, () => void>> = {
+      new: () => newSession(),
+      "new-orchestrator": () => newSessionIn("orchestrator"),
+      "new-chat": () => newSessionIn("chat"),
+      "new-terminal": () => newSessionIn("terminal"),
+      home: () => newSession(),
+      search: () => setPaletteOpen(true),
+      settings: () => openOverlay("settings", "general"),
+      customize: () => openOverlay("customize", "overview"),
+      statistics: () => openOverlay("settings", "statistics"),
+      sidebar: toggleSidebar,
+      "theme-light": () => setTheme("light"),
+      "theme-dark": () => setTheme("dark"),
+      "theme-system": () => setTheme("system"),
+      rename: () => setRenaming(true),
+      pin: () => session && void pinSession(session, sessionsChanged),
+      archive: () => session && void archiveSession(session, sessionsChanged),
+      resume: () => session && void copyResume(session),
+    };
+    (actions[id] ?? (() => runSessionAction(id)))();
+  }
+  useShortcuts(run);
 
   useNotices(projects, select);
 
@@ -282,12 +327,10 @@ export function Shell({ projects, claude = CLAUDE_UNCHECKED, onSessionsChanged }
         projects={live}
         onSelect={select}
         onOpenHit={openHit}
-        onHome={() => newSession()}
-        onStatistics={() => openOverlay("settings", "statistics")}
-        onCustomize={() => openOverlay("customize", "overview")}
-        onSettings={() => openOverlay("settings", "general")}
-        onToggleSidebar={toggleSidebar}
+        session={page === "session" ? selected?.session : undefined}
+        onRun={run}
       />
+      <RenameSessionDialog title={selected?.session.title ?? ""} open={renaming} onOpenChange={setRenaming} onConfirm={(title) => void rename(title)} />
     </div>
   );
 }

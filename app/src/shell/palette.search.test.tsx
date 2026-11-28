@@ -26,7 +26,7 @@ afterEach(async () => {
 });
 
 function setup(onOpenHit = vi.fn(), onOpenChange = vi.fn()) {
-  const props = { projects, onSelect: vi.fn(), onHome: vi.fn(), onStatistics: vi.fn(), onCustomize: vi.fn(), onSettings: vi.fn(), onToggleSidebar: vi.fn() };
+  const props = { projects, onSelect: vi.fn(), onRun: vi.fn() };
   const view = render(<CommandPalette open onOpenChange={onOpenChange} onOpenHit={onOpenHit} {...props} />);
   return { view, props, onOpenHit, onOpenChange };
 }
