@@ -36,3 +36,11 @@ test("a failed session offers Retry, which tells the lead agent to try again", a
   await act(async () => {});
   expect(sent).toEqual([{ agent_id: "a1", text: "Try again." }]);
 });
+
+test("a failed session with no agents offers Start again, which opens a new session", async () => {
+  agents.length = 0;
+  const onNew = vi.fn();
+  render(<JobView jobId="j1" onNew={onNew} />);
+  fireEvent.click(await screen.findByRole("button", { name: "Start again" }));
+  expect(onNew).toHaveBeenCalledOnce();
+});

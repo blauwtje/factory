@@ -266,7 +266,7 @@ export function JobView({ jobId, focus, onCustomizeMcp, onNew, onHome }: { jobId
       </p>
       {current && newestLead && subagents.length > 0 && !changesOpen && <AgentStrip lead={newestLead} subagents={subagents} current={current} asking={asking} tokens={tokens} />}
       {showMoment && <MergedMoment id={job.id} title={job.title} commit={outcome && "Merged" in outcome ? outcome.Merged.commit : undefined} onNew={onNew} onHome={onHome} />}
-      {summary && !showMoment && <SessionStatus summary={summary} onRetry={job?.status === "failed" && !failure && newestLead ? retry : undefined} />}
+      {summary && !showMoment && <SessionStatus summary={summary} onRetry={job?.status === "failed" && !failure ? (newestLead ? retry : onNew) : undefined} retryLabel={newestLead ? undefined : "Start again"} />}
       {current && <SettingsBanner key={current.id} agent={current} onRestart={refresh} />}
       {overlaps.map((overlap) => (
         <p key={overlap.job_id} className="chat-column text-caption text-muted">

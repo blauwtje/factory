@@ -101,7 +101,7 @@ export function ActionButton({ action }: { action: Action }) {
   );
 }
 
-export function SessionStatus({ summary, onRetry }: { summary: Summary; onRetry?: () => void }) {
+export function SessionStatus({ summary, onRetry, retryLabel = "Retry" }: { summary: Summary; onRetry?: () => void; retryLabel?: string }) {
   const look = TONES[summary.tone];
   const Icon = look.icon;
   return (
@@ -120,7 +120,7 @@ export function SessionStatus({ summary, onRetry }: { summary: Summary; onRetry?
         </p>
         {onRetry && (
           <Button variant="outline" size="sm" className="ml-auto shrink-0" onClick={onRetry}>
-            Retry
+            {retryLabel}
           </Button>
         )}
       </motion.div>
