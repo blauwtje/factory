@@ -194,7 +194,12 @@ export function JobView({ jobId, focus, onCustomizeMcp, onNew, onHome }: { jobId
   useSessionActions({
     approve: action?.kind === "approve" ? approve : undefined,
     merge: action?.kind === "merge" ? merge : undefined,
-    stop: () => void (newestLead && invoke("interrupt_agent", { agent_id: newestLead.id })),
+    stop:
+      job?.view === "terminal" || !newestLead
+        ? undefined
+        : attempt("Stop failed", async () => {
+            await invoke("interrupt_agent", { agent_id: newestLead.id });
+          }),
     diff: () => setChangesOpen((open) => !open),
   });
   const askers = roster.filter((agent) => asking.has(agent.id));

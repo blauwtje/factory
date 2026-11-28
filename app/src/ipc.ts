@@ -227,6 +227,10 @@ export function onTerminalData(handler: (agentId: string, data: string) => void)
   const unlisten = listen<{ agent_id: string; data: string }>("terminal-data", ({ payload }) => handler(payload.agent_id, payload.data));
   return () => void unlisten.then((stop) => stop());
 }
+export function onTerminalExit(handler: (agentId: string, code: number) => void) {
+  const unlisten = listen<{ agent_id: string; code: number }>("terminal-exit", ({ payload }) => handler(payload.agent_id, payload.code));
+  return () => void unlisten.then((stop) => stop());
+}
 export const setJobView = (job_id: string, view: JobView, force: boolean) => invoke<void>("set_job_view", { job_id, view, force });
 export const terminalClose = (agent_id: string) => invoke<void>("terminal_close", { agent_id });
 export const listRoles = () => invoke<Role[]>("list_roles");

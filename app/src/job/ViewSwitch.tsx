@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Popover, PopoverContent, PopoverDescription } from "@/components/ui/popover";
+import { Popover, PopoverContent, PopoverDescription, PopoverTitle } from "@/components/ui/popover";
 import type { JobView } from "@/shell/types";
 import { Segmented } from "@/shell/Segmented";
 import { useSessionActions } from "@/shell/shortcuts";
@@ -20,6 +20,13 @@ type Props = { view: JobView; onSwitch: (view: JobView, force: boolean) => Promi
 export function ViewSwitch({ view, onSwitch }: Props) {
   const anchor = useRef<HTMLSpanElement>(null);
   const [confirm, setConfirm] = useState<Confirm>();
+  const focusComposer = useRef(false);
+
+  useEffect(() => {
+    if (view !== "chat" || !focusComposer.current) return;
+    focusComposer.current = false;
+    document.querySelector<HTMLElement>('textarea[aria-label="Message"]')?.focus();
+  }, [view]);
 
   const request = async (target: JobView) => {
     if (target === view) return;
@@ -47,6 +54,7 @@ export function ViewSwitch({ view, onSwitch }: Props) {
   const accept = async () => {
     if (!confirm) return;
     setConfirm(undefined);
+    focusComposer.current = confirm.target === "chat";
     await onSwitch(confirm.target, true);
   };
 
@@ -57,6 +65,7 @@ export function ViewSwitch({ view, onSwitch }: Props) {
       </span>
       <Popover open={confirm !== undefined} onOpenChange={(open) => !open && setConfirm(undefined)}>
         <PopoverContent anchor={anchor} align="end">
+          <PopoverTitle className="sr-only">Switch view</PopoverTitle>
           <PopoverDescription>{confirm?.question}</PopoverDescription>
           <div className="flex justify-end gap-2">
             <Button size="sm" onClick={() => setConfirm(undefined)}>
