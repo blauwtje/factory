@@ -5,6 +5,8 @@ export type Theme = "system" | "light" | "dark";
 
 export type UsageMode = "used" | "remaining";
 
+export type Mode = "orchestrator" | "chat" | "terminal";
+
 export type SessionGroup = "none" | "project" | "status";
 
 export type SessionSort = "started" | "active" | "needs_reply";
@@ -25,6 +27,7 @@ type Prefs = {
   sessionSort: SessionSort;
   sessionWindow: SessionWindow;
   showArchived: boolean;
+  defaultMode: Mode;
 };
 
 const storageKey = (key: keyof Prefs) => `factory.${key}`;

@@ -33,6 +33,7 @@ fn job(status: JobStatus) -> Job {
         created_at: 1_700_000_000,
         archived: false,
         pinned: false,
+        view: "chat".into(),
     }
 }
 
@@ -78,8 +79,8 @@ fn seeded(dir: &TempDir) -> Store {
 fn new_database_has_schema_version_eleven() {
     let dir = TempDir::new().unwrap();
     let store = Store::open(&dir.path().join("factory.db")).unwrap();
-    assert_eq!(SCHEMA_VERSION, 12);
-    assert_eq!(store.schema_version().unwrap(), 12);
+    assert_eq!(SCHEMA_VERSION, 13);
+    assert_eq!(store.schema_version().unwrap(), 13);
 }
 
 #[test]
@@ -150,11 +151,11 @@ fn a_newer_schema_version_is_refused() {
     drop(Store::open(&path).unwrap());
     Connection::open(&path)
         .unwrap()
-        .pragma_update(None, "user_version", 13)
+        .pragma_update(None, "user_version", 14)
         .unwrap();
     assert_eq!(
         Store::open(&path).err(),
-        Some(StoreError::UnsupportedSchema(13))
+        Some(StoreError::UnsupportedSchema(14))
     );
 }
 
@@ -179,10 +180,12 @@ fn a_version_four_database_gets_the_uses_table_and_rereads_its_transcripts() {
              ALTER TABLE jobs DROP COLUMN pinned;
              ALTER TABLE transcript_messages DROP COLUMN project;
              INSERT INTO transcript_files VALUES ('~/code/app/s.jsonl', 10, 1, 10);
+             ALTER TABLE jobs DROP COLUMN pending_prompt;
+             ALTER TABLE jobs DROP COLUMN view;
              PRAGMA user_version = 4;",
         )
         .unwrap();
-    assert_eq!(Store::open(&path).unwrap().schema_version().unwrap(), 12);
+    assert_eq!(Store::open(&path).unwrap().schema_version().unwrap(), 13);
     let raw = Connection::open(&path).unwrap();
     let count = |table: &str| -> i64 {
         raw.query_row(&format!("SELECT COUNT(*) FROM {table}"), [], |row| {
@@ -215,10 +218,12 @@ fn a_version_five_database_gets_the_project_column_and_rereads_its_transcripts()
              ALTER TABLE transcript_messages DROP COLUMN project;
              INSERT INTO transcript_messages VALUES ('m|r', 's', 'm', 't', 0, 1, 0, 0, 1, 0);
              INSERT INTO transcript_files VALUES ('~/code/app/s.jsonl', 10, 1, 10);
+             ALTER TABLE jobs DROP COLUMN pending_prompt;
+             ALTER TABLE jobs DROP COLUMN view;
              PRAGMA user_version = 5;",
         )
         .unwrap();
-    assert_eq!(Store::open(&path).unwrap().schema_version().unwrap(), 12);
+    assert_eq!(Store::open(&path).unwrap().schema_version().unwrap(), 13);
     let raw = Connection::open(&path).unwrap();
     let files: i64 = raw
         .query_row("SELECT COUNT(*) FROM transcript_files", [], |row| row.get(0))
@@ -248,11 +253,13 @@ fn a_version_six_database_gets_pinned_jobs_and_the_text_table_and_rereads_its_tr
              DROP TABLE transcript_text;
              ALTER TABLE jobs DROP COLUMN pinned;
              INSERT INTO transcript_files VALUES ('~/code/app/s.jsonl', 10, 1, 10);
+             ALTER TABLE jobs DROP COLUMN pending_prompt;
+             ALTER TABLE jobs DROP COLUMN view;
              PRAGMA user_version = 6;",
         )
         .unwrap();
     let store = Store::open(&path).unwrap();
-    assert_eq!(store.schema_version().unwrap(), 12);
+    assert_eq!(store.schema_version().unwrap(), 13);
     assert_eq!(store.jobs("p1").unwrap(), vec![job(JobStatus::Planning)]);
     let raw = Connection::open(&path).unwrap();
     let files: i64 = raw
@@ -279,11 +286,13 @@ fn a_version_seven_database_keeps_hook_uses_but_stores_each_command_once() {
              ALTER TABLE jobs DROP COLUMN account_id;
              ALTER TABLE agents DROP COLUMN permission_mode;{}INSERT INTO transcript_uses VALUES ('a', 's', '2026-01-02', 'hook', 'Stop', 'npm test');
              INSERT INTO transcript_uses VALUES ('b', 's', '2026-01-03', 'hook', 'Stop', 'npm test');
+             ALTER TABLE jobs DROP COLUMN pending_prompt;
+             ALTER TABLE jobs DROP COLUMN view;
              PRAGMA user_version = 7;",
             UNDO_HOOK_COMMANDS
         ))
         .unwrap();
-    assert_eq!(Store::open(&path).unwrap().schema_version().unwrap(), 12);
+    assert_eq!(Store::open(&path).unwrap().schema_version().unwrap(), 13);
     let uses = Index::open(&path).unwrap().uses("2026-01-01").unwrap();
     let found: Vec<_> = uses
         .iter()
@@ -311,11 +320,13 @@ fn a_version_eight_database_gets_the_measurement_table_and_keeps_its_data() {
              ALTER TABLE agents DROP COLUMN permission_mode;
              DROP TABLE customize_measurements;
              INSERT INTO transcript_files VALUES ('~/code/app/s.jsonl', 10, 1, 10);
+             ALTER TABLE jobs DROP COLUMN pending_prompt;
+             ALTER TABLE jobs DROP COLUMN view;
              PRAGMA user_version = 8;",
         )
         .unwrap();
     let store = Store::open(&path).unwrap();
-    assert_eq!(store.schema_version().unwrap(), 12);
+    assert_eq!(store.schema_version().unwrap(), 13);
     assert_eq!(store.jobs("p1").unwrap(), vec![job(JobStatus::Planning)]);
     let files: i64 = Connection::open(&path)
         .unwrap()
@@ -411,7 +422,7 @@ fn a_version_one_database_is_migrated_and_keeps_its_projects_and_jobs() {
     .unwrap();
     drop(raw);
     let store = Store::open(&path).unwrap();
-    assert_eq!(store.schema_version().unwrap(), 12);
+    assert_eq!(store.schema_version().unwrap(), 13);
     assert_eq!(store.projects().unwrap(), vec![project()]);
     assert_eq!(store.jobs("p1").unwrap(), vec![job(JobStatus::Planning)]);
     let recent = store.recent_projects().unwrap();
@@ -459,11 +470,13 @@ fn a_version_nine_database_gets_the_permission_mode_column_and_keeps_its_agents(
              DROP TABLE accounts;
              ALTER TABLE jobs DROP COLUMN account_id;
              ALTER TABLE agents DROP COLUMN permission_mode;
+             ALTER TABLE jobs DROP COLUMN pending_prompt;
+             ALTER TABLE jobs DROP COLUMN view;
              PRAGMA user_version = 9;",
         )
         .unwrap();
     let store = Store::open(&path).unwrap();
-    assert_eq!(store.schema_version().unwrap(), 12);
+    assert_eq!(store.schema_version().unwrap(), 13);
     assert_eq!(store.agents("j1").unwrap(), vec![agent()]);
 }
 
@@ -515,11 +528,13 @@ fn a_version_ten_database_gets_the_account_tables_and_keeps_its_jobs() {
             "DROP TABLE project_accounts;
              DROP TABLE accounts;
              ALTER TABLE jobs DROP COLUMN account_id;
+             ALTER TABLE jobs DROP COLUMN pending_prompt;
+             ALTER TABLE jobs DROP COLUMN view;
              PRAGMA user_version = 10;",
         )
         .unwrap();
     let store = Store::open(&path).unwrap();
-    assert_eq!(store.schema_version().unwrap(), 12);
+    assert_eq!(store.schema_version().unwrap(), 13);
     assert_eq!(store.jobs("p1").unwrap(), vec![job(JobStatus::Planning)]);
     assert_eq!(store.accounts().unwrap(), vec![]);
 }
@@ -558,4 +573,24 @@ fn a_project_and_a_job_remember_their_account() {
     assert_eq!(store.job_accounts().unwrap()["j1"], "default");
     store.set_project_account("repo", None).unwrap();
     assert!(store.project_accounts().unwrap().is_empty());
+}
+
+#[test]
+fn a_job_keeps_its_view_and_a_pending_prompt_is_read_once() {
+    let dir = TempDir::new().unwrap();
+    let path = dir.path().join("factory.db");
+    let store = Store::open(&path).unwrap();
+    store.add_project(&project()).unwrap();
+    store
+        .add_job(&Job {
+            view: "terminal".into(),
+            ..job(JobStatus::Planning)
+        })
+        .unwrap();
+    store.set_pending_prompt("j1", "open the shell").unwrap();
+    drop(store);
+    let store = Store::open(&path).unwrap();
+    assert_eq!(store.jobs("p1").unwrap()[0].view, "terminal");
+    assert_eq!(store.take_pending_prompt("j1").unwrap(), Some("open the shell".into()));
+    assert_eq!(store.take_pending_prompt("j1").unwrap(), None);
 }

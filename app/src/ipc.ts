@@ -2,7 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import type { AgentEventPayload, Turn } from "@/chat/types";
 import type { AgentRow, MergeForecast, MergeOutcome } from "@/job/types";
-import type { JobStatus } from "@/shell/types";
+import type { JobStatus, JobView } from "@/shell/types";
 
 export type JobRow = {
   id: string;
@@ -13,6 +13,7 @@ export type JobRow = {
   branch: string;
   archived: boolean;
   pinned: boolean;
+  view?: JobView;
   active: boolean;
   failed: boolean;
   cleaned_up: boolean;
@@ -131,6 +132,7 @@ export type NewJob = {
   prompt: string;
   account_id?: string;
   mode?: "auto" | "solo" | "team";
+  view?: JobView;
   model?: string;
   effort?: string;
   permission_mode?: string;

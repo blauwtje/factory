@@ -91,7 +91,7 @@ test("Enter in the composer starts the session with the typed prompt in the last
   fireEvent.change(composer(), { target: { value: "Add search to the header" } });
   fireEvent.keyDown(composer(), { key: "Enter" });
   await waitFor(() => expect(calls.map((c) => c.cmd)).toContain("create_job"));
-  expect(createJobArgs()).toEqual({ project_path: "~/code/web", prompt: "Add search to the header" });
+  expect(createJobArgs()).toEqual({ project_path: "~/code/web", prompt: "Add search to the header", mode: "auto", view: "chat" });
   expect(screen.queryByRole("dialog")).toBeNull();
 });
 
@@ -135,7 +135,7 @@ test("Open folder chooses the folder from the system dialog as the project", asy
   fireEvent.change(composer(), { target: { value: "Start here" } });
   fireEvent.keyDown(composer(), { key: "Enter" });
   await waitFor(() => expect(calls.map((c) => c.cmd)).toContain("create_job"));
-  expect(createJobArgs()).toEqual({ project_path: "~/code/new-folder", prompt: "Start here" });
+  expect(createJobArgs()).toEqual({ project_path: "~/code/new-folder", prompt: "Start here", mode: "auto", view: "chat" });
   expect(open).toHaveBeenCalledWith({ directory: true });
 });
 
@@ -162,7 +162,7 @@ test("the lead model and effort prefs seed the composer pickers", async () => {
   fireEvent.change(composer(), { target: { value: "Tidy the README" } });
   fireEvent.keyDown(composer(), { key: "Enter" });
   await waitFor(() => expect(calls.map((c) => c.cmd)).toContain("create_job"));
-  expect(createJobArgs()).toEqual({ project_path: "~/code/web", prompt: "Tidy the README", model: "claude-haiku-5-5", effort: "low" });
+  expect(createJobArgs()).toEqual({ project_path: "~/code/web", prompt: "Tidy the README", mode: "auto", view: "chat", model: "claude-haiku-5-5", effort: "low" });
 });
 
 test("a failed session is the Next step and shows a visible word in the sidebar", async () => {

@@ -5,7 +5,7 @@ use std::thread::sleep;
 use std::time::Duration;
 
 use factory_lib::audit::{self, AuditEntry};
-use factory_lib::commands::{Core, Emit, JobMode, NewJob, Notice, Paths};
+use factory_lib::commands::{Core, Emit, JobMode, JobView, NewJob, Notice, Paths};
 use factory_lib::permission::Decision;
 use factory_lib::protocol::StreamEvent;
 use factory_lib::store::Store;
@@ -72,6 +72,7 @@ fn each_permission_answer_is_logged_for_its_project_newest_first() {
             model: None,
             effort: None,
             permission_mode: None,
+            view: JobView::Chat,
         })
         .unwrap()
         .id;
@@ -164,6 +165,7 @@ fn without_a_project_the_log_merges_every_project_newest_first() {
                 model: None,
                 effort: None,
                 permission_mode: None,
+                view: JobView::Chat,
             })
             .unwrap();
         let project = Store::open(&data.path().join("factory.db"))

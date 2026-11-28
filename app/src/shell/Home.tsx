@@ -19,6 +19,7 @@ import { folderAccountId } from "@/usage/folderRules";
 import { accountFor, useAccounts } from "@/usage/useAccounts";
 import { DictateButton } from "@/voice/DictateButton";
 import { ProjectAvatar } from "./brand";
+import { JOB_OF_MODE, ModeSwitch, modeOfKey } from "./ModeSwitch";
 import { ProjectNotice } from "./ProjectNotice";
 import { ProjectPicker } from "./ProjectPicker";
 import { visible } from "./arrange";
@@ -66,6 +67,7 @@ function StartBox({ prompt, onPrompt, projectPath, textarea, onCreated }: StartB
   const [model, setModel] = useState(leadModel);
   const [effort, setEffort] = useState(leadEffort);
   const [permissionMode, setPermissionMode] = usePref("leadPermissionMode", "");
+  const [workMode, setWorkMode] = usePref("defaultMode", "orchestrator");
   const { models, efforts } = useLeadItems();
   const form = useRef<HTMLFormElement>(null);
   const attachments = useAttachments(form);
@@ -89,7 +91,7 @@ function StartBox({ prompt, onPrompt, projectPath, textarea, onCreated }: StartB
     if (!ready) return;
     setBusy(true);
     try {
-      const { id, initialized } = await createJob({ project_path: projectPath, ...(account && (pickedId !== null || projectAccount !== undefined) && { account_id: account.id }), prompt: withAttachments(withGithubLinks(prompt, links), attachments.items), ...(model && { model }), ...(effort && { effort }), ...(permissionMode && { permission_mode: permissionMode }) });
+      const { id, initialized } = await createJob({ project_path: projectPath, ...(account && (pickedId !== null || projectAccount !== undefined) && { account_id: account.id }), prompt: withAttachments(withGithubLinks(prompt, links), attachments.items), ...JOB_OF_MODE[workMode], ...(model && { model }), ...(effort && { effort }), ...(permissionMode && { permission_mode: permissionMode }) });
       if (initialized) toast.info("Set up git in this folder", { description: "Added an empty first commit so sessions can use a worktree. Your files were not committed." });
       onPrompt("");
       setLinks([]);
@@ -125,7 +127,15 @@ function StartBox({ prompt, onPrompt, projectPath, textarea, onCreated }: StartB
           slash.track(event.target);
         }}
         onSelect={(event) => slash.track(event.currentTarget)}
-        onKeyDown={slash.keyDown}
+        onKeyDown={(event) => {
+          const picked = modeOfKey(event);
+          if (picked) {
+            event.preventDefault();
+            setWorkMode(picked);
+            return;
+          }
+          slash.keyDown(event);
+        }}
         {...slash.textareaProps}
         onPaste={paste}
         className="min-h-32"
@@ -134,6 +144,7 @@ function StartBox({ prompt, onPrompt, projectPath, textarea, onCreated }: StartB
         <PromptInputTools>
           <AddMenu entries={slash.entries} onAttach={attachments.pick} onInsert={(text) => onPrompt(insertAtCursor(textarea.current, text))} />
           <DictateButton onText={(text) => onPrompt(insertAtCursor(textarea.current, text))} />
+          <ModeSwitch value={workMode} onChange={setWorkMode} />
         </PromptInputTools>
         <PromptInputTools className="gap-1.5">
           {accounts && account && (

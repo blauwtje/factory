@@ -8,7 +8,7 @@ use std::sync::{Arc, Mutex};
 use std::thread::sleep;
 use std::time::Duration;
 
-use factory_lib::commands::{title_from, Core, Emit, JobMode, NewJob, Notice, Paths, Scope};
+use factory_lib::commands::{title_from, Core, Emit, JobMode, JobView, NewJob, Notice, Paths, Scope};
 use factory_lib::permission::Decision;
 use factory_lib::protocol::StreamEvent;
 use factory_lib::worktree::{MergeForecast, MergeOutcome};
@@ -94,6 +94,7 @@ fn new_job(fixture: &Fixture, mode: JobMode) -> String {
             model: None,
             effort: None,
             permission_mode: None,
+            view: JobView::Chat,
         })
         .unwrap()
         .id
@@ -827,6 +828,7 @@ fn a_session_without_a_prompt_is_refused() {
             model: None,
             effort: None,
             permission_mode: None,
+            view: JobView::Chat,
         })
         .unwrap_err();
     assert!(error.to_string().contains("prompt"), "{error}");
@@ -857,6 +859,7 @@ fn a_new_session_gets_a_short_title_and_branch_from_a_small_model() {
             model: None,
             effort: None,
             permission_mode: None,
+            view: JobView::Chat,
         })
         .unwrap()
         .id;
@@ -955,6 +958,7 @@ fn a_plain_folder_is_initialised_and_listed_newest_first() {
                 model: None,
                 effort: None,
                 permission_mode: None,
+                view: JobView::Chat,
             })
             .unwrap()
     };
@@ -1353,6 +1357,7 @@ fn a_new_job_starts_its_lead_in_the_chosen_permission_mode() {
             model: None,
             effort: None,
             permission_mode: Some("plan".into()),
+            view: JobView::Chat,
         })
         .unwrap()
         .id;
@@ -1526,4 +1531,32 @@ fn attachments_are_saved_in_the_folder_every_agent_may_read() {
     assert_eq!(dropped.name, "base.txt");
     assert!(dropped.path.starts_with(&folder));
     assert_eq!(fs::read_to_string(&dropped.path).unwrap(), "base.txt\n");
+}
+
+#[test]
+fn a_terminal_job_records_its_lead_without_spawning_it() {
+    let fixture = fixture();
+    let job_id = fixture
+        .core
+        .create_job(NewJob {
+            account_id: None,
+            project_path: fixture.repo.clone(),
+            prompt: "Open the shell".into(),
+            mode: JobMode::Solo,
+            model: None,
+            effort: None,
+            permission_mode: None,
+            view: JobView::Terminal,
+        })
+        .unwrap()
+        .id;
+    assert_eq!(listed(&fixture.core, &job_id).unwrap()["view"], "terminal");
+    let lead = agents(&fixture.core, &job_id)[0].clone();
+    assert_eq!(lead["role"], "solo-agent");
+    assert_ne!(lead["session_id"], "");
+    assert_eq!(lead["cli_version"], "");
+    let error = fixture.core.send_message(lead["id"].as_str().unwrap(), "hello").unwrap_err();
+    assert!(error.to_string().contains("terminal"), "{error}");
+    let chat = new_job(&fixture, JobMode::Solo);
+    assert_eq!(listed(&fixture.core, &chat).unwrap()["view"], "chat");
 }

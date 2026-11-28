@@ -9,7 +9,7 @@ use serde_json::Value;
 
 use crate::accounts::UsageLimit;
 
-pub const SCHEMA_VERSION: u32 = 12;
+pub const SCHEMA_VERSION: u32 = 13;
 
 const ADD_LAST_USED: &str = "ALTER TABLE projects ADD COLUMN last_used INTEGER NOT NULL DEFAULT 0";
 const ADD_ARCHIVED: &str = "ALTER TABLE jobs ADD COLUMN archived INTEGER NOT NULL DEFAULT 0";
@@ -104,6 +104,11 @@ ALTER TABLE jobs ADD COLUMN account_id TEXT;
 ";
 
 const ADD_ORG_ID: &str = "ALTER TABLE accounts ADD COLUMN org_id TEXT;";
+
+const ADD_VIEW: &str = "
+ALTER TABLE jobs ADD COLUMN view TEXT NOT NULL DEFAULT 'chat';
+ALTER TABLE jobs ADD COLUMN pending_prompt TEXT;
+";
 
 const SCHEMA: &str = "
 CREATE TABLE projects (
@@ -221,6 +226,7 @@ pub struct Job {
     pub created_at: i64,
     pub archived: bool,
     pub pinned: bool,
+    pub view: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -336,12 +342,13 @@ impl Store {
         transaction.execute_batch(ADD_PERMISSION_MODE)?;
         transaction.execute_batch(ACCOUNTS)?;
         transaction.execute_batch(ADD_ORG_ID)?;
+        transaction.execute_batch(ADD_VIEW)?;
         transaction.pragma_update(None, "user_version", SCHEMA_VERSION)?;
         Ok(transaction.commit()?)
     }
 
     fn migrate_from(&self, found: u32) -> Result<(), StoreError> {
-        let steps: [&[&str]; 11] = [
+        let steps: [&[&str]; 12] = [
             &[ADD_LAST_USED],
             &[TRANSCRIPT_TABLES],
             &[ADD_ARCHIVED],
@@ -353,6 +360,7 @@ impl Store {
             &[ADD_PERMISSION_MODE],
             &[ACCOUNTS],
             &[ADD_ORG_ID],
+            &[ADD_VIEW],
         ];
         for (version, step) in (2..).zip(steps).skip(found as usize - 1) {
             let transaction = self.connection.unchecked_transaction()?;
@@ -415,8 +423,8 @@ impl Store {
     pub fn add_job(&self, job: &Job) -> Result<(), StoreError> {
         self.connection.execute(
             "INSERT INTO jobs (id, project_id, title, kind, mode, branch, status, created_at,
-                               archived, pinned)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
+                               archived, pinned, view)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
             params![
                 job.id,
                 job.project_id,
@@ -427,7 +435,8 @@ impl Store {
                 job.status,
                 job.created_at,
                 job.archived,
-                job.pinned
+                job.pinned,
+                job.view
             ],
         )?;
         Ok(())
@@ -465,6 +474,26 @@ impl Store {
         Ok(())
     }
 
+    pub fn set_pending_prompt(&self, id: &str, prompt: &str) -> Result<(), StoreError> {
+        self.connection.execute(
+            "UPDATE jobs SET pending_prompt = ?2 WHERE id = ?1",
+            params![id, prompt],
+        )?;
+        Ok(())
+    }
+
+    pub fn take_pending_prompt(&self, id: &str) -> Result<Option<String>, StoreError> {
+        let transaction = self.connection.unchecked_transaction()?;
+        let prompt = transaction.query_row(
+            "SELECT pending_prompt FROM jobs WHERE id = ?1",
+            [id],
+            |row| row.get(0),
+        )?;
+        transaction.execute("UPDATE jobs SET pending_prompt = NULL WHERE id = ?1", [id])?;
+        transaction.commit()?;
+        Ok(prompt)
+    }
+
     pub fn set_job_title(&self, id: &str, title: &str) -> Result<(), StoreError> {
         self.connection.execute(
             "UPDATE jobs SET title = ?2 WHERE id = ?1",
@@ -492,7 +521,7 @@ impl Store {
     pub fn jobs(&self, project_id: &str) -> Result<Vec<Job>, StoreError> {
         self.query(
             "SELECT id, project_id, title, kind, mode, branch, status, created_at, archived,
-                    pinned
+                    pinned, view
              FROM jobs WHERE project_id = ?1 ORDER BY rowid",
             [project_id],
             |row| {
@@ -507,6 +536,7 @@ impl Store {
                     created_at: row.get(7)?,
                     archived: row.get(8)?,
                     pinned: row.get(9)?,
+                    view: row.get(10)?,
                 })
             },
         )

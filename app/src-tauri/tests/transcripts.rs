@@ -311,6 +311,7 @@ fn factory_session(setup: &Setup, lines: &str) -> PathBuf {
             created_at: 1_700_000_000,
             archived: false,
             pinned: false,
+            view: "chat".into(),
         })
         .unwrap();
     store

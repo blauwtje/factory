@@ -65,6 +65,7 @@ fn fixture(mode: &str, allow_restricted: bool) -> Fixture {
         created_at: 0,
         archived: false,
         pinned: false,
+        view: "chat".into(),
     };
     store.add_job(&job).unwrap();
     let job_worktree = job_worktree(data.path(), repo.path(), "demo").unwrap();

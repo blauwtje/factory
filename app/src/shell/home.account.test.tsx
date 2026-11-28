@@ -76,5 +76,5 @@ test("Home leaves the account to the backend while the project's account is stil
   fireEvent.change(prompt, { target: { value: "Add search" } });
   fireEvent.click(await screen.findByRole("button", { name: "Send" }));
   await waitFor(() => expect(calls.find((c) => c.cmd === "create_job")).toBeTruthy());
-  expect(calls.find((c) => c.cmd === "create_job")!.args).toEqual({ job: { project_path: "~/code/web", prompt: "Add search" } });
+  expect(calls.find((c) => c.cmd === "create_job")!.args).toEqual({ job: { project_path: "~/code/web", prompt: "Add search", mode: "auto", view: "chat" } });
 });

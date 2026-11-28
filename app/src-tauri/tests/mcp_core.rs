@@ -2,7 +2,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::Arc;
 
-use factory_lib::commands::{Core, Emit, JobMode, NewJob, Paths};
+use factory_lib::commands::{Core, Emit, JobMode, JobView, NewJob, Paths};
 use serde_json::json;
 use tempfile::TempDir;
 
@@ -48,6 +48,7 @@ fn mcp_status_and_reconnect_reach_the_lead() {
             model: None,
             effort: None,
             permission_mode: None,
+            view: JobView::Chat,
         })
         .unwrap()
         .id;

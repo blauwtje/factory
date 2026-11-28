@@ -88,6 +88,23 @@ impl JobMode {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum JobView {
+    #[default]
+    Chat,
+    Terminal,
+}
+
+impl JobView {
+    fn as_str(self) -> &'static str {
+        match self {
+            JobView::Chat => "chat",
+            JobView::Terminal => "terminal",
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(tag = "kind", rename_all = "lowercase")]
 pub enum Scope {
@@ -111,6 +128,8 @@ pub struct NewJob {
     pub account_id: Option<String>,
     #[serde(default)]
     pub mode: JobMode,
+    #[serde(default)]
+    pub view: JobView,
     pub model: Option<String>,
     pub effort: Option<String>,
     #[serde(default)]
@@ -209,7 +228,15 @@ struct Lead {
 
 struct Running {
     bus: Bus,
-    lead: Arc<Mutex<Lead>>,
+    lead: Option<Arc<Mutex<Lead>>>,
+}
+
+impl Running {
+    fn lead(&self) -> Result<&Arc<Mutex<Lead>>, CoreError> {
+        self.lead
+            .as_ref()
+            .ok_or_else(|| CoreError("the lead is running in the terminal".into()))
+    }
 }
 
 pub struct Core {
@@ -591,8 +618,9 @@ impl Core {
         };
         let lead_asks = running
             .lead
-            .try_lock()
-            .is_ok_and(|lead| !lead.agent.open_requests().is_empty());
+            .as_ref()
+            .and_then(|lead| lead.try_lock().ok())
+            .is_some_and(|lead| !lead.agent.open_requests().is_empty());
         lead_asks
             || agents
                 .iter()
@@ -652,7 +680,10 @@ impl Core {
         if row.kind != LEAD_KIND {
             return running.bus.open_requests(&row.name).unwrap_or_default();
         }
-        let lead = running.lead.lock().unwrap();
+        let Some(lead) = &running.lead else {
+            return Vec::new();
+        };
+        let lead = lead.lock().unwrap();
         if lead.id != row.id {
             return Vec::new();
         }
@@ -680,7 +711,7 @@ impl Core {
         let (job, row) = self.agent(agent_id)?;
         let running = self.running(&job.id)?;
         let response = if row.kind == LEAD_KIND {
-            let mut current = running.lead.lock().unwrap();
+            let mut current = running.lead()?.lock().unwrap();
             if current.id != agent_id {
                 return invalid(format!("agent {agent_id:?} has been replaced"));
             }
@@ -1054,6 +1085,7 @@ impl Core {
             created_at: now(),
             archived: false,
             pinned: false,
+            view: new.view.as_str().into(),
         };
         self.store().add_job(&job)?;
         self.store().set_job_account(&id, &account)?;
@@ -1076,11 +1108,15 @@ impl Core {
         let lead_id = lead.id.clone();
         let started = self.start(&job, worktree, lead, false);
         let running = started.inspect_err(|error| self.fail(&job.id, &error.to_string()))?;
-        running.lead.lock().unwrap().agent.send(&new.prompt)?;
+        if new.view == JobView::Terminal {
+            self.store().set_pending_prompt(&id, &new.prompt)?;
+        } else {
+            running.lead()?.lock().unwrap().agent.send(&new.prompt)?;
+            self.openings.lock().unwrap().insert(lead_id, new.prompt.clone());
+        }
         let core = Arc::clone(self);
-        let (job_id, prompt) = (id.clone(), new.prompt.clone());
+        let (job_id, prompt) = (id.clone(), new.prompt);
         thread::spawn(move || core.name_job(&job_id, &prompt));
-        self.openings.lock().unwrap().insert(lead_id, new.prompt);
         Ok(CreatedJob { id, initialized })
     }
 
@@ -1185,19 +1221,27 @@ impl Core {
             },
             lead_tx,
         )?;
-        let (agent, events) = self.spawn_lead(&lead, resume, &bus, config_dir)?;
-        if !resume {
-            lead.cli_version = agent.cli_version.clone();
-            self.store().add_agent(&lead)?;
-        }
-        let lead_id = lead.id;
-        let lead = Arc::new(Mutex::new(Lead {
-            id: lead_id.clone(),
-            agent,
-        }));
-        self.pump(&job.id, lead_id, Arc::clone(&lead), events);
-        self.forward(Arc::clone(&lead), lead_rx);
-        self.pump_team(&job.id, Arc::clone(&lead), team_events);
+        let lead = if job.view == JobView::Terminal.as_str() {
+            if !resume {
+                self.store().add_agent(&lead)?;
+            }
+            None
+        } else {
+            let (agent, events) = self.spawn_lead(&lead, resume, &bus, config_dir)?;
+            if !resume {
+                lead.cli_version = agent.cli_version.clone();
+                self.store().add_agent(&lead)?;
+            }
+            let lead_id = lead.id;
+            let lead = Arc::new(Mutex::new(Lead {
+                id: lead_id.clone(),
+                agent,
+            }));
+            self.pump(&job.id, lead_id, Arc::clone(&lead), events);
+            self.forward(Arc::clone(&lead), lead_rx);
+            self.pump_team(&job.id, Arc::clone(&lead), team_events);
+            Some(lead)
+        };
         let running = Arc::new(Running { bus, lead });
         self.running
             .lock()
@@ -1320,7 +1364,7 @@ impl Core {
                 .bus
                 .answer_permission(&row.name, request_id, decision)?
         } else {
-            let mut lead = running.lead.lock().unwrap();
+            let mut lead = running.lead()?.lock().unwrap();
             if lead.id != agent_id {
                 return invalid(format!("agent {agent_id:?} has been replaced"));
             }
@@ -1398,7 +1442,7 @@ impl Core {
                 "the plan was lost when the app restarted; ask the lead to call plan_ready again",
             );
         };
-        let mut lead = running.lead.lock().unwrap();
+        let mut lead = running.lead()?.lock().unwrap();
         let (_, row) = self.agent(&lead.id)?;
         self.store().set_job_status(job_id, JobStatus::Building)?;
         if row.model != plan.build_model || row.effort != plan.build_effort {
@@ -1427,7 +1471,7 @@ impl Core {
         let running = self.running(&job.id)?;
         if row.kind == LEAD_KIND {
             running
-                .lead
+                .lead()?
                 .lock()
                 .unwrap()
                 .agent
@@ -1447,7 +1491,7 @@ impl Core {
         if row.kind != LEAD_KIND {
             return Ok(running.bus.user_message(&row.name, text)?);
         }
-        let mut lead = running.lead.lock().unwrap();
+        let mut lead = running.lead()?.lock().unwrap();
         if lead.id != agent_id {
             return invalid(format!("agent {agent_id:?} has been replaced"));
         }
@@ -1469,7 +1513,10 @@ impl Core {
         let running: Vec<_> = self.running.lock().unwrap().values().cloned().collect();
         running
             .iter()
-            .all(|running| running.lead.lock().unwrap().agent.idle() && running.bus.idle())
+            .all(|running| {
+                running.lead.as_ref().is_none_or(|lead| lead.lock().unwrap().agent.idle())
+                    && running.bus.idle()
+            })
     }
 
     pub fn interrupt_agent(&self, agent_id: &str) -> Result<(), CoreError> {
@@ -1478,7 +1525,7 @@ impl Core {
         if row.kind != LEAD_KIND {
             return Ok(running.bus.interrupt(&row.name)?);
         }
-        let mut lead = running.lead.lock().unwrap();
+        let mut lead = running.lead()?.lock().unwrap();
         if lead.id != agent_id {
             return invalid(format!("agent {agent_id:?} has been replaced"));
         }
@@ -1495,8 +1542,8 @@ impl Core {
         if let MergeOutcome::Merged { .. } = outcome {
             self.store().set_job_status(job_id, JobStatus::Merged)?;
             let running = self.running.lock().unwrap().remove(job_id);
-            if let Some(running) = running {
-                running.lead.lock().unwrap().agent.stop()?;
+            if let Some(lead) = running.and_then(|running| running.lead.clone()) {
+                lead.lock().unwrap().agent.stop()?;
             }
         }
         Ok(outcome)
@@ -1644,8 +1691,8 @@ impl Core {
     pub fn delete_job(&self, job_id: &str) -> Result<(), CoreError> {
         let (project, job) = self.job(job_id)?;
         let running = self.running.lock().unwrap().remove(job_id);
-        if let Some(running) = running {
-            running.lead.lock().unwrap().agent.stop()?;
+        if let Some(lead) = running.and_then(|running| running.lead.clone()) {
+            lead.lock().unwrap().agent.stop()?;
         }
         let worktrees = self.job_worktrees(&job)?;
         worktree::delete(&project.path, &worktrees)?;

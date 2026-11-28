@@ -9,7 +9,7 @@ use std::time::Duration;
 use factory_lib::accounts::{
     apply_rate_limits, folder_account, merged, parse_usage, plan_name, Account, UsageLimit,
 };
-use factory_lib::commands::{Core, Emit, JobMode, NewJob, Notice, Paths};
+use factory_lib::commands::{Core, Emit, JobMode, JobView, NewJob, Notice, Paths};
 use factory_lib::protocol::{StreamEvent, Window};
 use factory_lib::store::AccountRow;
 use serde_json::{json, Value};
@@ -120,6 +120,7 @@ fn new_job(fixture: &Fixture, prompt: &str, account_id: Option<&str>) -> String 
             model: None,
             effort: None,
             permission_mode: None,
+            view: JobView::Chat,
         })
         .unwrap()
         .id

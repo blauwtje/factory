@@ -80,7 +80,7 @@ test("Solo: from the composer to a merged job", async ({ page }) => {
 
   const created = app.calls.find((c) => c.cmd === "create_job")!;
   expect(created.args).toEqual({
-    job: { project_path: "~/code/app", prompt: "Write a README" },
+    job: { project_path: "~/code/app", prompt: "Write a README", mode: "auto", view: "chat" },
   });
   await expect(page.getByRole("button", { name: /Model/ })).toBeVisible();
   await expect(page.getByRole("tab")).toHaveCount(0);

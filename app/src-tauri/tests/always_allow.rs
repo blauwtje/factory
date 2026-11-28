@@ -4,7 +4,7 @@ use std::sync::{Arc, Mutex};
 use std::thread::sleep;
 use std::time::Duration;
 
-use factory_lib::commands::{Core, Emit, JobMode, NewJob, Notice, Paths};
+use factory_lib::commands::{Core, Emit, JobMode, JobView, NewJob, Notice, Paths};
 use factory_lib::permission::Decision;
 use factory_lib::protocol::StreamEvent;
 use tempfile::TempDir;
@@ -76,6 +76,7 @@ fn always_allow_on_one_bash_command_does_not_allow_a_different_bash_command() {
             model: None,
             effort: None,
             permission_mode: None,
+            view: JobView::Chat,
         })
         .unwrap()
         .id;

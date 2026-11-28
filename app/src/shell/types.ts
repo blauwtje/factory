@@ -10,6 +10,8 @@ export const STATUS_LABELS = {
 
 export type JobStatus = keyof typeof STATUS_LABELS;
 
+export type JobView = "chat" | "terminal";
+
 export type SessionSummary = {
   id: string;
   title: string;
@@ -17,6 +19,7 @@ export type SessionSummary = {
   createdAt?: number;
   archived?: boolean;
   pinned?: boolean;
+  view?: JobView;
   branch?: string;
   worktree?: string;
   needsReply?: boolean;
