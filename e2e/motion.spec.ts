@@ -73,11 +73,11 @@ async function startSession(page: Page) {
   await page.getByRole("button", { name: "Chat" }).click();
   await start(page);
   await page.getByRole("button", { name: "Send" }).click();
-  await expect(page.getByRole("navigation", { name: "Sessions" }).getByRole("button", { name: /Fix the typo/ })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Sessions" }).getByRole("button", { name: /^Fix the typo/ })).toBeVisible();
 }
 
 async function openSession(page: Page) {
-  await page.getByRole("navigation", { name: "Sessions" }).getByRole("button", { name: /Fix the typo/ }).click();
+  await page.getByRole("navigation", { name: "Sessions" }).getByRole("button", { name: /^Fix the typo/ }).click();
   await expect(page.getByRole("combobox", { name: "Message" })).toBeVisible();
 }
 

@@ -71,7 +71,7 @@ async function startSession(page: Page, prompt: string) {
   const composer = page.getByRole("combobox", { name: "What should we build?" });
   await composer.fill(prompt);
   await composer.press("Enter");
-  await page.getByRole("button", { name: new RegExp(prompt) }).click();
+  await page.getByRole("button", { name: new RegExp(`^${prompt}`) }).click();
 }
 
 test("Solo: from the composer to a merged job", async ({ page }) => {

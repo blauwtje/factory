@@ -252,7 +252,7 @@ const shot = async (page: Page, name: string) => {
 
 test("screens", async ({ page }) => {
   const { emit, usage } = await openApp(page);
-  await page.getByRole("button", { name: /Add dark mode/ }).waitFor();
+  await page.getByRole("button", { name: /^Add dark mode/ }).waitFor();
   await shot(page, "1-home");
 
   await page.getByRole("button", { name: "New", exact: true }).click();
@@ -260,7 +260,7 @@ test("screens", async ({ page }) => {
   await page.waitForTimeout(600);
   await shot(page, "2-new-session");
 
-  await page.getByRole("button", { name: /Add dark mode/ }).click();
+  await page.getByRole("button", { name: /^Add dark mode/ }).click();
   await page.getByRole("combobox", { name: "Message" }).waitFor();
   const solo = (event: unknown) => emit("agent-event", { job_id: "solo-job", agent_id: "solo-1", event });
   await solo({ Assistant: { content: "I'll add a **dark mode** toggle to the settings page. First I'll look at how the theme is set today." } });
@@ -283,7 +283,7 @@ test("screens", async ({ page }) => {
   await page.waitForTimeout(400);
   await shot(page, "3-solo-session");
 
-  await page.getByRole("button", { name: /Design and build search/ }).click();
+  await page.getByRole("button", { name: /^Design and build search/ }).click();
   await page.getByRole("tab", { name: /^Orchestrator/ }).waitFor();
   const orch = (event: unknown) => emit("agent-event", { job_id: "team-job", agent_id: "orch-1", event });
   await orch({ ToolUse: { id: "o1", name: "mcp__factory__spawn_agent", input: { name: "designer" } } });
@@ -305,7 +305,7 @@ test("screens", async ({ page }) => {
   await shot(page, "4-team-diff");
   await page.getByRole("button", { name: /^Diff$/ }).click();
 
-  await page.getByRole("button", { name: /Port config loader/ }).click();
+  await page.getByRole("button", { name: /^Port config loader/ }).click();
   await page.getByRole("region", { name: "Session status" }).waitFor();
   await page.waitForTimeout(400);
   await shot(page, "4-failed");
@@ -344,7 +344,7 @@ test("screens", async ({ page }) => {
   await shot(page, "6-palette");
   await page.keyboard.press("Escape");
 
-  await page.getByRole("button", { name: /Rate limit the public API/ }).click();
+  await page.getByRole("button", { name: /^Rate limit the public API/ }).click();
   await page.getByRole("combobox", { name: "Message" }).waitFor();
   const working = (event: unknown) => emit("agent-event", { job_id: "api-job", agent_id: "solo-2", event });
   await working({ Assistant: { content: "I'll add a token bucket limiter in front of the public routes." } });

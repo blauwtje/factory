@@ -94,7 +94,7 @@ test("terminal shows output and sends keystrokes", async ({ page }) => {
   await composer.fill("Open the shell");
   await composer.press("Meta+3");
   await composer.press("Enter");
-  await page.getByRole("button", { name: /Open the shell/ }).click();
+  await page.getByRole("button", { name: /^Open the shell/ }).click();
   await expect.poll(() => app.calls.some((call) => call.cmd === "terminal_open")).toBe(true);
   await expect(page.locator(".xterm-rows")).toContainText("$ claude");
   await app.emit("terminal-data", { agent_id: "lead-1", data: "hello from claude", end: 27 });
@@ -111,7 +111,7 @@ async function openChatSession(page: Page) {
   await composer.fill("Fix the typo");
   await page.getByRole("button", { name: "Chat" }).click();
   await page.getByRole("button", { name: "Send" }).click();
-  await page.getByRole("button", { name: /Fix the typo/ }).click();
+  await page.getByRole("button", { name: /^Fix the typo/ }).click();
   await expect(page.getByRole("combobox", { name: "Message" })).toBeVisible();
 }
 
