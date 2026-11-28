@@ -6,14 +6,14 @@ export const Popover = BasePopover.Root;
 export const PopoverTrigger = BasePopover.Trigger;
 export const PopoverClose = BasePopover.Close;
 
-type ContentProps = BasePopover.Popup.Props & Pick<BasePopover.Positioner.Props, "align" | "alignOffset" | "side" | "sideOffset">;
+type ContentProps = BasePopover.Popup.Props & Pick<BasePopover.Positioner.Props, "align" | "alignOffset" | "side" | "sideOffset" | "anchor">;
 
 type KeepMounted = { keepMounted?: boolean };
 
-export function PopoverContent({ className, align = "center", alignOffset = 0, side = "bottom", sideOffset = 6, keepMounted, ...props }: ContentProps & KeepMounted) {
+export function PopoverContent({ className, align = "center", alignOffset = 0, side = "bottom", sideOffset = 6, anchor, keepMounted, ...props }: ContentProps & KeepMounted) {
   return (
     <BasePopover.Portal keepMounted={keepMounted}>
-      <BasePopover.Positioner align={align} alignOffset={alignOffset} side={side} sideOffset={sideOffset} className="isolate z-50">
+      <BasePopover.Positioner align={align} alignOffset={alignOffset} side={side} sideOffset={sideOffset} anchor={anchor} className="isolate z-50">
         <BasePopover.Popup className={cn(popupClass, "flex w-72 flex-col gap-2.5 p-3 text-body", className)} {...props} />
       </BasePopover.Positioner>
     </BasePopover.Portal>

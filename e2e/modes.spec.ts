@@ -4,7 +4,7 @@ type Call = { cmd: string; args: Record<string, unknown> };
 
 const api = `/@fs${process.cwd()}/node_modules/@tauri-apps/api`;
 
-async function openApp(page: Page) {
+async function openApp(page: Page, options: { busy?: boolean } = {}) {
   const calls: Call[] = [];
   const jobs: Record<string, unknown>[] = [];
 
@@ -12,8 +12,14 @@ async function openApp(page: Page) {
     calls.push({ cmd, args });
     if (cmd === "list_jobs") return jobs;
     if (cmd === "list_agents" && jobs.length)
-      return [{ id: "lead-1", name: "lead", role: "lead", model: "opus", effort: "high", why: "", worktree: "/tmp/wt", status: "running", kind: "lead", permission_mode: "default" }];
+      return [{ id: "lead-1", name: "lead", role: "solo-agent", model: "opus", effort: "high", why: "", worktree: "/tmp/wt", status: "running", kind: "lead", permission_mode: "default" }];
     if (cmd === "list_agents" || cmd === "agent_history") return [];
+    if (cmd === "set_job_view") {
+      const { view, force } = args as { view: string; force: boolean };
+      if (options.busy && view === "terminal" && !force) throw new Error("agent is busy");
+      jobs[0].view = view;
+      return null;
+    }
     if (cmd === "terminal_open") return { replay: "$ claude\r\n" };
     if (cmd === "create_job") {
       const { project_path, prompt, mode, view } = (args as { job: { project_path: string; prompt: string; mode: string; view: string } }).job;
@@ -98,4 +104,44 @@ test("terminal shows output and sends keystrokes", async ({ page }) => {
   await page.keyboard.type("y");
   await expect.poll(() => app.calls.some((call) => call.cmd === "terminal_write" && call.args.data === "y")).toBe(true);
   expect(app.calls.find((call) => call.cmd === "terminal_write")!.args.agent_id).toBe("lead-1");
+});
+
+async function openChatSession(page: Page) {
+  const composer = page.getByRole("combobox", { name: "What should we build?" });
+  await composer.fill("Fix the typo");
+  await page.getByRole("button", { name: "Chat" }).click();
+  await page.getByRole("button", { name: "Send" }).click();
+  await page.getByRole("button", { name: /Fix the typo/ }).click();
+  await expect(page.getByRole("combobox", { name: "Message" })).toBeVisible();
+}
+
+const viewSwitch = (page: Page) => page.getByRole("group", { name: "Session view" });
+
+test("switches chat to terminal and back", async ({ page }) => {
+  const app = await openApp(page);
+  await openChatSession(page);
+  await viewSwitch(page).getByRole("button", { name: "Terminal" }).click();
+  await expect(page.locator(".xterm-rows")).toContainText("$ claude");
+  const names = app.calls.map((call) => call.cmd);
+  expect(names.indexOf("set_job_view")).toBeGreaterThan(-1);
+  expect(names.indexOf("set_job_view")).toBeLessThan(names.indexOf("terminal_open"));
+  expect(app.calls.find((call) => call.cmd === "set_job_view")!.args).toEqual({ job_id: "job-1", view: "terminal", force: false });
+  await expect(page.getByRole("combobox", { name: "Message" })).toHaveCount(0);
+
+  await page.keyboard.press("Control+Backquote");
+  await expect(page.getByText("End the terminal and continue in chat?")).toBeVisible();
+  await page.getByRole("button", { name: "End terminal" }).click();
+  await expect(page.getByRole("combobox", { name: "Message" })).toBeVisible();
+  expect(app.calls.filter((call) => call.cmd === "set_job_view").at(-1)!.args).toEqual({ job_id: "job-1", view: "chat", force: true });
+});
+
+test("switches only after Stop and switch when the agent is busy", async ({ page }) => {
+  const app = await openApp(page, { busy: true });
+  await openChatSession(page);
+  await viewSwitch(page).getByRole("button", { name: "Terminal" }).click();
+  await expect(page.getByRole("button", { name: "Stop and switch" })).toBeVisible();
+  await expect(page.locator(".xterm-rows")).toHaveCount(0);
+  await page.getByRole("button", { name: "Stop and switch" }).click();
+  await expect(page.locator(".xterm-rows")).toContainText("$ claude");
+  expect(app.calls.filter((call) => call.cmd === "set_job_view").at(-1)!.args).toEqual({ job_id: "job-1", view: "terminal", force: true });
 });

@@ -38,6 +38,11 @@ struct Terminal {
     scrollback: Mutex<String>,
 }
 
+pub struct Opened {
+    pub replay: String,
+    pub started: bool,
+}
+
 type Terminals = Arc<Mutex<HashMap<String, Arc<Terminal>>>>;
 
 pub struct PtyHub {
@@ -122,10 +127,13 @@ impl PtyHub {
         cols: u16,
         rows: u16,
         command: impl FnOnce() -> Result<Command, E>,
-    ) -> Result<String, E> {
+    ) -> Result<Opened, E> {
         let mut terminals = self.terminals.lock().unwrap();
         if let Some(terminal) = terminals.get(agent_id) {
-            return Ok(terminal.scrollback.lock().unwrap().clone());
+            return Ok(Opened {
+                replay: terminal.scrollback.lock().unwrap().clone(),
+                started: false,
+            });
         }
         let command = command()?;
         let pair = native_pty_system()
@@ -152,7 +160,10 @@ impl PtyHub {
         });
         terminals.insert(agent_id.into(), Arc::clone(&terminal));
         self.pump(agent_id.into(), terminal, reader, child);
-        Ok(String::new())
+        Ok(Opened {
+            replay: String::new(),
+            started: true,
+        })
     }
 
     fn pump(
@@ -286,8 +297,8 @@ mod tests {
     #[test]
     fn pty_streams_the_output_of_the_command() {
         let (hub, events) = hub();
-        let replay = hub.open("lead-1", 80, 24, || shell("printf hi")).unwrap();
-        assert_eq!(replay, "");
+        let opened = hub.open("lead-1", 80, 24, || shell("printf hi")).unwrap();
+        assert_eq!(opened.replay, "");
         output_until(&events, "hi");
         assert_eq!(exit_code(&events), 0);
     }
@@ -298,13 +309,26 @@ mod tests {
         hub.open("lead-2", 80, 24, || shell("printf ready; sleep 30"))
             .unwrap();
         output_until(&events, "ready");
-        let replay = hub
+        let reopened = hub
             .open("lead-2", 80, 24, || -> io::Result<Command> {
                 panic!("spawned a second time")
             })
             .unwrap();
-        assert_eq!(replay, "ready");
+        assert_eq!(reopened.replay, "ready");
+        assert!(!reopened.started);
         hub.close("lead-2").unwrap();
+    }
+
+    #[test]
+    fn pty_reports_a_start_only_when_the_process_ran() {
+        let (hub, events) = hub();
+        let failed = hub.open("lead-4", 80, 24, || {
+            Ok::<_, io::Error>(Command::new("/nonexistent/claude"))
+        });
+        assert!(failed.is_err());
+        let started = hub.open("lead-4", 80, 24, || shell("printf ok")).unwrap();
+        assert!(started.started);
+        output_until(&events, "ok");
     }
 
     #[test]

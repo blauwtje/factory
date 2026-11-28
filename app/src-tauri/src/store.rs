@@ -482,16 +482,24 @@ impl Store {
         Ok(())
     }
 
-    pub fn take_pending_prompt(&self, id: &str) -> Result<Option<String>, StoreError> {
-        let transaction = self.connection.unchecked_transaction()?;
-        let prompt = transaction.query_row(
+    pub fn pending_prompt(&self, id: &str) -> Result<Option<String>, StoreError> {
+        Ok(self.connection.query_row(
             "SELECT pending_prompt FROM jobs WHERE id = ?1",
             [id],
             |row| row.get(0),
-        )?;
-        transaction.execute("UPDATE jobs SET pending_prompt = NULL WHERE id = ?1", [id])?;
-        transaction.commit()?;
-        Ok(prompt)
+        )?)
+    }
+
+    pub fn clear_pending_prompt(&self, id: &str) -> Result<(), StoreError> {
+        self.connection
+            .execute("UPDATE jobs SET pending_prompt = NULL WHERE id = ?1", [id])?;
+        Ok(())
+    }
+
+    pub fn set_job_view(&self, id: &str, view: &str) -> Result<(), StoreError> {
+        self.connection
+            .execute("UPDATE jobs SET view = ?2 WHERE id = ?1", params![id, view])?;
+        Ok(())
     }
 
     pub fn set_job_title(&self, id: &str, title: &str) -> Result<(), StoreError> {

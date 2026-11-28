@@ -32,6 +32,7 @@ export function TerminalView({ agentId }: { agentId: string }) {
     });
     const fit = new FitAddon();
     terminal.loadAddon(fit);
+    terminal.attachCustomKeyEventHandler((event) => !(event.ctrlKey && event.code === "Backquote"));
     terminal.open(element);
     fit.fit();
 

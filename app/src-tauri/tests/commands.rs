@@ -1560,3 +1560,26 @@ fn a_terminal_job_records_its_lead_without_spawning_it() {
     let chat = new_job(&fixture, JobMode::Solo);
     assert_eq!(listed(&fixture.core, &chat).unwrap()["view"], "chat");
 }
+
+#[test]
+fn a_solo_session_switches_between_chat_and_terminal() {
+    let fixture = fixture();
+    let terminals = factory_lib::pty::PtyHub::new(Arc::new(|_| {}));
+    let team = new_job(&fixture, JobMode::Auto);
+    let refused = fixture.core.set_job_view(&terminals, &team, JobView::Terminal, true).unwrap_err();
+    assert_eq!(refused.to_string(), "the orchestrator stays in chat");
+
+    let job = new_job(&fixture, JobMode::Solo);
+    let lead = agents(&fixture.core, &job)[0]["id"].as_str().unwrap().to_string();
+    let busy = fixture.core.set_job_view(&terminals, &job, JobView::Terminal, false).unwrap_err();
+    assert_eq!(busy.to_string(), "agent is busy");
+    assert_eq!(listed(&fixture.core, &job).unwrap()["view"], "chat");
+
+    fixture.core.set_job_view(&terminals, &job, JobView::Terminal, true).unwrap();
+    assert_eq!(listed(&fixture.core, &job).unwrap()["view"], "terminal");
+    assert!(fixture.core.send_message(&lead, "hello").is_err());
+
+    fixture.core.set_job_view(&terminals, &job, JobView::Chat, true).unwrap();
+    assert_eq!(listed(&fixture.core, &job).unwrap()["view"], "chat");
+    fixture.core.send_message(&lead, "hello again").unwrap();
+}

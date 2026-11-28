@@ -1299,8 +1299,49 @@ impl Core {
         cols: u16,
         rows: u16,
     ) -> Result<TerminalOpened, CoreError> {
-        let replay = terminals.open(agent_id, cols, rows, || self.terminal_command(agent_id))?;
-        Ok(TerminalOpened { replay })
+        let opened = terminals.open(agent_id, cols, rows, || self.terminal_command(agent_id))?;
+        if opened.started {
+            let (job, _) = self.agent(agent_id)?;
+            self.store().clear_pending_prompt(&job.id)?;
+        }
+        Ok(TerminalOpened { replay: opened.replay })
+    }
+
+    pub fn set_job_view(
+        self: &Arc<Self>,
+        terminals: &PtyHub,
+        job_id: &str,
+        view: JobView,
+        force: bool,
+    ) -> Result<(), CoreError> {
+        let (_, job) = self.job(job_id)?;
+        if job.mode != JobMode::Solo.as_str() {
+            return invalid("the orchestrator stays in chat");
+        }
+        let agents = self.store().agents(job_id)?;
+        let Some(lead) = agents.iter().rfind(|agent| agent.kind == LEAD_KIND) else {
+            return invalid(format!("job {job_id:?} has no lead"));
+        };
+        let chatting = job.view == JobView::Chat.as_str();
+        if view == JobView::Terminal && chatting && lead.status == "running" && !force {
+            return invalid("agent is busy");
+        }
+        let stopped = self.running.lock().unwrap().remove(job_id);
+        if let Some(lead) = stopped.and_then(|running| running.lead.clone()) {
+            lead.lock().unwrap().agent.stop()?;
+        }
+        terminals.close(&lead.id)?;
+        self.mark(&lead.id, "waiting");
+        self.store().set_job_view(job_id, view.as_str())?;
+        if view == JobView::Chat {
+            let (_, job) = self.job(job_id)?;
+            let worktree = Worktree {
+                path: lead.worktree.clone(),
+                branch: job.branch.clone(),
+            };
+            self.start(&job, worktree, lead.clone(), true)?;
+        }
+        Ok(())
     }
 
     fn terminal_command(self: &Arc<Self>, agent_id: &str) -> Result<std::process::Command, CoreError> {
@@ -1318,7 +1359,7 @@ impl Core {
         if running.lead.as_ref().is_some_and(|lead| lead.lock().unwrap().id == agent_id) {
             return invalid("agent is running in chat");
         }
-        let prompt = self.store().take_pending_prompt(&job.id)?;
+        let prompt = self.store().pending_prompt(&job.id)?;
         let config_dir = config_dir_of(&self.job_account(&job.id));
         let spec = self.lead_spec(&row, prompt.is_none(), &running.bus, config_dir);
         Ok(agent::interactive_command(&spec, &system_env(), prompt.as_deref())?)
@@ -2101,6 +2142,17 @@ pub fn terminal_open(
     rows: u16,
 ) -> Result<TerminalOpened, CoreError> {
     core.terminal_open(&terminals, &agent_id, cols, rows)
+}
+
+#[tauri::command(async, rename_all = "snake_case")]
+pub fn set_job_view(
+    core: State<'_, Arc<Core>>,
+    terminals: State<'_, PtyHub>,
+    job_id: String,
+    view: JobView,
+    force: bool,
+) -> Result<(), CoreError> {
+    core.inner().set_job_view(&terminals, &job_id, view, force)
 }
 
 #[tauri::command(async, rename_all = "snake_case")]

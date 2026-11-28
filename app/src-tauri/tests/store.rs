@@ -576,7 +576,7 @@ fn a_project_and_a_job_remember_their_account() {
 }
 
 #[test]
-fn a_job_keeps_its_view_and_a_pending_prompt_is_read_once() {
+fn a_job_keeps_its_view_and_a_pending_prompt_stays_until_cleared() {
     let dir = TempDir::new().unwrap();
     let path = dir.path().join("factory.db");
     let store = Store::open(&path).unwrap();
@@ -591,6 +591,10 @@ fn a_job_keeps_its_view_and_a_pending_prompt_is_read_once() {
     drop(store);
     let store = Store::open(&path).unwrap();
     assert_eq!(store.jobs("p1").unwrap()[0].view, "terminal");
-    assert_eq!(store.take_pending_prompt("j1").unwrap(), Some("open the shell".into()));
-    assert_eq!(store.take_pending_prompt("j1").unwrap(), None);
+    assert_eq!(store.pending_prompt("j1").unwrap(), Some("open the shell".into()));
+    assert_eq!(store.pending_prompt("j1").unwrap(), Some("open the shell".into()));
+    store.clear_pending_prompt("j1").unwrap();
+    assert_eq!(store.pending_prompt("j1").unwrap(), None);
+    store.set_job_view("j1", "chat").unwrap();
+    assert_eq!(store.jobs("p1").unwrap()[0].view, "chat");
 }

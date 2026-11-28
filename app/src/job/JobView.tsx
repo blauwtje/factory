@@ -3,7 +3,7 @@ import { Tabs } from "@base-ui/react/tabs";
 import { ChatView, sendToAgent, type Focus } from "@/chat/ChatView";
 import { ChevronDown, Users } from "lucide-react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { approvePlan, listAgents, listJobs, jobOverlaps, mergeForecast, mergeJob, onAgentEvent, resolveConflicts, onTokens, sessionTokens, type JobRow, type Overlap, type SessionTokens } from "@/ipc";
+import { approvePlan, listAgents, listJobs, jobOverlaps, mergeForecast, mergeJob, onAgentEvent, resolveConflicts, setJobView, onTokens, sessionTokens, type JobRow, type Overlap, type SessionTokens } from "@/ipc";
 import { Button } from "@/components/ui/button";
 import { readPersisted } from "@/lib/persisted";
 import { usePref } from "@/lib/prefs";
@@ -11,10 +11,12 @@ import { cached, remember } from "@/lib/cache";
 import { cn } from "@/lib/utils";
 import { TitleActions } from "@/shell/title-actions";
 import type { PlanPhase } from "@/chat/PlanCard";
+import type { JobView as View } from "@/shell/types";
 import type { BackgroundTask, StreamEvent } from "@/chat/types";
 import { TerminalView } from "@/terminal/TerminalView";
 import { AgentControls } from "./AgentControls";
 import { AgentStrip } from "./AgentStrip";
+import { ViewSwitch } from "./ViewSwitch";
 import { ApprovalBar } from "./ApprovalBar";
 import { BranchChip } from "./BranchChip";
 import { BusTimeline } from "./BusTimeline";
@@ -154,6 +156,18 @@ export function JobView({ jobId, focus, onCustomizeMcp, onNew, onHome }: { jobId
     await refresh();
   });
 
+  const switchView = async (view: View, force: boolean) => {
+    try {
+      await setJobView(jobId, view, force);
+    } catch (error) {
+      if (String(error).includes("agent is busy")) throw error;
+      setFailure({ tone: "failed", title: "Switch failed", detail: String(error) });
+      return;
+    }
+    setFailure(undefined);
+    await refresh();
+  };
+
   const retry = attempt("Retry failed", async () => {
     if (newestLead) await sendToAgent(newestLead.id, "Try again.");
     await refresh();
@@ -184,6 +198,7 @@ export function JobView({ jobId, focus, onCustomizeMcp, onNew, onHome }: { jobId
   return (
     <Tabs.Root value={current?.id ?? null} onValueChange={(id) => setSelected(id === newestLead?.id ? undefined : String(id))} className="flex h-full min-w-0 flex-col">
       <TitleActions>
+        {job && newestLead?.role === "solo-agent" && <ViewSwitch view={job.view ?? "chat"} onSwitch={switchView} />}
         {job && current && !job.cleaned_up && <BranchChip branch={job.branch} worktree={current.worktree} agentId={current.id} branchUrl={links?.branch_url} />}
         {links?.pull_request && <PullRequestChips pullRequest={links.pull_request} />}
         {current && <SessionStatusMenu key={current.id} agent={current} agents={roster} asking={asking} tokens={tokens} sessionTotal={sessionTotals?.total} shells={shells} onSelect={setSelected} onCustomizeMcp={onCustomizeMcp} />}

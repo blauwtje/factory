@@ -122,6 +122,7 @@ pub fn run() {
             commands::reset_kind,
             commands::save_attachment,
             commands::attach_path,
+            commands::set_job_view,
             commands::terminal_open,
             commands::terminal_write,
             commands::terminal_resize,
