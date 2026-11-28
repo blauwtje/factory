@@ -165,7 +165,7 @@ export function RoleEditor({ role, isNew, tools, taken, onSaved, onReset }: Edit
           </span>
         )}
         <SavedNote value={saves} />
-        <Button disabled={!canSave} onClick={save}>
+        <Button variant="secondary" disabled={!canSave} onClick={save}>
           {isNew ? "Create agent" : "Save"}
         </Button>
       </footer>

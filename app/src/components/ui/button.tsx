@@ -8,8 +8,8 @@ export const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-accent text-accent-ink hover:bg-accent-hover",
-        secondary: "bg-active text-ink hover:bg-control/70",
+        primary: "bg-accent text-accent-ink hover:bg-accent-hover",
+        secondary: "bg-raised text-ink hover:bg-active",
         outline: "border border-edge bg-surface text-ink hover:border-control hover:bg-raised aria-expanded:bg-raised",
         ghost: "text-muted hover:bg-active hover:text-ink aria-expanded:bg-active aria-expanded:text-ink",
         destructive: "bg-failed-soft text-failed-ink hover:bg-failed/20",
@@ -26,12 +26,12 @@ export const buttonVariants = cva(
         "icon-lg": "size-10 rounded-lg",
       },
     },
-    defaultVariants: { variant: "default", size: "default" },
+    defaultVariants: { variant: "ghost", size: "default" },
   },
 );
 
 export type ButtonProps = ComponentProps<typeof BaseButton> & VariantProps<typeof buttonVariants>;
 
-export function Button({ className, variant, size, ...props }: ButtonProps) {
-  return <BaseButton data-slot="button" className={cn(buttonVariants({ variant, size }), className)} {...props} />;
+export function Button({ className, variant = "ghost", size, ...props }: ButtonProps) {
+  return <BaseButton data-slot="button" data-variant={variant} className={cn(buttonVariants({ variant, size }), className)} {...props} />;
 }

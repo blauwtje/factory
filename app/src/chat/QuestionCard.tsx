@@ -181,7 +181,7 @@ export function QuestionCard({ item, questions, onAnswer }: { item: PermissionIt
         <Answered questions={questions} answers={answers} skipped instant={byKey} />
       </ConfirmationRejected>
       <ConfirmationActions className="self-stretch justify-start gap-3">
-        <ConfirmationAction disabled={!complete} aria-keyshortcuts="Enter" onClick={submit}>
+        <ConfirmationAction variant="primary" disabled={!complete} aria-keyshortcuts="Enter" onClick={submit}>
           Send answer
           <Kbd aria-hidden className={cn("border-transparent bg-accent-ink/15 text-accent-ink transition-opacity duration-(--duration-press)", focused ? "opacity-100" : "opacity-60")}>↵</Kbd>
         </ConfirmationAction>

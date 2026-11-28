@@ -28,23 +28,23 @@ type Choice = {
   label: string;
   decision: (reason: string) => Decision;
   answer: AnswerLabel;
-  variant: "default" | "outline" | "ghost";
+  variant: "primary" | "outline" | "ghost";
 };
 
 const CHOICES: Choice[] = [
-  { keys: ["Enter"], hint: "↵", label: "Allow once", decision: () => "AllowOnce", answer: "Allowed once", variant: "default" },
+  { keys: ["Enter"], hint: "↵", label: "Allow once", decision: () => "AllowOnce", answer: "Allowed once", variant: "primary" },
   { keys: ["Shift+Enter"], hint: "⇧↵", label: "Always allow", decision: () => "AllowAlways", answer: "Always allowed", variant: "outline" },
   { keys: ["Escape", "d", "D"], hint: "Esc", label: "Deny", decision: (reason) => ({ Deny: { reason: reason.trim() || DENY_REASON } }), answer: "Denied", variant: "ghost" },
 ];
 
 const KBD_TONES: Record<Choice["variant"], string> = {
-  default: "border-transparent bg-accent-ink/15 text-accent-ink",
+  primary: "border-transparent bg-accent-ink/15 text-accent-ink",
   outline: "",
   ghost: "",
 };
 
 const BUTTON_TONES: Record<Choice["variant"], string> = {
-  default: "",
+  primary: "",
   outline: "",
   ghost: "text-failed-ink hover:text-failed-ink",
 };

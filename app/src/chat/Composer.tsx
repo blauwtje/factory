@@ -76,6 +76,7 @@ export function Composer({ working, blocked, tools, project = null, onSend, onSt
         <PromptInputTools className="gap-1.5">
           {tools}
           <PromptInputSubmit
+            variant="secondary"
             status={stops ? "streaming" : "idle"}
             onStop={stops ? onStop : undefined}
             disabled={!stops && empty}

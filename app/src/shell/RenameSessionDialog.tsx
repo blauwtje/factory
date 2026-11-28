@@ -22,7 +22,7 @@ function RenameForm({ title, onConfirm }: Pick<Props, "title" | "onConfirm">) {
       <Input id="rename-session-title" autoFocus value={value} onChange={(event) => setValue(event.target.value)} onFocus={(event) => event.target.select()} />
       <div className="mt-4 flex justify-end gap-2">
         <Dialog.Close render={<Button type="button" variant="ghost" />}>Cancel</Dialog.Close>
-        <Button type="submit" disabled={blank}>
+        <Button variant="primary" type="submit" disabled={blank}>
           Save
         </Button>
       </div>

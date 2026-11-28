@@ -24,6 +24,7 @@ export function WhatsNewDialog() {
           </Button>
           {state.kind === "available" && (
             <Button
+              variant="primary"
               onClick={() => {
                 setWhatsNew(false);
                 void installUpdate(update);

@@ -165,7 +165,7 @@ function StartBox({ prompt, onPrompt, projectPath, textarea, onCreated }: StartB
             </TooltipTrigger>
             <TooltipContent>Model and effort of the Orchestrator. Subagents get theirs from the Agents settings.</TooltipContent>
           </Tooltip>
-          <PromptInputSubmit disabled={!ready} />
+          <PromptInputSubmit variant="primary" disabled={!ready} />
         </PromptInputTools>
       </PromptInputFooter>
     </PromptInput>

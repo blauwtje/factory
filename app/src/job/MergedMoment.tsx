@@ -21,7 +21,7 @@ export function MergedMoment({ id, title, commit, onNew, onHome }: { id: string;
       <p className="text-label text-muted">{title}</p>
       {commit && <code className="rounded-md bg-active px-2 py-0.5 font-mono text-caption text-muted">{commit}</code>}
       <div className="mt-2 flex items-center gap-2">
-        <Button onClick={onNew}>Start the next one</Button>
+        <Button variant="secondary" onClick={onNew}>Start the next one</Button>
         <Button variant="ghost" onClick={onHome}>
           Back to Home
         </Button>

@@ -48,13 +48,13 @@ function ConfirmMerge({ pending, onConfirm, children }: { pending: boolean; onCo
   };
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger render={<Button disabled={pending} className="shrink-0 gap-1.5" />}>{children}</PopoverTrigger>
+      <PopoverTrigger render={<Button variant="secondary" disabled={pending} className="shrink-0 gap-1.5" />}>{children}</PopoverTrigger>
       <PopoverContent side="bottom" align="end">
         <PopoverTitle>Merge the changes?</PopoverTitle>
         <PopoverDescription>Every agent's finished changes go into your current branch in one merge commit.</PopoverDescription>
         <div className="mt-1 flex justify-end gap-2">
           <PopoverClose render={<Button variant="ghost" size="sm" />}>Cancel</PopoverClose>
-          <Button size="sm" autoFocus onClick={confirm}>
+          <Button variant="primary" size="sm" autoFocus onClick={confirm}>
             Confirm merge
           </Button>
         </div>
@@ -75,7 +75,7 @@ export function ActionButton({ action }: { action: Action }) {
   const spinner = pending && <Loader2 aria-hidden data-loader className="animate-spin" />;
   if (action.kind === "approve") {
     return (
-      <Button onClick={run} disabled={pending} aria-keyshortcuts={isMac ? "Meta+Enter" : "Control+Enter"} className="shrink-0 gap-2 pr-2">
+      <Button variant="primary" onClick={run} disabled={pending} aria-keyshortcuts={isMac ? "Meta+Enter" : "Control+Enter"} className="shrink-0 gap-2 pr-2">
         Approve
         {spinner || (
           <KbdGroup aria-hidden>
@@ -94,7 +94,7 @@ export function ActionButton({ action }: { action: Action }) {
   );
   if (confirmMerge) return <ConfirmMerge pending={pending} onConfirm={run}>{label}</ConfirmMerge>;
   return (
-    <Button onClick={run} disabled={pending} className="shrink-0 gap-1.5">
+    <Button variant="primary" onClick={run} disabled={pending} className="shrink-0 gap-1.5">
       {label}
     </Button>
   );

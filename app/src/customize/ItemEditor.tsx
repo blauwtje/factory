@@ -144,7 +144,7 @@ function ItemForm({ editing, project, taken, error, onChange, onScope, onSave, o
         <Button type="button" variant="ghost" onClick={onCancel}>
           Cancel
         </Button>
-        <Button type="submit" disabled={!canSave}>
+        <Button variant="primary" type="submit" disabled={!canSave}>
           Save
         </Button>
       </footer>
@@ -173,7 +173,7 @@ function DiscardDialog({ open, onKeep, onDiscard }: { open: boolean; onKeep: () 
 
 export function NewButton({ kind, onNew }: { kind: CustomizeKind; onNew: () => void }) {
   return (
-    <Button size="sm" onClick={onNew}>
+    <Button variant="secondary" size="sm" onClick={onNew}>
       <Plus aria-hidden />
       New {KINDS[kind].noun.toLowerCase()}
     </Button>
@@ -185,7 +185,7 @@ type Places = { kind: CustomizeKind; project: string | null; extra?: ReactNode; 
 export function NewMenu({ kind, project, extra, onNew }: Places) {
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button size="sm" />}>
+      <DropdownMenuTrigger render={<Button variant="secondary" size="sm" />}>
         <Plus aria-hidden />
         New {KINDS[kind].noun.toLowerCase()}
       </DropdownMenuTrigger>

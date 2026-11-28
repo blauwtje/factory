@@ -30,7 +30,7 @@ export function UpdateRows({ version }: { version: string | null }) {
                 <Button variant="ghost" size="sm" onClick={() => setWhatsNew(true)}>
                   What&apos;s new
                 </Button>
-                <Button size="sm" onClick={() => void installUpdate(state.update)}>
+                <Button variant="secondary" size="sm" onClick={() => void installUpdate(state.update)}>
                   Update
                 </Button>
               </>

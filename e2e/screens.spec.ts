@@ -243,7 +243,12 @@ async function openApp(page: Page, jobs = JOBS) {
   return { emit, usage };
 }
 
-const shot = (page: Page, name: string) => page.screenshot({ path: `${out}/${name}.png` });
+const shot = async (page: Page, name: string) => {
+  await page.screenshot({ path: `${out}/${name}.png` });
+  const primaries = await page.locator('[data-variant="primary"]:visible').evaluateAll((els) => els.map((el) => el.textContent || el.getAttribute("aria-label")));
+  expect(primaries.length, `${name} primaries: ${primaries.join(", ")}`).toBeLessThanOrEqual(1);
+  console.log(`primary ${name}: ${primaries.join(", ") || "none"}`);
+};
 
 test("screens", async ({ page }) => {
   const { emit, usage } = await openApp(page);
