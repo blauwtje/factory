@@ -8,6 +8,7 @@ import { duration, ease } from "@/lib/motion";
 import { isMac } from "@/lib/platform";
 import { usePref } from "@/lib/prefs";
 import { cn } from "@/lib/utils";
+import { modalOpen } from "@/shell/shortcuts";
 import type { Summary, Tone } from "./summary";
 
 export type Action = { kind: "approve" | "merge"; run: () => Promise<void> };
@@ -29,7 +30,7 @@ function useShortcut(action: Action | undefined, run: () => void) {
   useEffect(() => {
     if (action?.kind !== "approve") return;
     const onKey = (event: KeyboardEvent) => {
-      if (!(isMac ? event.metaKey : event.ctrlKey) || event.key !== "Enter" || isTyping(event.target)) return;
+      if (!(isMac ? event.metaKey : event.ctrlKey) || event.key !== "Enter" || isTyping(event.target) || modalOpen()) return;
       event.preventDefault();
       run();
     };

@@ -87,10 +87,12 @@ const pressed = (event: KeyboardEvent, { modifier, code }: Keys) =>
 
 const MODALS = '[role="dialog"], [role="alertdialog"]';
 
+export const modalOpen = () => document.querySelector(MODALS) !== null;
+
 export function useShortcuts(run: (id: ActionId) => void) {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (document.querySelector(MODALS)) return;
+      if (modalOpen()) return;
       const action = ACTIONS.find(({ keys, handledElsewhere }) => keys && !handledElsewhere && pressed(event, keys));
       if (!action) return;
       event.preventDefault();

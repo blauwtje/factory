@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverDescription, PopoverTitle } from "@/components/ui/popover";
 import type { JobView } from "@/shell/types";
 import { Segmented } from "@/shell/Segmented";
-import { useSessionActions } from "@/shell/shortcuts";
+import { modalOpen, useSessionActions } from "@/shell/shortcuts";
 
 const SEGMENTS = [
   { value: "chat", label: "Chat", title: "Chat (Ctrl+`)" },
@@ -41,7 +41,7 @@ export function ViewSwitch({ view, onSwitch }: Props) {
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (!event.ctrlKey || event.code !== "Backquote") return;
+      if (!event.ctrlKey || event.code !== "Backquote" || modalOpen()) return;
       event.preventDefault();
       request(view === "chat" ? "terminal" : "chat");
     };
