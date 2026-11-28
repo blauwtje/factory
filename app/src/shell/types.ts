@@ -31,6 +31,9 @@ export type SessionSummary = {
 };
 export type ProjectSummary = { path: string; name: string; sessions: SessionSummary[] };
 
+export const statusLabel = (session: SessionSummary) =>
+  session.status === "awaiting_approval" && !session.planReady ? "Needs approval" : STATUS_LABELS[session.status];
+
 export type Page = "home" | "session" | "settings" | "customize";
 
 export type SettingsSection =

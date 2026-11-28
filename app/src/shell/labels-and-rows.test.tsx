@@ -46,7 +46,7 @@ test("the selected sidebar row fills with active and has no accent stripe", () =
 });
 
 test("an awaiting approval row uses the approval colour, not the accent", () => {
-  sidebarWith([{ id: "a", title: "Alpha", status: "awaiting_approval", createdAt: 1 }], null);
+  sidebarWith([{ id: "a", title: "Alpha", status: "awaiting_approval", planReady: true, createdAt: 1 }], null);
   const word = screen.getByText("Approve plan");
   expect(word.className).toContain("text-approval-ink");
   expect(word.className).not.toContain("accent");
@@ -57,3 +57,9 @@ test("the Approve plan status stays on one line", () => {
   expect(screen.getByText("Approve plan").className).toContain("whitespace-nowrap");
 });
 
+
+test("a tool permission request is not labelled Approve plan", () => {
+  sidebarWith([{ id: "a", title: "Alpha", status: "awaiting_approval", planReady: false, createdAt: 1 }], null);
+  expect(screen.queryByText("Approve plan")).toBeNull();
+  expect(screen.getByText("Needs approval")).toBeTruthy();
+});

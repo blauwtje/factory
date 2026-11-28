@@ -29,7 +29,7 @@ import { STATUS_TONE, STATUS_WORD, StatusDot } from "./status";
 import { dayPart } from "./greeting";
 import { nextStep, type NextStep } from "./nextStep";
 import { relativeTime } from "./time";
-import { STATUS_LABELS, type ProjectSummary, type SessionSummary } from "./types";
+import { statusLabel, type ProjectSummary, type SessionSummary } from "./types";
 
 type Props = {
   projects: ProjectSummary[];
@@ -262,7 +262,7 @@ function NeedsYou({ entries, onOpen }: { entries: Entry[]; onOpen: Props["onOpen
             <StatusDot status={session.status} />
             <span className="min-w-0 flex-1 truncate text-body text-ink">{session.title}</span>
             <ProjectLine project={project} />
-            <span className={cn("text-label font-medium", session.status === "done" ? READY_TO_MERGE.className : STATUS_WORD[session.status]?.className)}>{session.status === "done" ? READY_TO_MERGE.label : STATUS_LABELS[session.status]}</span>
+            <span className={cn("text-label font-medium", session.status === "done" ? READY_TO_MERGE.className : STATUS_WORD[session.status]?.className)}>{session.status === "done" ? READY_TO_MERGE.label : statusLabel(session)}</span>
           </SessionLink>
         </Item>
       ))}
@@ -281,7 +281,7 @@ function Running({ entries, onOpen }: { entries: Entry[]; onOpen: Props["onOpen"
             <StatusDot status={session.status} />
             <span className="min-w-0 flex-1 truncate text-body text-ink">{session.title}</span>
             <ProjectLine project={project} />
-            <TextShimmer className="text-label font-medium">{STATUS_LABELS[session.status]}</TextShimmer>
+            <TextShimmer className="text-label font-medium">{statusLabel(session)}</TextShimmer>
             {session.createdAt !== undefined && <span className="w-9 shrink-0 text-right text-caption text-faint">{relativeTime(session.createdAt)}</span>}
           </SessionLink>
         </Item>
@@ -310,7 +310,7 @@ function Recent({ entries, onOpen }: { entries: Entry[]; onOpen: Props["onOpen"]
             <StatusDot status={session.status} />
             <span className="min-w-0 flex-1 truncate text-body text-ink">{session.title}</span>
             <ProjectLine project={project} />
-            {session.status !== "waiting" && <span className={cn("font-mono text-caption", STATUS_WORD[session.status]?.className)}>{STATUS_LABELS[session.status]}</span>}
+            {session.status !== "waiting" && <span className={cn("font-mono text-caption", STATUS_WORD[session.status]?.className)}>{statusLabel(session)}</span>}
             {session.createdAt !== undefined && <span className="w-9 shrink-0 text-right text-caption text-faint">{relativeTime(session.createdAt)}</span>}
           </SessionLink>
         </Item>

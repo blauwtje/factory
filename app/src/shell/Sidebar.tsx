@@ -22,7 +22,7 @@ import { StageTrack } from "./StageTrack";
 import { arrange, branchName, compactTokens, needsReply, type Arranged } from "./arrange";
 import { STATUS_WORD, StatusDot } from "./status";
 import { relativeTime } from "./time";
-import { STATUS_LABELS, type Page, type ProjectSummary, type SessionSummary } from "./types";
+import { statusLabel, type Page, type ProjectSummary, type SessionSummary } from "./types";
 import { ViewOptions } from "./ViewOptions";
 
 type Props = {
@@ -119,7 +119,7 @@ function SessionRow({ selected, onChanged, ...rest }: RowProps) {
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [renaming, setRenaming] = useState(false);
   const asking = needsReply(session) && session.status !== "awaiting_approval";
-  const word = session.needsReply && session.status !== "awaiting_approval" ? "Needs reply" : STATUS_LABELS[session.status];
+  const word = session.needsReply && session.status !== "awaiting_approval" ? "Needs reply" : statusLabel(session);
   const stamp = session.lastActiveAt ?? session.createdAt;
   const branch = session.branch ? branchName(session.branch) : session.worktree;
   const details = [branch, session.contextTokens !== undefined && `${compactTokens(session.contextTokens)} tokens`].filter(Boolean).join(" · ") || undefined;
