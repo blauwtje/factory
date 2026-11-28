@@ -20,6 +20,7 @@ import { cn } from "@/lib/utils";
 import { UpdateRows } from "@/update/UpdateRows";
 import { cardClass, Panel, Row, Rows, Section, SettingRow } from "@/settings/parts";
 import { Mark } from "./brand";
+import { ModeSwitch } from "./ModeSwitch";
 import { loadPermissionLog, loadStatsTab, loadUsagePage } from "./pages";
 import type { SettingsSection } from "./types";
 
@@ -147,11 +148,16 @@ function SessionsRows() {
   const [model, setModel] = usePref("leadModel", "");
   const [effort, setEffort] = usePref("leadEffort", "");
   const [confirmMerge] = usePref("confirmMerge", true);
+  const [defaultMode, setDefaultMode] = usePref("defaultMode", "orchestrator");
   const { models, efforts } = useLeadItems();
   return (
     <>
       <Panel title="New sessions">
-        <SettingRow label="Default model" description="The model and effort the Orchestrator of a new session starts on." value={`${model} ${effort}`}>
+        <SettingRow label="Default mode" description="Claude Code starts new sessions in this mode." value={defaultMode}>
+          <ModeSwitch value={defaultMode} onChange={setDefaultMode} />
+        </SettingRow>
+        <div className="border-t border-rule">
+          <SettingRow label="Default model" description="The model and effort the Orchestrator of a new session starts on." value={`${model} ${effort}`}>
           <ModelMenu
             header="Orchestrator"
             model={model}
@@ -164,6 +170,7 @@ function SessionsRows() {
             }}
           />
         </SettingRow>
+        </div>
         <div className="border-t border-rule">
           <SettingRow label="Output style" description="How agents write their replies. Applies to agents that start after you change it." value={undefined}>
             <OutputStyleChoice />
