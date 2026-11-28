@@ -288,7 +288,7 @@ export function Shell({ projects, claude = CLAUDE_UNCHECKED, onSessionsChanged }
               </div>
             </aside>
           </Panel>
-          <Separator className="relative w-px bg-edge outline-none transition-colors duration-(--duration-press) before:absolute before:inset-y-0 before:-left-1 before:-right-2 hover:bg-accent/50 focus-visible:bg-accent focus-visible:shadow-[0_0_0_1px_var(--accent)] data-[separator=active]:bg-accent" />
+          <Separator aria-label="Resize sidebar" className="relative w-px bg-edge outline-none transition-colors duration-(--duration-press) before:absolute before:inset-y-0 before:-left-1 before:-right-2 hover:bg-accent/50 focus-visible:bg-accent focus-visible:shadow-[0_0_0_1px_var(--accent)] data-[separator=active]:bg-accent" />
           <Panel id="main" elementRef={main} minSize={480}>
             <div className="flex h-full min-w-0 flex-col bg-surface">
               <header data-tauri-drag-region className={cn("flex h-11 shrink-0 items-center gap-3 pl-4 pr-3", collapsed && (isMac ? "pl-[78px]" : "pl-2"))}>

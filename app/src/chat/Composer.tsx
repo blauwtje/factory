@@ -39,6 +39,7 @@ export function Composer({ working, blocked, tools, project = null, onSend, onSt
     setDraft("");
     setLinks([]);
     attachments.clear();
+    textarea.current?.focus();
     onSend(withAttachments(text, attachments.items));
   }
 

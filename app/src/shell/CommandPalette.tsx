@@ -171,7 +171,7 @@ export function CommandPalette({ open, onOpenChange, projects, onSelect, onOpenH
         >
           <div className="flex shrink-0 items-center gap-3 border-b border-rule px-5">
             <Search aria-hidden className="size-5 shrink-0 text-faint" />
-            <CommandInput placeholder="Search sessions and actions" className="border-0 px-0 py-4 text-heading" />
+            <CommandInput aria-label="Search sessions and actions" placeholder="Search sessions and actions" className="border-0 px-0 py-4 text-heading" />
           </div>
           <CommandEmpty className="flex flex-col items-center gap-1 px-6 py-10 text-center empty:hidden">
             <span className="max-w-full text-body text-ink [overflow-wrap:anywhere]">Nothing matches “{query.trim()}”</span>
