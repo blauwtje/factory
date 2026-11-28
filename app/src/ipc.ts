@@ -223,6 +223,10 @@ export const terminalOpen = (agent_id: string, cols: number, rows: number) =>
 export const terminalWrite = (agent_id: string, data: string) => invoke<void>("terminal_write", { agent_id, data });
 export const terminalResize = (agent_id: string, cols: number, rows: number) =>
   invoke<void>("terminal_resize", { agent_id, cols, rows });
+export function onTerminalData(handler: (agentId: string, data: string) => void) {
+  const unlisten = listen<{ agent_id: string; data: string }>("terminal-data", ({ payload }) => handler(payload.agent_id, payload.data));
+  return () => void unlisten.then((stop) => stop());
+}
 export const terminalClose = (agent_id: string) => invoke<void>("terminal_close", { agent_id });
 export const listRoles = () => invoke<Role[]>("list_roles");
 export const saveRole = (role: RoleInput) => invoke<Role>("save_role", { role });

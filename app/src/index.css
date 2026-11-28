@@ -678,6 +678,12 @@ samp {
   color: var(--muted);
 }
 
+@keyframes terminal-in {
+  from {
+    opacity: 0;
+  }
+}
+
 @keyframes loader-bounce {
   0%,
   80%,

@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 import { TitleActions } from "@/shell/title-actions";
 import type { PlanPhase } from "@/chat/PlanCard";
 import type { BackgroundTask, StreamEvent } from "@/chat/types";
+import { TerminalView } from "@/terminal/TerminalView";
 import { AgentControls } from "./AgentControls";
 import { AgentStrip } from "./AgentStrip";
 import { ApprovalBar } from "./ApprovalBar";
@@ -249,14 +250,18 @@ export function JobView({ jobId, focus, onCustomizeMcp, onNew, onHome }: { jobId
       <div className="mt-2 min-h-0 flex-1" hidden={changesOpen}>
         {roster.map((agent) => (
           <Tabs.Panel key={agent.id} value={agent.id} keepMounted tabIndex={undefined} className="h-full">
-            <ChatView
-              agentId={agent.id}
-              project={job?.project_path}
-              focus={focus?.agentId === agent.id ? focus : undefined}
-              planPhase={planPhase(job)}
-              aboveComposer={action?.kind === "approve" && agent.id === newestLead?.id && <ApprovalBar action={action} />}
-              composerTools={agent.id === current?.id && <AgentControls key={agent.id} agent={agent} onChange={refresh} />}
-            />
+            {job?.view === "terminal" && agent.id === newestLead?.id ? (
+              <TerminalView agentId={agent.id} />
+            ) : (
+              <ChatView
+                agentId={agent.id}
+                project={job?.project_path}
+                focus={focus?.agentId === agent.id ? focus : undefined}
+                planPhase={planPhase(job)}
+                aboveComposer={action?.kind === "approve" && agent.id === newestLead?.id && <ApprovalBar action={action} />}
+                composerTools={agent.id === current?.id && <AgentControls key={agent.id} agent={agent} onChange={refresh} />}
+              />
+            )}
           </Tabs.Panel>
         ))}
       </div>
