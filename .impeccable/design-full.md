@@ -202,18 +202,17 @@ components:
 
 Factory is a calm, tactile desktop workbench in the lineage of Antigravity, Claude Code, and Codex. Agent output (transcripts, diffs, plans, terminal logs) carries the density while the chrome recedes into neutral layered surfaces, crisp 1px hairlines, and generous breathing room.
 
-Instead of noisy borders, pulsing neon indicators, or crowded segmented bars, every control uses consistent `@base-ui/react` + CVA primitives with comfortable 36px touch/click targets, soft 10px to 16px corners, matte semantic icons, and zero visible keyboard shortcut chrome. Orchestrator is the default workflow; switching default mode or solo Chat/Terminal view lives in a single clean `Select` dropdown (`ModeSwitch` in `Settings -> Sessions`, `ViewSwitch` in solo session headers).
+Instead of noisy borders, pulsing neon indicators, or crowded segmented bars, every control uses consistent `@base-ui/react` + CVA primitives with comfortable 36px touch/click targets, soft 10px to 16px corners, matte semantic icons, and no keyboard shortcut chrome at rest (holding the modifier reveals keycap badges). Normal sessions are the default; the Chat/CLI choice lives in Settings (General default, per-project override in Projects) and Home carries only the Normal/Factory toggle.
 
 **Key Characteristics:**
 - Consistent reusable `@base-ui/react` + CVA primitives across every view (`Button`, `Card`, `ListRow`, `ListRowButton`, `Select`, `Input`, `Textarea`, `Badge`, `PageHeader`, `EmptyState`, `RingMeter`), with zero raw HTML form buttons or textareas outside `app/src/components/ui/`.
 - Comfortable interactive sizing: 36px (`default`) and 32px (`sm`) controls; 44px minimum height on interactive list rows.
 - Matte status hierarchy: Lucide status icons, full 1px tinted cards (`approval`, `failed`, `done`), and pill `Badge` labels replace neon glowing dots and sidebar stage tracks.
-- Two clean monochrome studio themes (Light and Dark) plus palette variants (`moss`, `tide`, `oxide`, `mono`), verified by automated WCAG contrast tests in `app/src/tokens.test.ts`.
-- Mode selection stays out of the Home composer: `ModeSwitch` is a single dropdown inside `Settings -> Sessions`.
+- Two clean monochrome studio themes (Light and Dark) in two palettes (`graphite` default, `mono`), verified by automated WCAG contrast tests in `app/src/tokens.test.ts`.
 
 ## Colors
 
-A clean studio neutral ramp paired with crisp blue focus/action accents (`#2563eb` light, `#58a6ff` dark), with secondary palette presets (`moss`, `tide`, `oxide`, `mono`) sharing identical semantic contracts in `app/src/index.css`.
+A clean studio neutral ramp paired with crisp blue focus/action accents (`#2563eb` light, `#58a6ff` dark), with one secondary palette (`mono`, achromatic) sharing identical semantic contracts in `app/src/index.css`.
 
 ### Primary
 - **Studio Blue** (`#2563eb` light, `#58a6ff` dark): the single next-step primary action button, solid focus outlines, and interactive links (`accent-text` `#1d4ed8` light / `#85c1ff` dark).
@@ -260,9 +259,10 @@ Semantic states (`running`, `done`, `failed`, `approval`, `waiting`) pair Lucide
 ## Layout
 
 Two-pane desktop shell (`app/src/shell/Shell.tsx`):
-- **Sidebar:** Resizable left rail (`300px` default width) on `--frame` background holding the prominent `New` button, `Search` and `Customize` nav actions, project-grouped session rows without stage tracks, and `Settings` in the footer (account quota stays in the composer `AccountChip` and `Settings -> Usage`).
+- **Sidebar:** Resizable left rail (`300px` default width) on `--frame` background holding `New session`, `Search` (with an Archived toggle), Pinned, collapsible projects sorted attention first then most recent, and `Settings` in the footer; no Customize entry and no view options.
 - **Workspace:** Inset `--surface` pane with rounded top-left junction (`md:rounded-tl-xl`), 1px `edge` top/left frame border, and a 48px (`h-12`) header bar carrying breadcrumb navigation and action controls.
-- **Home:** Vertically centered narrow column (`max-w-3xl`) holding the greeting, `ProjectPicker`, elevated prompt composer, optional `ProjectNotice`, and onboarding `Steps` only when no sessions exist yet (no duplicate session queues on Home).
+- **Workspace split:** at most 2 panes side by side (split view, `app/src/shell/split.ts`); keys act only on the focused pane.
+- **Home:** Vertically centered narrow column (`max-w-3xl`) holding `ProjectPicker`, the Normal/Factory toggle, one morphing composer card and optional `ProjectNotice`; a first-run onboarding replaces the old `Steps`.
 - **Content containers:** Settings caps around `64rem`, and views use `PageHeader`, `Card`, `ListRow`, and `EmptyState` for consistent vertical rhythm.
 
 ## Elevation & Depth
@@ -287,12 +287,11 @@ Built on `@base-ui/react/button` + CVA with `rounded-lg` (10px), crisp SVG align
 
 ### Select Dropdowns (`app/src/components/ui/select.tsx`)
 Built on `@base-ui/react/select`: 36px default / 32px sm triggers (`rounded-lg`), `popupClass` floating portal, checkmark indicator.
-- **`ModeSwitch` (`app/src/shell/ModeSwitch.tsx`):** Rendered strictly inside `Settings -> Sessions` (`Default mode`: Orchestrator / Chat / Terminal), never on Home.
-- **`ViewSwitch` (`app/src/job/ViewSwitch.tsx`):** Solo session header dropdown (`Chat` / `Terminal`).
+- **Default interface:** `Settings -> General` Select (`Chat` / `CLI`), with a per-project override in `Settings -> Projects`; locked while a session of the project has a live process.
 
 ### Cards & List Rows (`card.tsx`, `list-row.tsx`)
 - **`Card`:** `rounded-xl` (14px) with variants (`default`, `interactive`, `selected`, `tinted`) and semantic tones (`neutral`, `approval`, `failed`, `done`) using full perimeter blended borders (`color-mix`) and soft `-soft/30` washes.
-- **`ListRow` / `ListRowButton`:** `min-h-11` (44px) rows (`rounded-lg`, `px-3.5 py-2.5`) used in sidebar sessions, Customize lists, and CommandPalette results.
+- **`ListRow` / `ListRowButton`:** `min-h-11` (44px) rows (`rounded-lg`, `px-3.5 py-2.5`) used in sidebar sessions, Kit lists, and CommandPalette results.
 
 ### Composer & ModelMenu (`prompt-input.tsx`, `model-menu.tsx`)
 - Elevated `rounded-2xl` container (`bg-raised/90 border border-edge shadow-composer`) using the reusable `Textarea` primitive, toolbar chips (`h-8`), `ModelMenu` (`w-80 rounded-2xl p-2` with `Badge` Default tag and spacious options), and `size-9` primary Submit button.
@@ -316,13 +315,13 @@ Tokens in `app/src/index.css` keep interactions responsive without distraction:
 ### Do:
 - **Do** reuse the UI primitives in `app/src/components/ui/` for every interactive button, text input, textarea, select dropdown, card, list row, page header, empty state, and status badge.
 - **Do** size default action buttons and fields to 36px (`h-9`) and secondary toolbar buttons to 32px (`h-8`) so controls feel effortless to click.
-- **Do** keep Orchestrator as the natural default flow on Home and place session mode selection inside `Settings -> Sessions` via `ModeSwitch`.
+- **Do** keep Normal as the default on Home and the Chat/CLI choice in Settings.
 - **Do** surface running/approval/failed states with matte icons, readable labels, and full-border tinted `Card` surfaces.
 - **Do** preserve user place (scroll and draft prompt) across navigation and mode changes.
 
 ### Don't:
 - **Don't** render raw HTML `<button>`, `<textarea>`, or `<select>` elements in feature modules outside `app/src/components/ui/`.
 - **Don't** add glowing neon status dots, pulsing rings, or sidebar `<StageTrack>` progress bars.
-- **Don't** put a 3-button mode bar on Home or render visible `<Kbd>` shortcut keys, badges, or legend footers in the UI.
+- **Don't** put a 3-button mode bar on Home or render `<Kbd>` shortcut keys, badges, or legend footers in the resting UI (only `ShortcutHints` on modifier hold).
 - **Don't** put one-sided vertical colored stripes (`border-l-2`) on rounded cards.
 - **Don't** animate layout geometry (`height`, `width`, `top`, `left`, `flex-grow`) or exceed 220ms transitions.

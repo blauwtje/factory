@@ -209,7 +209,14 @@ Rules:
 - The Sentence Case Rule. Labels, buttons and headings use sentence case; no uppercase overlines.
 - The Float-Only Rule. Only floating menus, dialogs and the prompt composer cast surface elevation; buttons, cards, inputs and list rows stay flat with 1px rings.
 - The Matte Clarity Rule. Sidebar and attention states use matte semantic icons and full bordered tinted cards, never glowing halos or one-sided accent bars.
-- The Quiet Controls Rule. Default Orchestrator mode lives in Settings as a single Select dropdown (no Home mode bar); no visible keyboard shortcut badges or legends appear in the UI.
+- The Quiet Controls Rule. The resting UI shows no keyboard shortcut badges or legends. Holding the modifier (Meta on macOS, Ctrl elsewhere) for 250 ms reveals keycap badges on elements marked `data-shortcut` (`ShortcutHints`); they hide on keyup, any other key, blur or tab hide, so a quick `⌘C` never shows them.
+- The Two Palette Rule. Only `graphite` (default, restrained blue accent) and `mono` (achromatic) exist, each in Light and Dark; a stored older palette reads as `graphite`.
+Surfaces:
+- Sidebar: minimal. New session, Search (with an Archived toggle), Pinned, collapsible projects sorted attention first then most recent, a project "+" for a new session there, Settings footer. No Customize entry and no view options. Row menu and right-click offer Open in split and Close session.
+- Home: project picker, a Normal/Factory toggle (`Normal · Chat` or `Normal · CLI`) and one composer card that morphs. Normal Chat: input, mic, Send and one `...` menu (Model, Permissions, Account, Attach file). Normal CLI: input, Start Claude, Open terminal. Factory: a taller brief card with Start Factory and no pickers.
+- Session header: title, a quiet branch or `Sandbox` label, at most one adaptive primary (Approve plan, Review changes, Merge) and one `...` menu. Review changes opens a resizable Diff panel to the right of the conversation.
+- Factory progress view (`FactoryProgress`): a Plan, Build, Review, Merge stepper and one line per agent with its latest action; a line opens that agent's stream with `← Back to progress`.
+- Split view: at most 2 panes, side by side, through Open in split or by dragging a row onto the workspace (pointer events, a drop-zone preview); `×` closes a pane; keys act only on the focused pane; not persisted.
 Elevation:
 - Popover: 0 0 0 1px var(--edge), 0 12px 30px -10px rgb(var(--shadow-tint) / 0.14)
 - Dialog: 0 0 0 1px var(--edge), 0 24px 48px -16px rgb(var(--shadow-tint) / 0.22)
@@ -218,13 +225,13 @@ Elevation:
 Don't:
 - Don't add a shadow to a button, card or input.
 - Don't render raw HTML `<button>`, `<textarea>`, or `<select>` elements outside `app/src/components/ui/`.
-- Don't add neon pulsing halos, sidebar stage tracks, one-sided card stripes, or visible keyboard shortcut hints.
+- Don't add neon pulsing halos, sidebar stage tracks, one-sided card stripes, or keyboard shortcut hints in the resting UI.
 - Don't animate height, width, top, left or flex-grow; keep transitions between 120ms and 220ms.
 - Don't use translucent focus rings; focus rings are solid 2px accent outlines.
 Do:
 - Do compose screens from `@base-ui/react` + CVA primitives (`Button`, `Card`, `ListRow`, `ListRowButton`, `Select`, `Input`, `Textarea`, `Badge`, `PageHeader`, `EmptyState`, `RingMeter`).
 - Do give interactive buttons comfortable click targets (36px default, 32px sm) and list rows at least 44px height.
-- Do use the single Select dropdown (`ModeSwitch`) inside `Settings -> Sessions` to change default session mode and keep Home free of mode bars.
+- Do keep the Chat/CLI choice in Settings (General default, per-project override in Projects); Home has only the Normal/Factory toggle.
 - Do use matte `StatusIcon`, `Badge`, and full-border tinted `Card` containers for approval, running, done, and failed states.
 - Do keep place: switching mode, page or theme never resets scroll or the composer draft.
 Map: app/src/index.css
@@ -232,4 +239,7 @@ Map: app/src/tokens.test.ts
 Map: app/src/components/ui/button.tsx
 Map: app/src/components/ui/card.tsx
 Map: app/src/components/ui/list-row.tsx
+Map: app/src/shell/split.ts
+Map: app/src/shell/ShortcutHints.tsx
+Map: app/src/job/FactoryProgress.tsx
 Full: .impeccable/design-full.md (read a section when you need its detail)
