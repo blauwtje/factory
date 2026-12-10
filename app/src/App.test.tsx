@@ -78,6 +78,7 @@ test("Home and the sidebar render while claude_info is still pending", async () 
     { shouldMockEvents: true },
   );
   mockWindows("main");
+  localStorage.setItem("factory.onboardingDone", "true");
   render(<App />);
   await act(async () => {});
   expect(screen.queryByRole("combobox", { name: "What should we build?" })).not.toBeNull();

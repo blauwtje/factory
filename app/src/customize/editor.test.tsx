@@ -285,9 +285,11 @@ test("switching the section or the project with unsaved changes asks to discard 
   recent = [{ path: "~/code/other", name: "other", last_used: 1 }];
   serve({ [tidy.path]: { name: "tidy", description: "", paths: [], body: "Old." } });
   render(<Shell projects={[]} />);
-  fireEvent.click(screen.getByRole("button", { name: "Customize" }));
+  fireEvent.click(screen.getByRole("button", { name: "Settings" }));
   await act(async () => {});
-  fireEvent.click(within(screen.getByRole("navigation", { name: "Customize" })).getByRole("button", { name: "Skills" }));
+  fireEvent.click(within(screen.getByRole("navigation", { name: "Settings" })).getByRole("button", { name: "Kit" }));
+  await act(async () => {});
+  fireEvent.click(await screen.findByRole("tab", { name: "Skills" }));
   await act(async () => {});
   fireEvent.click(screen.getByRole("button", { name: "tidy" }));
   await act(async () => {
@@ -295,7 +297,7 @@ test("switching the section or the project with unsaved changes asks to discard 
   });
   type("Body", "Changed");
 
-  fireEvent.click(within(screen.getByRole("navigation", { name: "Customize" })).getByRole("button", { name: "Rules" }));
+  fireEvent.click(screen.getByRole("tab", { name: "Rules" }));
   expect(await screen.findByRole("dialog", { name: "Discard changes?" })).not.toBeNull();
   expect(field("Body").value).toBe("Changed");
   fireEvent.click(screen.getByRole("button", { name: "Keep editing" }));

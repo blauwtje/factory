@@ -39,7 +39,7 @@ async function missingSteps(): Promise<StepId[]> {
   const [cli, accounts] = await Promise.allSettled([claudeInfo(), listAccounts()]);
   const missing: StepId[] = [];
   if (cli.status === "rejected") missing.push("cli");
-  if (accounts.status === "rejected" || accounts.value.length === 0) missing.push("account");
+  if (accounts.status === "rejected" || (accounts.value ?? []).length === 0) missing.push("account");
   return missing;
 }
 
@@ -86,7 +86,7 @@ function Progress({ index, total }: { index: number; total: number }) {
         {Array.from({ length: total }, (_, dot) => (
           <span
             key={dot}
-            className={cn("h-1.5 rounded-full transition-[width,background-color] duration-(--duration-menu) ease-(--ease-out) motion-reduce:transition-none", dot === index ? "w-4 bg-ink" : dot < index ? "w-1.5 bg-muted" : "w-1.5 bg-edge")}
+            className={cn("h-1.5 rounded-full transition-[background-color] duration-(--duration-menu) ease-(--ease-out) motion-reduce:transition-none", dot === index ? "w-4 bg-ink" : dot < index ? "w-1.5 bg-muted" : "w-1.5 bg-edge")}
           />
         ))}
       </span>
