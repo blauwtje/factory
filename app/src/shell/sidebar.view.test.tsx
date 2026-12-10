@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test } from "vitest";
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
 import { clearMocks, mockIPC } from "@tauri-apps/api/mocks";
 import { Sidebar } from "./Sidebar";
 import type { ProjectSummary } from "./types";
@@ -35,54 +35,27 @@ const noop = () => {};
 
 function renderSidebar() {
   render(
-    <Sidebar projects={projects} page="home" selectedId={null} onSelect={noop} onHome={noop} onNewSession={noop} onSearch={noop} onCustomize={noop} onSettings={noop} onChanged={noop} />,
+    <Sidebar projects={projects} page="home" selectedId={null} onSelect={noop} onHome={noop} onNewSession={noop} onSearch={noop} onSettings={noop} onChanged={noop} />,
   );
 }
 
 const titles = () => screen.getAllByTitle(/^(Alpha|Beta|Gamma|Delta)$/).map((node) => node.getAttribute("title"));
 
-async function choose(item: string) {
-  fireEvent.click(screen.getByRole("button", { name: "View options" }));
-  fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: item }));
-  await act(async () => {});
-}
-
-test("grouping by status orders the groups and puts needs reply first", async () => {
+test("sessions needing a reply come first, then the most recently active", () => {
   renderSidebar();
-  await choose("Status");
-  const headings = screen.getAllByRole("heading", { level: 2 }).map((node) => node.textContent);
-  expect(headings.filter((text) => /^(Needs reply|Running|Idle|Done|Failed)/.test(text ?? "")).map((text) => text?.split("·")[0]?.trim())).toEqual(["Needs reply", "Running", "Idle"]);
+  expect(titles()).toEqual(["Gamma", "Beta", "Alpha"]);
 });
 
-test("sorting by recently started puts the newest main session first", async () => {
-  renderSidebar();
-  await choose("Started");
-  expect(titles()).toEqual(["Beta", "Gamma", "Alpha"]);
-});
-
-test("a one day window hides older sessions", async () => {
-  renderSidebar();
-  await choose("1d");
-  await waitFor(() => expect(titles()).not.toContain("Alpha"));
-  expect(titles()).toContain("Beta");
-});
-
-test("archived sessions show in their project group only when asked", async () => {
+test("archived sessions never show in the sidebar", () => {
   renderSidebar();
   expect(titles()).not.toContain("Delta");
-  fireEvent.click(screen.getByRole("button", { name: "View options" }));
-  fireEvent.click(await screen.findByRole("switch", { name: "Show archived" }));
-  await act(async () => {});
-  expect(titles()).toContain("Delta");
-  expect(screen.queryByRole("heading", { name: /Archived/ })).toBeNull();
+  expect(screen.queryByRole("button", { name: "View options" })).toBeNull();
 });
 
-test("a row shows its status and keeps the branch and total context in a tooltip", () => {
+test("a row is one line with its status word for screen readers and no branch or context", () => {
   renderSidebar();
-  const row = screen.getByTitle("Beta").closest("div") as HTMLElement;
-  expect(within(row).getByText("Working")).not.toBeNull();
-  expect(within(row).queryByRole("img", { name: /^Stage \d of 4: / })).toBeNull();
-  expect(within(row).queryByText("fix-login")).toBeNull();
-  expect(within(row).queryByText("42k")).toBeNull();
-  expect(screen.getByTitle("fix-login · 42k tokens")).not.toBeNull();
+  const row = screen.getByTitle("Beta");
+  expect(within(row).getByText("Working").className).toContain("sr-only");
+  expect(within(row).queryByText(/fix-login/)).toBeNull();
+  expect(within(row).queryByText(/42k/)).toBeNull();
 });

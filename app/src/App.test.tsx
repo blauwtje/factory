@@ -20,7 +20,7 @@ test("shows the app title and the Home button", async () => {
   render(<App />);
   await act(async () => {});
   expect(screen.queryByRole("heading", { name: "Factory" })).not.toBeNull();
-  expect(screen.queryByRole("button", { name: "New" })).not.toBeNull();
+  expect(screen.queryByRole("button", { name: "New session" })).not.toBeNull();
 });
 
 test("lists the sessions of list_jobs under their project", async () => {

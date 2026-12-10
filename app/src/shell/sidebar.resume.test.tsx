@@ -25,7 +25,7 @@ beforeEach(() => {
         if (failResume) throw new Error("the worktree of this session was cleaned up, so it cannot be resumed");
         return { command, running };
       }
-      return cmd === "list_roles" || cmd === "list_projects" ? [] : undefined;
+      return ["list_roles", "list_projects", "list_jobs", "list_agents", "agent_history"].includes(cmd) ? [] : undefined;
     },
     { shouldMockEvents: true },
   );
@@ -45,9 +45,11 @@ async function copyResume() {
       <Toaster />
     </>,
   );
-  const row = screen.getByTitle("First").closest("div") as HTMLElement;
-  fireEvent.click(within(row).getByRole("button", { name: /^More options/ }));
-  fireEvent.click(await screen.findByRole("menuitem", { name: "Copy resume command" }));
+  fireEvent.click(screen.getByTitle("First"));
+  await act(async () => {});
+  fireEvent.click(screen.getByRole("button", { name: "Search" }));
+  const palette = await screen.findByRole("dialog", { name: "Command palette" });
+  fireEvent.click(within(palette).getByText("Copy resume command"));
 }
 
 test("copies the resume command and toasts it", async () => {

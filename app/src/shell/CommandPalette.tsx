@@ -1,7 +1,8 @@
 import { Autocomplete } from "@base-ui/react/autocomplete";
-import { Archive, Bot, ChartColumn, Check, CornerDownLeft, Copy, GitCompare, GitMerge, House, MessageSquare, Monitor, Moon, PanelLeft, Pencil, Pin, Search, Settings, SlidersVertical, Square, SquarePen, SquareTerminal, Sun, User, Workflow, type LucideIcon } from "lucide-react";
+import { Archive, Bot, ChartColumn, Check, CornerDownLeft, Copy, GitCompare, GitMerge, House, MessageSquare, Monitor, Moon, PanelLeft, Pencil, Pin, Search, Settings, SlidersVertical, Square, SquarePen, SquareTerminal, Sun, User, X, type LucideIcon } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
+import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { searchSessions, type SearchHit } from "@/ipc";
 import { ProjectAvatar } from "./brand";
@@ -30,9 +31,6 @@ const icon = (Icon: LucideIcon) => <Icon className="size-4 shrink-0 text-muted" 
 
 const ACTION_ICONS: Record<ActionId, LucideIcon> = {
   new: SquarePen,
-  "new-orchestrator": Workflow,
-  "new-chat": MessageSquare,
-  "new-terminal": SquareTerminal,
   home: House,
   search: Search,
   settings: Settings,
@@ -52,6 +50,7 @@ const ACTION_ICONS: Record<ActionId, LucideIcon> = {
   pin: Pin,
   archive: Archive,
   resume: Copy,
+  "close-session": X,
 };
 
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -80,7 +79,10 @@ const newestFirst = (a: SessionSummary, b: SessionSummary) => (b.createdAt ?? 0)
 
 const latest = (project: ProjectSummary) => Math.max(0, ...project.sessions.map((session) => session.createdAt ?? 0));
 
-export function CommandPalette({ open, onOpenChange, projects, onSelect, onOpenHit, session, onRun }: Props) {
+const sessionsWhere = (projects: ProjectSummary[], archived: boolean) =>
+  projects.map((project) => ({ ...project, sessions: project.sessions.filter((session) => (session.archived ?? false) === archived) })).filter((project) => project.sessions.length > 0);
+
+export function CommandPalette({ open, onOpenChange, projects: all, onSelect, onOpenHit, session, onRun }: Props) {
   useEffect(() => {
     function toggle(event: KeyboardEvent) {
       if (event.key !== "k" || !(event.metaKey || event.ctrlKey)) return;
@@ -93,9 +95,12 @@ export function CommandPalette({ open, onOpenChange, projects, onSelect, onOpenH
 
   const [query, setQuery] = useState("");
   const [hits, setHits] = useState<SearchHit[]>([]);
+  const [archived, setArchived] = useState(false);
   const { contains } = Autocomplete.useFilter();
+  const projects = sessionsWhere(all, archived);
 
   if (!open && query !== "") setQuery("");
+  if (!open && archived) setArchived(false);
 
   useEffect(() => {
     const text = query.trim();
@@ -171,6 +176,17 @@ export function CommandPalette({ open, onOpenChange, projects, onSelect, onOpenH
           <div className="flex shrink-0 items-center gap-3 border-b border-rule px-5">
             <Search aria-hidden className="size-5 shrink-0 text-faint" />
             <CommandInput aria-label="Search sessions and actions" placeholder="Search sessions and actions" className="border-0 px-0 py-4 text-heading" />
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              aria-pressed={archived}
+              onClick={() => setArchived(!archived)}
+              className="shrink-0 gap-1.5 text-muted hover:text-ink aria-pressed:bg-active aria-pressed:text-ink"
+            >
+              <Archive aria-hidden />
+              Archived
+            </Button>
           </div>
           <CommandEmpty className="flex flex-col items-center gap-1 px-6 py-10 text-center empty:hidden">
             <span className="max-w-full text-body text-ink [overflow-wrap:anywhere]">Nothing matches “{query.trim()}”</span>

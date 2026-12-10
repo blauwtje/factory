@@ -142,9 +142,9 @@ test("Add project registers the folder from the system dialog and makes it the p
   expect(calls.find((c) => c.cmd === "add_project")!.args).toEqual({ path: "~/code/new-folder" });
 });
 
-test("New in the sidebar focuses the composer", async () => {
+test("New session in the sidebar focuses the composer", async () => {
   await mountShell();
-  fireEvent.click(screen.getByRole("button", { name: "New" }));
+  fireEvent.click(screen.getByRole("button", { name: "New session" }));
   await act(async () => {});
   expect(document.activeElement).toBe(composer());
 });
@@ -214,9 +214,8 @@ test("the sidebar title drags the window", async () => {
   expect(screen.getByRole("heading", { name: "Factory" }).hasAttribute("data-tauri-drag-region")).toBe(true);
 });
 
-test("the sidebar filter controls visible sessions without duplicating them on Home", async () => {
+test("the sidebar lists sessions without duplicating them on Home", async () => {
   const now = Date.now() / 1000;
-  localStorage.setItem("factory.sessionWindow", "3");
   render(
     <Shell
       projects={[
@@ -234,7 +233,7 @@ test("the sidebar filter controls visible sessions without duplicating them on H
   );
   await act(async () => {});
   const sidebar = screen.getByRole("navigation", { name: "Sessions" });
-  expect(within(sidebar).queryByText("Old failure")).toBeNull();
+  expect(within(sidebar).getByText("Old failure")).not.toBeNull();
   expect(within(sidebar).getByText("Shipped work")).not.toBeNull();
   expect(within(sidebar).getByText("Fresh idea")).not.toBeNull();
   expect(within(screen.getByRole("main")).queryByText("Fresh idea")).toBeNull();

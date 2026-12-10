@@ -50,16 +50,17 @@ test("an idle session says Idle and never Your turn", () => {
   expect(within(rowOf("What agents do")).getByText("Idle")).not.toBeNull();
 });
 
-test("the sidebar has one New row and no New session row", () => {
+test("the sidebar has one New session row and no New row", () => {
   render(<Shell projects={projects} claude={claude} />);
-  expect(screen.getAllByRole("button", { name: "New" })).toHaveLength(1);
-  expect(screen.queryByRole("button", { name: "New session" })).toBeNull();
+  expect(screen.getAllByRole("button", { name: "New session" })).toHaveLength(1);
+  expect(screen.queryByRole("button", { name: "New" })).toBeNull();
 });
 
-test("the top navigation is New, Search and Customize, and Settings is the last row of the sidebar", () => {
+test("the top navigation is New session and Search, and Settings is the last row of the sidebar", () => {
   render(<Shell projects={projects} claude={claude} />);
   const buttons = within(screen.getByRole("complementary")).getAllByRole("button");
-  expect(buttons.slice(1, 4).map((button) => button.getAttribute("aria-label"))).toEqual(["New", "Search", "Customize"]);
+  expect(buttons.slice(1, 4).map((button) => button.getAttribute("aria-label"))).toEqual(["New session", "Search", null]);
+  expect(screen.queryByRole("button", { name: "Customize" })).toBeNull();
   expect(screen.queryByRole("button", { name: "Statistics" })).toBeNull();
   expect(buttons.at(-1)?.textContent).toBe("Settings");
 });
@@ -76,7 +77,7 @@ test("Settings replaces the sidebar and New brings it back on a new session", as
   fireEvent.click(screen.getByRole("button", { name: "New" }));
   expect(screen.getByTitle("What agents do")).not.toBeNull();
   expect(screen.getByRole("button", { name: "Settings" })).not.toBeNull();
-  expect(screen.getByRole("button", { name: "New" }).getAttribute("aria-current")).toBe("page");
+  expect(screen.getByRole("button", { name: "New session" }).getAttribute("aria-current")).toBe("page");
 });
 
 test("Settings opens on General even after another section was visited", async () => {
@@ -96,10 +97,18 @@ test("Archive archives the session through the backend", async () => {
   await waitFor(() => expect(calls).toContainEqual({ cmd: "archive_job", args: { job_id: "j1", archived: true } }));
 });
 
-test("an archived session shows in its project when Show archived is on and can be unarchived", async () => {
-  localStorage.setItem("factory.showArchived", "true");
+test("an archived session stays out of the sidebar, shows under Search's Archived toggle and can be unarchived", async () => {
   render(<Shell projects={projects} claude={claude} />);
-  await openRowMenu("Old experiment", "Unarchive");
+  expect(within(screen.getByRole("navigation", { name: "Sessions" })).queryByTitle("Old experiment")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Search" }));
+  let palette = await screen.findByRole("dialog", { name: "Command palette" });
+  expect(within(palette).queryByText("Old experiment")).toBeNull();
+  fireEvent.click(within(palette).getByRole("button", { name: "Archived" }));
+  fireEvent.click(within(palette).getByText("Old experiment"));
+  await act(async () => {});
+  fireEvent.click(screen.getByRole("button", { name: "Search" }));
+  palette = await screen.findByRole("dialog", { name: "Command palette" });
+  fireEvent.click(within(palette).getByText("Unarchive"));
   await waitFor(() => expect(calls).toContainEqual({ cmd: "archive_job", args: { job_id: "j2", archived: false } }));
 });
 

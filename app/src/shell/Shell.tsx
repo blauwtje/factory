@@ -8,7 +8,7 @@ import type { Focus } from "@/chat/ChatView";
 import { guardLeave } from "@/customize/guard";
 import { JobView } from "@/job/JobView";
 import { duration, ease } from "@/lib/motion";
-import { usePref, type Mode } from "@/lib/prefs";
+import { usePref } from "@/lib/prefs";
 import { isMac } from "@/lib/platform";
 import { cn } from "@/lib/utils";
 import { renameJob, type SearchHit } from "@/ipc";
@@ -16,10 +16,10 @@ import { toast } from "sonner";
 import { CommandPalette } from "./CommandPalette";
 import { Home, type Compose } from "./Home";
 import { RenameSessionDialog } from "./RenameSessionDialog";
-import { loadCustomizePage, loadSettingsPage, preloadPages } from "./pages";
+import { loadSettingsPage, preloadPages } from "./pages";
 import { NAV_LABELS, SECTIONS, SettingsNav } from "./SettingsNav";
 import type { ClaudeResult } from "./SettingsPage";
-import { archiveSession, copyResume, pinSession, runSessionAction, useShortcuts, type ActionId } from "./shortcuts";
+import { archiveSession, closeSession, copyResume, pinSession, runSessionAction, useShortcuts, type ActionId } from "./shortcuts";
 import { Sidebar, SidebarHeader } from "./Sidebar";
 import { StatusBadge } from "./status";
 import { TitleActionsProvider, TitleActionsSlot } from "./title-actions";
@@ -28,7 +28,6 @@ import { enableTranslucency } from "./translucency";
 import { withoutArchived, type Page, type ProjectSummary, type SessionSummary, type SettingsSection } from "./types";
 import "./shell.css";
 
-const CustomizePage = lazy(loadCustomizePage);
 const SettingsPage = lazy(loadSettingsPage);
 
 const CLAUDE_UNCHECKED: ClaudeResult = { error: "Claude was not checked" };
@@ -72,9 +71,9 @@ function NavPane({ slide, children, ref }: { slide: Slide; children: ReactNode; 
 
 const isTyping = (element: Element | null) => element?.matches("input, textarea, select, [contenteditable='true']") ?? false;
 
-type Overlay = "settings" | "customize";
+type Overlay = "settings";
 
-const isOverlay = (page: Page): page is Overlay => page === "settings" || page === "customize";
+const isOverlay = (page: Page): page is Overlay => page === "settings";
 
 function Breadcrumb({ page, section, selected, onRoot }: { page: Page; section: SettingsSection; selected?: { project: ProjectSummary; session: SessionSummary }; onRoot: () => void }) {
   if (isOverlay(page)) {
@@ -118,12 +117,10 @@ export function Shell({ projects, claude = CLAUDE_UNCHECKED, onSessionsChanged }
   const [page, setPage] = useState<Page>("home");
   const [pageBefore, setPageBefore] = useState<Exclude<Page, Overlay>>("home");
   const [section, setSection] = useState<SettingsSection>("general");
-  const [customizeProject, setCustomizeProject] = useState("");
   const [slide, setSlide] = useState<Slide>(null);
   const [compose, setCompose] = useState<Compose>({ key: 0 });
   const [focus, setFocus] = useState<Focus>();
   const [renaming, setRenaming] = useState(false);
-  const [, setDefaultMode] = usePref("defaultMode", "orchestrator");
   const [, setTheme] = usePref("theme", "system");
   const jumps = useRef(0);
   const [collapsed, setCollapsed] = useState(false);
@@ -196,10 +193,6 @@ export function Shell({ projects, claude = CLAUDE_UNCHECKED, onSessionsChanged }
     if (removedId && removedId === selectedId) select(null);
     onSessionsChanged?.();
   }
-  function newSessionIn(mode: Mode) {
-    setDefaultMode(mode);
-    newSession();
-  }
   async function rename(title: string) {
     setRenaming(false);
     if (!selected) return;
@@ -214,13 +207,10 @@ export function Shell({ projects, claude = CLAUDE_UNCHECKED, onSessionsChanged }
     const session = selected?.session;
     const actions: Partial<Record<ActionId, () => void>> = {
       new: () => newSession(),
-      "new-orchestrator": () => newSessionIn("orchestrator"),
-      "new-chat": () => newSessionIn("chat"),
-      "new-terminal": () => newSessionIn("terminal"),
       home: () => newSession(),
       search: () => setPaletteOpen(true),
       settings: () => openOverlay("settings", "general"),
-      customize: () => openOverlay("customize", "overview"),
+      customize: () => openOverlay("settings", "kit"),
       statistics: () => openOverlay("settings", "statistics"),
       sidebar: toggleSidebar,
       "theme-light": () => setTheme("light"),
@@ -230,6 +220,7 @@ export function Shell({ projects, claude = CLAUDE_UNCHECKED, onSessionsChanged }
       pin: () => session && void pinSession(session, sessionsChanged),
       archive: () => session && void archiveSession(session, sessionsChanged),
       resume: () => session && void copyResume(session),
+      "close-session": () => page === "session" && session && void closeSession(session, sessionsChanged),
     };
     (actions[id] ?? (() => runSessionAction(id)))();
   }
@@ -260,9 +251,9 @@ export function Shell({ projects, claude = CLAUDE_UNCHECKED, onSessionsChanged }
             id="sidebar"
             panelRef={sidebar}
             elementRef={sidebarPanel}
-            defaultSize={300}
+            defaultSize={260}
             minSize={240}
-            maxSize={440}
+            maxSize={360}
             collapsible
             groupResizeBehavior="preserve-pixel-size"
             style={{ overflow: "hidden" }}
@@ -287,7 +278,6 @@ export function Shell({ projects, claude = CLAUDE_UNCHECKED, onSessionsChanged }
                           onHome={() => newSession()}
                           onNewSession={newSession}
                           onSearch={() => setPaletteOpen(true)}
-                          onCustomize={(event) => openOverlay("customize", "overview", slideOnClick(event, "in-right"))}
                           onSettings={(event) => openOverlay("settings", "general", slideOnClick(event, "in-right"))}
                           onChanged={sessionsChanged}
                         />
@@ -311,7 +301,7 @@ export function Shell({ projects, claude = CLAUDE_UNCHECKED, onSessionsChanged }
                     </TooltipContent>
                   </Tooltip>
                 )}
-                <Breadcrumb page={page} section={section} selected={selected} onRoot={() => setSection(page === "customize" ? "overview" : "general")} />
+                <Breadcrumb page={page} section={section} selected={selected} onRoot={() => setSection("general")} />
                 <TitleActionsSlot />
               </header>
               <main className="flex min-h-0 flex-1 flex-col overflow-hidden">
@@ -321,15 +311,8 @@ export function Shell({ projects, claude = CLAUDE_UNCHECKED, onSessionsChanged }
                       <SettingsPage claude={claude} section={section} />
                     </Suspense>
                   )}
-                  {page === "customize" && (
-                    <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto px-8 pb-6 pt-10">
-                      <Suspense fallback={null}>
-                        <CustomizePage section={section} project={customizeProject} onProject={setCustomizeProject} onSection={setSection} />
-                      </Suspense>
-                    </div>
-                  )}
-                  {page === "session" && selectedId && <JobView key={selectedId} jobId={selectedId} focus={focus} onCustomizeMcp={() => openOverlay("customize", "mcp")} onNew={() => newSession(selected?.project.path)} onHome={() => select(null)} />}
-                  {page === "home" && <Home projects={live} compose={compose} onCreated={created} />}
+                  {page === "session" && selectedId && <JobView key={selectedId} jobId={selectedId} focus={focus} onCustomizeMcp={() => openOverlay("settings", "kit")} onNew={() => newSession(selected?.project.path)} onHome={() => select(null)} />}
+                  {page === "home" && <Home projects={live} compose={compose} initialProject={compose.project_path} onCreated={created} />}
                 </div>
               </main>
             </div>
@@ -339,7 +322,7 @@ export function Shell({ projects, claude = CLAUDE_UNCHECKED, onSessionsChanged }
       <CommandPalette
         open={paletteOpen}
         onOpenChange={setPaletteOpen}
-        projects={live}
+        projects={projects}
         onSelect={select}
         onOpenHit={openHit}
         session={page === "session" ? selected?.session : undefined}

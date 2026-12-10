@@ -22,9 +22,6 @@ const GLOBAL: [string, string[]][] = [
   ["Customize", []],
   ["Statistics", []],
   ["Toggle sidebar", ["Ctrl", "B"]],
-  ["New Orchestrator session", []],
-  ["New Chat session", []],
-  ["New Terminal session", []],
   ["Theme light", []],
   ["Theme dark", []],
   ["Theme system", []],
@@ -37,6 +34,7 @@ const SESSION: [string, string[]][] = [
   ["Pin", []],
   ["Archive", []],
   ["Copy resume command", []],
+  ["Close session", ["Ctrl", "W"]],
 ];
 
 function setup(session?: SessionSummary, onRun = vi.fn()) {

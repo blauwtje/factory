@@ -1,14 +1,11 @@
 import { useEffect } from "react";
 import { toast } from "sonner";
-import { archiveJob, pinJob, resumeCommand } from "@/ipc";
+import { archiveJob, endSession, pinJob, resumeCommand } from "@/ipc";
 import { isMac } from "@/lib/platform";
 import type { SessionSummary } from "./types";
 
 export type ActionId =
   | "new"
-  | "new-orchestrator"
-  | "new-chat"
-  | "new-terminal"
   | "home"
   | "search"
   | "settings"
@@ -27,7 +24,8 @@ export type ActionId =
   | "rename"
   | "pin"
   | "archive"
-  | "resume";
+  | "resume"
+  | "close-session";
 
 type Keys = { modifier: "mod" | "ctrl"; code: string; glyph: string };
 
@@ -37,9 +35,6 @@ const mod = (code: string, glyph: string): Keys => ({ modifier: "mod", code, gly
 
 export const ACTIONS: Action[] = [
   { id: "new", label: "New session", keys: mod("KeyN", "N") },
-  { id: "new-orchestrator", label: "New Orchestrator session" },
-  { id: "new-chat", label: "New Chat session" },
-  { id: "new-terminal", label: "New Terminal session" },
   { id: "home", label: "Go home" },
   { id: "search", label: "Search sessions", keys: mod("KeyK", "K"), handledElsewhere: true },
   { id: "settings", label: "Settings", keys: mod("Comma", ",") },
@@ -59,6 +54,7 @@ export const ACTIONS: Action[] = [
   { id: "pin", label: "Pin", session: true },
   { id: "archive", label: "Archive", session: true },
   { id: "resume", label: "Copy resume command", session: true },
+  { id: "close-session", label: "Close session", session: true, keys: mod("KeyW", "W") },
 ];
 
 const APPLIES: Partial<Record<ActionId, (session: SessionSummary) => boolean>> = {
@@ -136,6 +132,10 @@ export async function pinSession(session: SessionSummary, onChanged: () => void)
 export async function archiveSession(session: SessionSummary, onChanged: () => void) {
   const archived = !session.archived;
   if (await attempt(archiveJob(session.id, archived), `Could not ${archived ? "archive" : "unarchive"} the session`)) onChanged();
+}
+
+export async function closeSession(session: SessionSummary, onChanged: () => void) {
+  if (await attempt(endSession(session.id), "Could not close the session")) onChanged();
 }
 
 export async function copyResume(session: SessionSummary) {

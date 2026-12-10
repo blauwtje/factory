@@ -58,10 +58,11 @@ test("pinned sessions sort above the others and keep their order", () => {
   expect(titles).toEqual(["Second", "Fourth", "First", "Third"]);
 });
 
-test("a pinned row says Pinned and an unpinned one does not", () => {
+test("a pinned row sits in the Pinned section and an unpinned one does not", () => {
   render(<Shell projects={projects} claude={claude} />);
-  expect(within(rowOf("Second")).getByText("Pinned")).not.toBeNull();
-  expect(within(rowOf("First")).queryByText("Pinned")).toBeNull();
+  const pinned = within(screen.getByRole("region", { name: "Pinned" }));
+  expect(pinned.getByTitle("Second")).not.toBeNull();
+  expect(pinned.queryByTitle("First")).toBeNull();
 });
 
 test("Pin pins an unpinned session", async () => {

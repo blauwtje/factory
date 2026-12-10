@@ -38,7 +38,7 @@ function projectsOf(count: number): ProjectSummary[] {
 
 function renderSidebar(count: number) {
   const noop = () => {};
-  render(<Sidebar projects={projectsOf(count)} page="home" selectedId={null} onSelect={noop} onHome={noop} onNewSession={noop} onSearch={noop} onCustomize={noop} onSettings={noop} onChanged={noop} />);
+  render(<Sidebar projects={projectsOf(count)} page="home" selectedId={null} onSelect={noop} onHome={noop} onNewSession={noop} onSearch={noop} onSettings={noop} onChanged={noop} />);
 }
 
 test("a short list animates row moves", () => {

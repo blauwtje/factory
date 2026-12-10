@@ -52,9 +52,11 @@ async function renderSettings(section: SettingsSection = "general", result: Para
   await act(async () => {});
 }
 
-async function openCustomize() {
+async function openKit() {
   render(<Shell projects={[]} claude={claude} />);
-  fireEvent.click(screen.getByRole("button", { name: "Customize" }));
+  fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+  await act(async () => {});
+  fireEvent.click(within(settingsNav()!).getByRole("button", { name: "Kit" }));
   await act(async () => {});
 }
 
@@ -66,7 +68,6 @@ async function openSettings() {
 
 const composer = () => screen.queryByRole("combobox", { name: "What should we build?" });
 const settingsNav = () => screen.queryByRole("navigation", { name: "Settings" });
-const customizeNav = () => screen.queryByRole("navigation", { name: "Customize" });
 const statisticsHeading = () => screen.queryByRole("heading", { name: "Statistics" });
 
 test("settings takes over the sidebar column with its own navigation and no second rail", async () => {
@@ -86,29 +87,6 @@ test("settings takes over the sidebar column with its own navigation and no seco
     "About",
   ]);
   expect(nav.getByRole("button", { name: "General" }).getAttribute("aria-current")).toBe("page");
-});
-
-test("Customize is its own page with its own navigation and breadcrumb, ", async () => {
-  await openCustomize();
-  expect(settingsNav()).toBeNull();
-  expect(within(customizeNav()!).getAllByRole("button").map((button) => button.textContent)).toEqual([
-    "New",
-    "Overview",
-    "Plugins",
-    "Skills",
-    "Agents",
-    "MCP servers",
-    "Hooks",
-    "Rules",
-    "Memory",
-  ]);
-  fireEvent.click(within(customizeNav()!).getByRole("button", { name: "Agents" }));
-  const breadcrumb = within(screen.getByRole("navigation", { name: "Breadcrumb" }));
-  expect(breadcrumb.getByRole("button", { name: "Customize" })).toBeTruthy();
-  expect(breadcrumb.getByText("Agents").getAttribute("aria-current")).toBe("page");
-  fireEvent.keyDown(document, { key: "Escape" });
-  expect(customizeNav()).toBeNull();
-  expect(composer()).not.toBeNull();
 });
 
 test("Statistics is part of the Accounts section", async () => {
@@ -141,7 +119,7 @@ test("New leaves settings for a new session in the app sidebar", async () => {
   fireEvent.click(screen.getByRole("button", { name: "New" }));
   expect(settingsNav()).toBeNull();
   expect(composer()).not.toBeNull();
-  expect(screen.getByRole("button", { name: "New" }).getAttribute("aria-current")).toBe("page");
+  expect(screen.getByRole("button", { name: "New session" }).getAttribute("aria-current")).toBe("page");
   expect(screen.getByRole("button", { name: "Settings" })).toBeTruthy();
 });
 
@@ -210,8 +188,8 @@ test("a failed claude lookup shows an error line", async () => {
 });
 
 test("the Agents page lists each agent, opens one in the editor, and hides other pages", async () => {
-  await openCustomize();
-  fireEvent.click(within(customizeNav()!).getByRole("button", { name: "Agents" }));
+  await openKit();
+  fireEvent.click(screen.getByRole("tab", { name: "Agents" }));
   await act(async () => {});
   const factory = screen.getByRole("group", { name: "Factory" });
   expect([...factory.querySelectorAll("[data-item]")].map((button) => document.getElementById(button.getAttribute("aria-labelledby")!)?.textContent)).toEqual(["builder", "orchestrator", "reviewer"]);

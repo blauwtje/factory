@@ -5,15 +5,7 @@ export type Theme = "system" | "light" | "dark";
 
 export type UsageMode = "used" | "remaining";
 
-export type Mode = "orchestrator" | "chat" | "terminal";
-
 export type Interface = "chat" | "cli";
-
-export type SessionGroup = "none" | "project" | "status";
-
-export type SessionSort = "started" | "active" | "needs_reply";
-
-export type SessionWindow = 0 | 1 | 3 | 7 | 30;
 
 type Prefs = {
   theme: Theme;
@@ -25,11 +17,6 @@ type Prefs = {
   usageMode: UsageMode;
   confirmMerge: boolean;
   activity: boolean;
-  sessionGroup: SessionGroup;
-  sessionSort: SessionSort;
-  sessionWindow: SessionWindow;
-  showArchived: boolean;
-  defaultMode: Mode;
   defaultInterface: Interface;
   requirePlanApproval: boolean;
   autoMerge: boolean;
@@ -67,8 +54,12 @@ export function interfaceOf(stored: unknown, mode: unknown): Interface {
   return mode === "terminal" ? "cli" : "chat";
 }
 
+const legacyMode = () => {
+  const stored = localStorage.getItem("factory.defaultMode");
+  return stored === null ? null : JSON.parse(stored);
+};
+
 export function useDefaultInterface() {
-  const [mode] = usePref("defaultMode", "chat");
-  const [stored, setInterface] = usePref("defaultInterface", interfaceOf(null, mode));
-  return [interfaceOf(stored, mode), setInterface] as const;
+  const [stored, setInterface] = usePref("defaultInterface", interfaceOf(null, legacyMode()));
+  return [interfaceOf(stored, legacyMode()), setInterface] as const;
 }
