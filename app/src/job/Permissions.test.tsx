@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test } from "vitest";
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { clearMocks, mockIPC } from "@tauri-apps/api/mocks";
 import { JobView } from "./JobView";
 import type { AgentRow } from "./types";
@@ -9,16 +9,18 @@ const lead: AgentRow = { id: "a1", name: "lead", role: "lead", kind: "lead", mod
 const builder: AgentRow = { ...lead, id: "a2", name: "builder", role: "builder", kind: "builder" };
 let calls: { cmd: string; args: unknown }[];
 let agents: AgentRow[];
+let mode: string | undefined;
 
 beforeEach(() => {
   calls = [];
   agents = [lead];
+  mode = undefined;
   mockIPC(
     (cmd, args) => {
       calls.push({ cmd, args });
       if (cmd === "list_agents") return agents;
       if (cmd === "agent_history") return [];
-      if (cmd === "list_jobs") return [{ id: "j1", status: "building" }];
+      if (cmd === "list_jobs") return [{ id: "j1", status: "building", mode }];
       if (cmd === "permission_modes") return ["acceptEdits", "auto", "bypassPermissions", "manual", "dontAsk", "plan", "fancyNewMode"];
     },
     { shouldMockEvents: true },
@@ -83,9 +85,10 @@ test("choosing a mode calls set_permission_mode for the lead", async () => {
 
 test("a member has no permission menu", async () => {
   agents = [lead, builder];
+  mode = "auto";
   renderJob();
-  fireEvent.click(await screen.findByRole("tab", { name: /builder/ }));
-  await waitFor(() => expect(screen.getByRole("tab", { name: /builder/ }).getAttribute("aria-selected")).toBe("true"));
+  fireEvent.click(within(await screen.findByRole("list", { name: "Agents" })).getByRole("button", { name: /builder/ }));
+  await screen.findByRole("button", { name: "Back to progress" });
   await act(async () => {});
   expect(screen.queryByRole("button", { name: /Permissions/ })).toBeNull();
   expect(screen.getByRole("button", { name: /Model/ })).not.toBeNull();

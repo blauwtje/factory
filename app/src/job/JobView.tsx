@@ -3,10 +3,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { Tabs } from "@base-ui/react/tabs";
 import { ChatView, sendToAgent, type Focus } from "@/chat/ChatView";
-import { Users } from "lucide-react";
+import { ArrowLeft, Users } from "lucide-react";
 import { Group, Panel, Separator } from "react-resizable-panels";
 import { toast } from "sonner";
 import { approvePlan, archiveJob, deleteJob, endSession, jobChanges, listAgents, listJobs, jobOverlaps, mergeForecast, mergeJob, onAgentEvent, renameJob, resolveConflicts, onTokens, sessionTokens, type JobRow, type Overlap, type SessionTokens } from "@/ipc";
+import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent } from "@/components/ui/popover";
 import { useRise } from "@/lib/motion";
 import { readPersisted } from "@/lib/persisted";
@@ -18,11 +19,11 @@ import type { PlanPhase } from "@/chat/PlanCard";
 import type { BackgroundTask, StreamEvent } from "@/chat/types";
 import { TerminalView } from "@/terminal/TerminalView";
 import { AgentControls } from "./AgentControls";
-import { AgentStrip } from "./AgentStrip";
 import { ApprovalBar } from "./ApprovalBar";
 import { BranchChip } from "./BranchChip";
 import { BusTimeline } from "./BusTimeline";
 import { ChangesPanel } from "./ChangesPanel";
+import { FactoryProgress } from "./FactoryProgress";
 import { PullRequestMenuItem, useJobLinks } from "./PullRequestChips";
 import { MergedMoment } from "./MergedMoment";
 import { ActionButton, MergeConflictDialog, SandboxLabel, SessionHeader, SessionMenu, SessionStatus, type Action } from "./SessionBar";
@@ -213,7 +214,10 @@ export function JobView({ jobId, focus, onCustomizeMcp, onNew, onHome, onChanged
   });
 
   const current = roster.find((a) => a.id === selected) ?? newestLead ?? roster[0];
-  const subagents = roster.filter((agent) => agent.kind !== "lead" && (agent.status !== "done" || agent.id === current?.id));
+  const orchestrated = job?.mode === "auto" || job?.mode === "team";
+  const progress = orchestrated && selected === undefined;
+  const team = roster.filter((agent) => agent.kind !== "lead");
+  const progressAgents = newestLead ? [newestLead, ...team] : team;
   const rawSummary = failure ?? (job && summarize(job, roster, asking, outcome, forecast, questioning));
   const merged = outcome !== undefined && "Merged" in outcome;
   const showMoment = job !== undefined && onNew !== undefined && onHome !== undefined && merged;
@@ -265,6 +269,7 @@ export function JobView({ jobId, focus, onCustomizeMcp, onNew, onHome, onChanged
   const label = job?.workspace === "sandbox" ? <SandboxLabel /> : job && current && !job.cleaned_up && job.workspace !== "direct" && job.branch ? <BranchChip branch={job.branch} worktree={current.worktree} agentId={current.id} branchUrl={links?.branch_url} /> : undefined;
   const askers = roster.filter((agent) => asking.has(agent.id));
   const requestShownInChat =
+    progress ||
     askers.length > 0 ? askers.every((agent) => agent.id === current?.id) : action?.kind === "approve" && current?.id === newestLead?.id;
   const summary = rawSummary?.tone === "approval" && requestShownInChat ? undefined : rawSummary;
 
@@ -312,7 +317,14 @@ export function JobView({ jobId, focus, onCustomizeMcp, onNew, onHome, onChanged
                 No agents yet. The Orchestrator starts them once the plan takes shape.
               </p>
             )}
-            {current && newestLead && subagents.length > 0 && <AgentStrip lead={newestLead} subagents={subagents} current={current} asking={asking} tokens={tokens} />}
+            {orchestrated && !progress && (
+              <div className="chat-column pt-2">
+                <Button size="sm" className="-ml-3" onClick={() => setSelected(undefined)}>
+                  <ArrowLeft aria-hidden />
+                  Back to progress
+                </Button>
+              </div>
+            )}
             {showMoment && <MergedMoment id={job.id} title={job.title} commit={outcome && "Merged" in outcome ? outcome.Merged.commit : undefined} onNew={onNew} onHome={onHome} />}
             {summary && !showMoment && <SessionStatus summary={summary} onRetry={sessionAction?.run} retryLabel={sessionAction?.label} />}
             {current && <SettingsBanner key={current.id} agent={current} onRestart={refresh} />}
@@ -321,7 +333,20 @@ export function JobView({ jobId, focus, onCustomizeMcp, onNew, onHome, onChanged
                 {describeOverlap(overlap)}
               </p>
             ))}
-            <div className={terminal ? "min-h-0 flex-1" : "mt-2 min-h-0 flex-1"}>
+            {progress && job && (
+              <div className="min-h-0 flex-1">
+                <FactoryProgress
+                  status={job.status}
+                  failedAt={team.length > 0 ? "Build" : "Plan"}
+                  agents={progressAgents}
+                  asking={asking}
+                  onOpen={setSelected}
+                  steering={newestLead?.status === "running"}
+                  onSteer={(text) => newestLead && void sendToAgent(newestLead.id, text)}
+                />
+              </div>
+            )}
+            <div hidden={progress} className={terminal ? "min-h-0 flex-1" : "mt-2 min-h-0 flex-1"}>
               {roster.map((agent) => (
                 <Tabs.Panel key={agent.id} value={agent.id} keepMounted tabIndex={undefined} className="h-full">
                   <motion.div

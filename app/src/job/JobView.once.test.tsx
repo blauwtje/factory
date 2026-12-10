@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test } from "vitest";
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { clearMocks, mockIPC } from "@tauri-apps/api/mocks";
 import { emit } from "@tauri-apps/api/event";
 import { JobView } from "./JobView";
@@ -25,7 +25,7 @@ beforeEach(() => {
     (cmd) => {
       if (cmd === "list_agents") return [row("a1", "lead", "lead"), row("a2", "builder", "builder")];
       if (cmd === "agent_history") return [];
-      if (cmd === "list_jobs") return [{ id: "j1", status }];
+      if (cmd === "list_jobs") return [{ id: "j1", status, mode: "auto" }];
     },
     { shouldMockEvents: true },
   );
@@ -47,7 +47,7 @@ const ask = (agent_id: string) =>
 
 test("a permission request of the open agent shows no banner above its own card", async () => {
   renderJob();
-  await screen.findByRole("tab", { name: /builder/ });
+  fireEvent.click(within(await screen.findByRole("list", { name: "Agents" })).getByRole("button", { name: /Orchestrator/ }));
   await ask("a1");
   expect((await screen.findAllByRole("button", { name: /Allow/ })).length).toBeGreaterThan(0);
   expect(screen.queryByRole("region", { name: "Session status" })).toBeNull();
@@ -55,7 +55,7 @@ test("a permission request of the open agent shows no banner above its own card"
 
 test("a permission request of another agent tab still shows the banner", async () => {
   renderJob();
-  await screen.findByRole("tab", { name: /builder/ });
+  fireEvent.click(within(await screen.findByRole("list", { name: "Agents" })).getByRole("button", { name: /Orchestrator/ }));
   await ask("a2");
   expect((await screen.findByRole("region", { name: "Session status" })).textContent).toContain("needs your permission");
 });

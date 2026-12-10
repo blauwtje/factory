@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test } from "vitest";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { clearMocks, mockIPC } from "@tauri-apps/api/mocks";
 import { emit } from "@tauri-apps/api/event";
 import { JobView } from "./JobView";
@@ -14,7 +14,7 @@ beforeEach(() => {
   mockIPC((cmd, args) => {
     if (cmd === "list_agents") return agents;
     if (cmd === "agent_history") return [];
-    if (cmd === "list_jobs") return [{ id: "j1", status: "building" }];
+    if (cmd === "list_jobs") return [{ id: "j1", status: "building", mode: "auto" }];
     if (cmd === "context_usage") {
       const { agent_id } = args as { agent_id: string };
       if (agent_id === "a1") return { categories: [], totalTokens: 50000, maxTokens: 200000 };
@@ -42,7 +42,7 @@ test("switching agents shows the new agent's context as not loaded while its usa
   expect(await screen.findByText("50k of 200k · 25%")).not.toBeNull();
   fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
   await waitFor(() => expect(screen.queryByText("50k of 200k · 25%")).toBeNull());
-  fireEvent.click(await screen.findByRole("tab", { name: /builder/ }));
+  fireEvent.click(within(await screen.findByRole("list", { name: "Agents" })).getByRole("button", { name: /builder/ }));
   await openStatus();
   expect(await screen.findByText("Context usage is not available yet.")).not.toBeNull();
   expect(screen.queryByText("50k of 200k · 25%")).toBeNull();
