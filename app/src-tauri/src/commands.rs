@@ -1849,15 +1849,14 @@ impl Core {
         Ok(lead.agent.interrupt()?)
     }
 
-    /// `overwrite` applies to sandbox jobs only; a worktree job ignores it.
-    pub fn merge_job(&self, job_id: &str, overwrite: bool) -> Result<MergeOutcome, CoreError> {
+    pub fn merge_job(&self, job_id: &str, overwrite_sandbox: bool) -> Result<MergeOutcome, CoreError> {
         let (project, job) = self.git_job(job_id)?;
         if job.status != JobStatus::Done {
             return invalid(format!("job {job_id:?} is not done"));
         }
         let slug = job.branch.trim_start_matches("factory/");
         let outcome = match job.workspace == SANDBOX_WORKSPACE {
-            true => sandbox::merge(&project.path, &self.repo_of(&project, &job), overwrite)?,
+            true => sandbox::merge(&project.path, &self.repo_of(&project, &job), overwrite_sandbox)?,
             false => worktree::merge_job(&project.path, slug)?,
         };
         if let MergeOutcome::Merged { .. } = outcome {
