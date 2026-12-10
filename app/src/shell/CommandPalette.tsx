@@ -1,5 +1,5 @@
 import { Autocomplete } from "@base-ui/react/autocomplete";
-import { Archive, Bot, ChartColumn, Check, CornerDownLeft, Copy, GitCompare, GitMerge, House, MessageSquare, Monitor, Moon, PanelLeft, Pencil, Pin, Search, Settings, SlidersVertical, Square, SquarePen, SquareTerminal, Sun, User, X, type LucideIcon } from "lucide-react";
+import { Archive, Bot, ChartColumn, Check, CornerDownLeft, Copy, GitCompare, GitMerge, House, Monitor, Moon, PanelLeft, Pencil, Pin, Search, Settings, SlidersVertical, Square, SquarePen, Sun, User, X, type LucideIcon } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Button } from "@/components/ui/button";
@@ -40,8 +40,6 @@ const ACTION_ICONS: Record<ActionId, LucideIcon> = {
   "theme-light": Sun,
   "theme-dark": Moon,
   "theme-system": Monitor,
-  "switch-chat": MessageSquare,
-  "switch-terminal": SquareTerminal,
   approve: Check,
   merge: GitMerge,
   stop: Square,

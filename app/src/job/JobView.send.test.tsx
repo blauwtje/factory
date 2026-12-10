@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { clearMocks, mockIPC } from "@tauri-apps/api/mocks";
-import { TitleActionsProvider, TitleActionsSlot } from "@/shell/title-actions";
 import { JobView } from "./JobView";
 import type { AgentRow } from "./types";
 
@@ -36,19 +35,17 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
-test("review comments sent from the Diff panel show in the lead's chat at once", async () => {
+test("review comments sent from the review panel show in the lead's chat at once", async () => {
   render(
-    <TitleActionsProvider>
-      <TitleActionsSlot />
-      <JobView jobId="j1" />
-    </TitleActionsProvider>,
+      <JobView jobId="j1" />,
   );
-  fireEvent.click(await screen.findByRole("button", { name: "Diff" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Review changes" }));
   fireEvent.click(await screen.findByText("line 3"));
   fireEvent.change(screen.getByLabelText("Comment"), { target: { value: "rename this" } });
   fireEvent.click(screen.getByText("Add comment"));
   fireEvent.click(screen.getByText("Send 1 comment"));
   await act(async () => {});
-  fireEvent.click(screen.getByRole("button", { name: "Diff" }));
-  expect(screen.getByText("Review comments on your changes: - a.ts:3 (change): rename this")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Session actions" }));
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Hide changes" }));
+  expect(await screen.findByText("Review comments on your changes: - a.ts:3 (change): rename this")).toBeTruthy();
 });

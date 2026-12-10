@@ -167,12 +167,11 @@ test("a failed resize shows its error in the pane", async () => {
   expect(screen.getByRole("status").textContent).toContain("no terminal for agent");
 });
 
-test("Ctrl+Backquote is kept from the terminal and every other Ctrl key reaches it off Mac", async () => {
+test("every Ctrl key, Ctrl+Backquote included, reaches the terminal off Mac", async () => {
   render(<TerminalView agentId="a1" />);
   await act(async () => {});
   const key = (code: string) => terminals[0].keyHandler!({ ctrlKey: true, metaKey: false, shiftKey: false, altKey: false, code } as KeyboardEvent);
-  expect(key("Backquote")).toBe(false);
-  for (const code of ["KeyK", "KeyN", "KeyB", "Comma", "Enter", "KeyC"]) expect(key(code)).toBe(true);
+  for (const code of ["Backquote", "KeyK", "KeyN", "KeyB", "Comma", "Enter", "KeyC"]) expect(key(code)).toBe(true);
 });
 
 test("Tab and Escape reach the terminal", async () => {
@@ -190,10 +189,10 @@ test("the terminal is readable to a screen reader and keeps ANSI colours at cont
   expect(terminals[0].options.minimumContrastRatio).toBe(4.5);
 });
 
-test("the terminal names the shortcut that leaves it", async () => {
+test("the terminal tells a screen reader that Tab stays in it", async () => {
   render(<TerminalView agentId="a1" />);
   await act(async () => {});
-  expect(terminals[0].textarea.getAttribute("aria-description")).toContain("Ctrl+`");
+  expect(terminals[0].textarea.getAttribute("aria-description")).toBe("Tab stays in the terminal.");
 });
 
 test("output that the replay already holds is not written twice and live output follows the replay", async () => {

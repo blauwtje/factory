@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, expect, test } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { clearMocks, mockIPC } from "@tauri-apps/api/mocks";
-import { TitleActionsProvider, TitleActionsSlot } from "@/shell/title-actions";
 import { JobView } from "./JobView";
 
 const lead = { id: "a1", name: "lead", role: "lead", kind: "lead", model: "claude-opus-5-5", effort: "high", why: "", worktree: "~/code/app/.worktrees/session", status: "done", permission_mode: "" };
@@ -36,25 +35,30 @@ afterEach(async () => {
 
 const renderJob = () =>
   render(
-    <TitleActionsProvider>
-      <TitleActionsSlot />
-      <JobView jobId="j1" />
-    </TitleActionsProvider>,
+      <JobView jobId="j1" />,
   );
 
 const opened = (cmd: string) => calls.filter((call) => call.cmd === cmd).map((call) => call.args);
 
-test("the title bar shows the session's pull request with its state and checks, and opens it on GitHub", async () => {
+const openMenu = async () => {
+  await waitFor(() => expect(opened("job_links")).not.toHaveLength(0));
+  await act(async () => {});
+  fireEvent.click(await screen.findByRole("button", { name: "Session actions" }));
+};
+
+test("the session menu shows the pull request with its state and checks, and opens it on GitHub", async () => {
   renderJob();
-  const chip = await screen.findByRole("button", { name: /Pull request #12/ });
-  expect(chip.getAttribute("aria-label")).toMatch(/draft.*checks passing/i);
-  fireEvent.click(chip);
+  await openMenu();
+  const item = await screen.findByRole("menuitem", { name: /Pull request #12/ });
+  expect(item.textContent).toMatch(/draft.*checks passing/i);
+  fireEvent.click(item);
   await waitFor(() => expect(opened("plugin:opener|open_url")).toContainEqual(expect.objectContaining({ url: pullRequest.url })));
 });
 
-test("an issue the pull request closes is shown and opens on GitHub", async () => {
+test("an issue the pull request closes is shown in the session menu and opens on GitHub", async () => {
   renderJob();
-  fireEvent.click(await screen.findByRole("button", { name: /Linked issue #4/ }));
+  await openMenu();
+  fireEvent.click(await screen.findByRole("menuitem", { name: /Linked issue #4/ }));
   await waitFor(() => expect(opened("plugin:opener|open_url")).toContainEqual(expect.objectContaining({ url: pullRequest.issues[0].url })));
 });
 

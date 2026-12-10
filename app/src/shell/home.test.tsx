@@ -199,14 +199,15 @@ test("the sidebar shows finished, merged, and working status labels cleanly", as
   expect(within(screen.getByRole("main")).queryByRole("region", { name: "Needs attention" })).toBeNull();
 });
 
-test("the session title bar shows the project path on hover", async () => {
+test("a session replaces the shell title bar with its own draggable header", async () => {
   await mountShell();
   fireEvent.click(within(screen.getByRole("navigation", { name: "Sessions" })).getByText("Fix login"));
   await act(async () => {});
-  const crumb = within(screen.getByRole("navigation", { name: "Breadcrumb" }));
-  fireEvent.mouseEnter(crumb.getByText("app"));
-  fireEvent.mouseMove(crumb.getByText("app"));
-  expect(await screen.findByText("~/code/app")).not.toBeNull();
+  expect(screen.queryByRole("navigation", { name: "Breadcrumb" })).toBeNull();
+  const headers = document.querySelectorAll("[data-slot=session-header]");
+  expect(headers).toHaveLength(1);
+  expect(headers[0].hasAttribute("data-tauri-drag-region")).toBe(true);
+  expect(await screen.findByRole("button", { name: "Session actions" })).not.toBeNull();
 });
 
 test("the sidebar title drags the window", async () => {

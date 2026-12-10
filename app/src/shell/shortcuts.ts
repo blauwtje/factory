@@ -15,8 +15,6 @@ export type ActionId =
   | "theme-light"
   | "theme-dark"
   | "theme-system"
-  | "switch-chat"
-  | "switch-terminal"
   | "approve"
   | "merge"
   | "stop"
@@ -44,12 +42,10 @@ export const ACTIONS: Action[] = [
   { id: "theme-light", label: "Theme light" },
   { id: "theme-dark", label: "Theme dark" },
   { id: "theme-system", label: "Theme system" },
-  { id: "switch-chat", label: "Switch to Chat", session: true, keys: { modifier: "ctrl", code: "Backquote", glyph: "`" }, handledElsewhere: true },
-  { id: "switch-terminal", label: "Switch to Terminal", session: true, keys: { modifier: "ctrl", code: "Backquote", glyph: "`" }, handledElsewhere: true },
   { id: "approve", label: "Approve plan", session: true, keys: mod("Enter", "↵"), handledElsewhere: true },
   { id: "merge", label: "Merge", session: true },
   { id: "stop", label: "Stop agent", session: true },
-  { id: "diff", label: "Show diff", session: true },
+  { id: "diff", label: "Review changes", session: true },
   { id: "rename", label: "Rename", session: true },
   { id: "pin", label: "Pin", session: true },
   { id: "archive", label: "Archive", session: true },
@@ -58,8 +54,6 @@ export const ACTIONS: Action[] = [
 ];
 
 const APPLIES: Partial<Record<ActionId, (session: SessionSummary) => boolean>> = {
-  "switch-chat": (session) => session.solo === true && session.view === "terminal",
-  "switch-terminal": (session) => session.solo === true && session.view !== "terminal",
   approve: (session) => session.planReady === true,
   merge: (session) => session.status === "done",
   stop: (session) => session.status === "building" || session.status === "planning",

@@ -2,7 +2,6 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { clearMocks, mockIPC } from "@tauri-apps/api/mocks";
 import { emit } from "@tauri-apps/api/event";
-import { TitleActionsProvider, TitleActionsSlot } from "@/shell/title-actions";
 import { BusTimeline } from "./BusTimeline";
 import { JobView } from "./JobView";
 import type { AgentRow, JobState, MergeForecast, MergeOutcome } from "./types";
@@ -10,12 +9,18 @@ import type { AgentRow, JobState, MergeForecast, MergeOutcome } from "./types";
 const onNew = vi.fn();
 const onHome = vi.fn();
 
+const CHANGE = { path: "src/search.ts", old_path: null, status: "Modified", binary: false, before: "a\n", after: "b\n" };
+
+const openReview = async () => fireEvent.click(await screen.findByRole("button", { name: "Review changes" }));
+
+async function openStatus() {
+  fireEvent.click(await screen.findByRole("button", { name: "Session actions" }));
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Session status" }));
+}
+
 function renderJob() {
   return render(
-    <TitleActionsProvider>
-      <TitleActionsSlot />
-      <JobView jobId="j1" onNew={onNew} onHome={onHome} />
-    </TitleActionsProvider>,
+      <JobView jobId="j1" onNew={onNew} onHome={onHome} />,
   );
 }
 
@@ -52,6 +57,7 @@ beforeEach(() => {
     if (cmd === "context_usage") return usage;
     if (cmd === "merge_job") return outcome;
     if (cmd === "merge_forecast") return forecast;
+    if (cmd === "job_changes") return (args as { scope: { kind: string } }).scope.kind === "branch" ? [CHANGE] : [];
     if (cmd === "session_tokens") return { total: sessionTotal, agents: [{ agent_id: "a2", tokens: { ...sessionTotal, uncached: sessionTotal.uncached - 1000 } }] };
   }, { shouldMockEvents: true });
 });
@@ -94,13 +100,13 @@ test("changing the effort sends set_agent_model with the current model", async (
   });
 });
 
-test("an awaiting job puts Approve above the lead's composer, not in the title bar, and it calls approve_plan", async () => {
+test("an awaiting job shows Approve plan in the session header, a note above the lead's composer, and it calls approve_plan", async () => {
   job = { id: "j1", status: "awaiting_approval" };
   roster = [{ ...agents[0], kind: "lead" }, agents[1]];
   const { container } = renderJob();
-  const approve = await screen.findByRole("button", { name: /^Approve/ });
-  expect(container.firstElementChild?.contains(approve)).toBe(false);
-  const bar = approve.closest("[aria-label='Plan approval']") as HTMLElement;
+  const approve = await screen.findByRole("button", { name: "Approve plan" });
+  expect(container.querySelector("[data-slot=session-header]")?.contains(approve)).toBe(true);
+  const bar = await screen.findByRole("region", { name: "Plan approval" });
   expect(bar.textContent).toContain("Plan ready for approval");
   expect(bar.textContent).toContain("typing a message asks for changes");
   expect(bar.compareDocumentPosition(await screen.findByRole("combobox", { name: "Message" })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -120,6 +126,7 @@ test("a building job shows neither Approve nor Merge", async () => {
 test("a done job shows Merge, asks to confirm and shows the merged commit", async () => {
   job = { id: "j1", status: "done" };
   renderJob();
+  await openReview();
   fireEvent.click(await screen.findByRole("button", { name: "Merge" }));
   expect(calls.map((c) => c.cmd)).not.toContain("merge_job");
   fireEvent.click(await screen.findByRole("button", { name: "Confirm merge" }));
@@ -131,6 +138,7 @@ test("a conflicting merge lists the files", async () => {
   job = { id: "j1", status: "done" };
   outcome = { Conflict: { files: ["a.ts", "b.ts"] } };
   renderJob();
+  await openReview();
   fireEvent.click(await screen.findByRole("button", { name: "Merge" }));
   fireEvent.click(await screen.findByRole("button", { name: "Confirm merge" }));
   expect(await screen.findByText("Conflict in a.ts, b.ts")).not.toBeNull();
@@ -187,6 +195,7 @@ test("with merge confirmation turned off, Merge merges at once", async () => {
   localStorage.setItem("factory.confirmMerge", "false");
   job = { id: "j1", status: "done" };
   renderJob();
+  await openReview();
   fireEvent.click(await screen.findByRole("button", { name: "Merge" }));
   expect(await screen.findByText("abc1234")).not.toBeNull();
   expect(screen.queryByRole("button", { name: "Confirm merge" })).toBeNull();
@@ -246,7 +255,7 @@ test("bus messages show as system lines", async () => {
 test("the popover shows session token totals under Session tokens and refreshes on the tokens event", async () => {
   usage = { categories: [], totalTokens: 50000, maxTokens: 200000 };
   renderJob();
-  fireEvent.click(await screen.findByRole("button", { name: /25% of context used/ }));
+  await openStatus();
   fireEvent.click(await screen.findByRole("button", { name: "Details" }));
   expect(calls.find((c) => c.cmd === "session_tokens")!.args).toEqual({ job_id: "j1" });
   expect(await screen.findByText("Session tokens")).not.toBeNull();
@@ -269,13 +278,11 @@ test("the popover shows session token totals under Session tokens and refreshes 
   await waitFor(() => expect(screen.getByText("Session tokens").nextElementSibling?.textContent).toBe("4.5k"));
 });
 
-test("the status button shows the context share, the popover holds the heading, breakdown and session tokens", async () => {
+test("Session status in the menu opens the popover with the context heading, breakdown and session tokens", async () => {
   usage = { categories: [{ name: "Messages", kind: "used", tokens: 9000 }], totalTokens: 50000, maxTokens: 200000 };
   renderJob();
-  const trigger = await screen.findByRole("button", { name: /25% of context used/ });
-  expect(trigger.textContent).toContain("25%");
   expect(screen.queryByText("50k of 200k · 25%")).toBeNull();
-  fireEvent.click(trigger);
+  await openStatus();
   const context = within(await screen.findByRole("region", { name: "Context" }));
   expect(context.getByText("Messages").nextElementSibling?.textContent).toBe("9k");
   expect(screen.getByText("50k of 200k · 25%")).not.toBeNull();
@@ -285,29 +292,23 @@ test("the status button shows the context share, the popover holds the heading, 
   expect(screen.getAllByRole("dialog")).toHaveLength(1);
 });
 
-test("without a context window the status button shows the context tokens alone", async () => {
+test("without a context window the status popover shows the context tokens alone", async () => {
   usage = { categories: [], totalTokens: 42000, maxTokens: 0 };
   renderJob();
-  const trigger = await screen.findByRole("button", { name: /42k tokens of context/ });
-  expect(trigger.textContent).toContain("42k");
+  await openStatus();
+  expect(await screen.findByText("42k tokens")).not.toBeNull();
 });
 
 test("the context share reloads on Compacted", async () => {
   usage = { categories: [], totalTokens: 50000, maxTokens: 200000 };
   renderJob();
-  await screen.findByRole("button", { name: /25% of context used/ });
+  await openStatus();
+  await screen.findByText("50k of 200k · 25%");
   usage = { categories: [], totalTokens: 20000, maxTokens: 200000 };
   await act(async () => {
     await emit("agent-event", { job_id: "j1", agent_id: "a1", event: { Compacted: { trigger: "auto", pre_tokens: 50000 } } });
   });
-  expect(await screen.findByRole("button", { name: /10% of context used/ })).not.toBeNull();
-});
-
-test("the context meter shows a fixed-size skeleton while the usage loads", async () => {
-  usage = new Promise(() => {});
-  const { container } = renderJob();
-  await screen.findByRole("button", { name: /Model/ });
-  expect(container.querySelector("[data-slot='skeleton']")).not.toBeNull();
+  expect(await screen.findByText("20k of 200k · 10%")).not.toBeNull();
 });
 
 test("with only the lead there is no reason line", async () => {
@@ -355,6 +356,7 @@ test("a session with no agents says so instead of staying blank", async () => {
 test("a session merged in this view shows the Merged moment with both actions", async () => {
   job = { id: "j1", status: "done" };
   renderJob();
+  await openReview();
   fireEvent.click(await screen.findByRole("button", { name: "Merge" }));
   fireEvent.click(await screen.findByRole("button", { name: "Confirm merge" }));
   fireEvent.click(await screen.findByRole("button", { name: "Start the next one" }));

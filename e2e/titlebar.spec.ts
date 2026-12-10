@@ -1,15 +1,16 @@
 import { expect, test } from "@playwright/test";
 
 const api = `/@fs${process.cwd()}/node_modules/@tauri-apps/api`;
-const project = "northwind-industries-holdings-international-services";
+const title = "Fix the login flow so that a returning user with an expired session lands back on the page they asked for";
 
-test("a long project name truncates instead of running under the title bar actions", async ({ page }) => {
+test("a long session title truncates before the primary and the session menu", async ({ page }) => {
   await page.setViewportSize({ width: 960, height: 700 });
   await page.exposeFunction("ipc", (cmd: string) => {
-    if (cmd === "list_jobs") return [{ id: "job-1", title: "Fix the login flow", status: "building", active: true, project_path: `~/code/${project}`, project_name: project, mode: "solo", view: "chat", branch: "factory/fix-login" }];
+    if (cmd === "list_jobs") return [{ id: "job-1", title, status: "done", active: true, project_path: "~/code/app", project_name: "app", mode: "solo", view: "chat", branch: "factory/fix-login", workspace: "worktree", cleaned_up: false }];
     if (cmd === "list_agents") return [{ id: "lead-1", name: "lead", role: "solo-agent", model: "opus", effort: "high", why: "", worktree: "/tmp/wt", status: "running", kind: "lead", permission_mode: "default" }];
     if (cmd === "list_projects") return [];
     if (cmd === "agent_history") return [];
+    if (cmd === "job_changes") return [{ path: "src/login.ts", old_path: null, status: "Modified", binary: false, before: "", after: "x" }];
     return null;
   });
   await page.route("**/mock-ipc.js", (route) =>
@@ -29,15 +30,18 @@ test("a long project name truncates instead of running under the title bar actio
   await page.goto("/");
   await page.evaluate(() => localStorage.clear());
   await page.reload();
-  await page.getByRole("button", { name: /Fix the login flow/ }).first().click();
-  const crumb = page.getByRole("navigation", { name: "Breadcrumb" });
-  const view = page.getByRole("button", { name: "Terminal" });
-  await expect(view).toBeVisible();
-  const title = (await crumb.getByText("Fix the login flow").boundingBox())!;
-  expect(title.width).toBeGreaterThanOrEqual(64);
-  const crumbBox = (await crumb.boundingBox())!;
-  const viewBox = (await view.boundingBox())!;
-  expect(crumbBox.x + crumbBox.width).toBeLessThanOrEqual(viewBox.x);
-  const lastRight = await crumb.evaluate((nav) => nav.lastElementChild!.getBoundingClientRect().right);
-  expect(lastRight).toBeLessThanOrEqual(crumbBox.x + crumbBox.width + 0.5);
+  await page.getByRole("button", { name: /^Fix the login flow/ }).first().click();
+  const header = page.locator("[data-slot=session-header]");
+  const heading = header.getByRole("heading", { name: title });
+  const primary = header.getByRole("button", { name: "Review changes" });
+  const menu = header.getByRole("button", { name: "Session actions" });
+  await expect(primary).toBeVisible();
+  await expect(menu).toBeVisible();
+  const titleBox = (await heading.boundingBox())!;
+  expect(titleBox.width).toBeGreaterThanOrEqual(64);
+  const primaryBox = (await primary.boundingBox())!;
+  const menuBox = (await menu.boundingBox())!;
+  expect(titleBox.x + titleBox.width).toBeLessThanOrEqual(primaryBox.x);
+  expect(primaryBox.x + primaryBox.width).toBeLessThanOrEqual(menuBox.x);
+  expect(await heading.evaluate((node) => node.scrollWidth > node.clientWidth)).toBe(true);
 });

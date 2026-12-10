@@ -2,7 +2,6 @@ import { afterEach, beforeEach, expect, test } from "vitest";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { clearMocks, mockIPC } from "@tauri-apps/api/mocks";
 import { emit } from "@tauri-apps/api/event";
-import { TitleActionsProvider, TitleActionsSlot } from "@/shell/title-actions";
 import { JobView } from "./JobView";
 import type { AgentRow } from "./types";
 
@@ -40,10 +39,7 @@ afterEach(async () => {
 
 const renderJob = () =>
   render(
-    <TitleActionsProvider>
-      <TitleActionsSlot />
-      <JobView jobId="j1" />
-    </TitleActionsProvider>,
+      <JobView jobId="j1" />,
   );
 
 const ask = (agent_id: string) =>

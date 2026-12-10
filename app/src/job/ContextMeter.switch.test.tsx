@@ -2,7 +2,6 @@ import { afterEach, beforeEach, expect, test } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { clearMocks, mockIPC } from "@tauri-apps/api/mocks";
 import { emit } from "@tauri-apps/api/event";
-import { TitleActionsProvider, TitleActionsSlot } from "@/shell/title-actions";
 import { JobView } from "./JobView";
 import type { AgentRow } from "./types";
 
@@ -30,18 +29,23 @@ afterEach(async () => {
   clearMocks();
 });
 
-test("switching agents shows one fixed-size context skeleton in the title bar while the new usage loads", async () => {
-  const { container } = render(
-    <TitleActionsProvider>
-      <TitleActionsSlot />
-      <JobView jobId="j1" />
-    </TitleActionsProvider>,
+const openStatus = async () => {
+  fireEvent.click(await screen.findByRole("button", { name: "Session actions" }));
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Session status" }));
+};
+
+test("switching agents shows the new agent's context as not loaded while its usage loads", async () => {
+  render(
+      <JobView jobId="j1" />,
   );
-  await waitFor(() => expect(container.querySelector("button[aria-label*='of context used']")).not.toBeNull());
-  expect(container.querySelector("[data-slot='skeleton']")).toBeNull();
+  await openStatus();
+  expect(await screen.findByText("50k of 200k · 25%")).not.toBeNull();
+  fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
+  await waitFor(() => expect(screen.queryByText("50k of 200k · 25%")).toBeNull());
   fireEvent.click(await screen.findByRole("tab", { name: /builder/ }));
-  await waitFor(() => expect(container.querySelectorAll("[data-slot='skeleton']")).toHaveLength(1));
-  expect(container.querySelector("button[aria-label*='of context used']")).toBeNull();
+  await openStatus();
+  expect(await screen.findByText("Context usage is not available yet.")).not.toBeNull();
+  expect(screen.queryByText("50k of 200k · 25%")).toBeNull();
 });
 
 test("a restart of the agent reloads its context window", async () => {
@@ -52,14 +56,12 @@ test("a restart of the agent reloads its context window", async () => {
     if (cmd === "list_jobs") return [{ id: "j1", status: "building" }];
     if (cmd === "context_usage") return { categories: [], totalTokens: 50000, maxTokens: max };
   }, { shouldMockEvents: true });
-  const { container } = render(
-    <TitleActionsProvider>
-      <TitleActionsSlot />
-      <JobView jobId="j1" />
-    </TitleActionsProvider>,
+  render(
+      <JobView jobId="j1" />,
   );
-  await waitFor(() => expect(container.querySelector("button[aria-label*='of context used']")?.textContent).toContain("25%"));
+  await openStatus();
+  expect(await screen.findByText("50k of 200k · 25%")).not.toBeNull();
   max = 1000000;
   await act(async () => void (await emit("agent-event", { job_id: "j1", agent_id: "a1", event: { Init: { session_id: "s", api_key_source: "none", model: "m" } } })));
-  await waitFor(() => expect(container.querySelector("button[aria-label*='of context used']")?.textContent).toMatch(/\b5%/));
+  expect(await screen.findByText("50k of 1M · 5%")).not.toBeNull();
 });

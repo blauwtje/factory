@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, expect, test } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { clearMocks, mockIPC } from "@tauri-apps/api/mocks";
-import { TitleActionsProvider, TitleActionsSlot } from "@/shell/title-actions";
 import { JobView } from "./JobView";
 import type { AgentRow } from "./types";
 
@@ -34,10 +33,7 @@ afterEach(async () => {
 
 const renderJob = () =>
   render(
-    <TitleActionsProvider>
-      <TitleActionsSlot />
-      <JobView jobId="j1" />
-    </TitleActionsProvider>,
+      <JobView jobId="j1" />,
   );
 
 test("the lead's permission menu lists the reported modes with labels and descriptions and marks the current one", async () => {

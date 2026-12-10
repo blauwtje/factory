@@ -1,33 +1,31 @@
 import { AnimatePresence, motion } from "motion/react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { Tabs } from "@base-ui/react/tabs";
 import { ChatView, sendToAgent, type Focus } from "@/chat/ChatView";
-import { ChevronDown, Users } from "lucide-react";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { approvePlan, listAgents, listJobs, jobOverlaps, mergeForecast, mergeJob, onAgentEvent, resolveConflicts, setJobView, onTokens, sessionTokens, type JobRow, type Overlap, type SessionTokens } from "@/ipc";
-import { Button } from "@/components/ui/button";
+import { Users } from "lucide-react";
+import { Group, Panel, Separator } from "react-resizable-panels";
+import { toast } from "sonner";
+import { approvePlan, archiveJob, deleteJob, endSession, jobChanges, listAgents, listJobs, jobOverlaps, mergeForecast, mergeJob, onAgentEvent, renameJob, resolveConflicts, onTokens, sessionTokens, type JobRow, type Overlap, type SessionTokens } from "@/ipc";
+import { Popover, PopoverContent } from "@/components/ui/popover";
 import { useRise } from "@/lib/motion";
 import { readPersisted } from "@/lib/persisted";
-import { usePref } from "@/lib/prefs";
 import { cached, remember } from "@/lib/cache";
-import { cn } from "@/lib/utils";
+import { DeleteSessionDialog } from "@/shell/DeleteSessionDialog";
+import { usePane } from "@/shell/pane";
 import { useSessionActions } from "@/shell/shortcuts";
-import { TitleActions } from "@/shell/title-actions";
 import type { PlanPhase } from "@/chat/PlanCard";
-import type { JobView as View } from "@/shell/types";
 import type { BackgroundTask, StreamEvent } from "@/chat/types";
 import { TerminalView } from "@/terminal/TerminalView";
 import { AgentControls } from "./AgentControls";
 import { AgentStrip } from "./AgentStrip";
-import { ViewSwitch } from "./ViewSwitch";
 import { ApprovalBar } from "./ApprovalBar";
 import { BranchChip } from "./BranchChip";
 import { BusTimeline } from "./BusTimeline";
 import { ChangesPanel } from "./ChangesPanel";
-import { PullRequestChips, useJobLinks } from "./PullRequestChips";
+import { PullRequestMenuItem, useJobLinks } from "./PullRequestChips";
 import { MergedMoment } from "./MergedMoment";
-import { ActionButton, SessionStatus } from "./SessionBar";
+import { ActionButton, MergeConflictDialog, SandboxLabel, SessionHeader, SessionMenu, SessionStatus, type Action } from "./SessionBar";
 import { SessionStatusMenu } from "./SessionStatusMenu";
 import { SettingsBanner } from "./SettingsBanner";
 import { describeOverlap, summarize, type Summary } from "./summary";
@@ -62,7 +60,33 @@ function toBusMessage(agentId: string, event: StreamEvent): BusMessage | undefin
   return { id, text: [tool, input.name].filter(Boolean).join(" "), label: BUS_LABELS[tool](target), agentId, target, at: Date.now() };
 }
 
-export function JobView({ jobId, focus, onCustomizeMcp, onNew, onHome }: { jobId: string; focus?: Focus; onCustomizeMcp?: () => void; onNew?: () => void; onHome?: () => void }) {
+type Props = {
+  jobId: string;
+  focus?: Focus;
+  onCustomizeMcp?: () => void;
+  onNew?: () => void;
+  onHome?: () => void;
+  onChanged?: (removedId?: string) => void;
+  onClose?: () => void;
+  onOpenInSplit?: () => void;
+};
+
+const TERMINAL_VIEWS = new Set(["terminal", "shell"]);
+
+const hasTrackedChanges = (job: JobRow) => job.workspace !== "direct" && !job.cleaned_up && job.status !== "merged";
+
+async function attemptToast(task: Promise<unknown>, failure: string) {
+  try {
+    await task;
+    return true;
+  } catch (reason) {
+    toast.error(failure, { description: String(reason) });
+    return false;
+  }
+}
+
+export function JobView({ jobId, focus, onCustomizeMcp, onNew, onHome, onChanged, onOpenInSplit }: Props) {
+  const { inset } = usePane();
   const { hidden, shown, presence } = useRise();
   const [agents, setAgents] = useState<AgentRow[] | undefined>(() => cached(`agents:${jobId}`));
   const [job, setJob] = useState<JobRow | undefined>(() => readPersisted<JobRow[]>("jobs")?.find((j) => j.id === jobId));
@@ -71,8 +95,14 @@ export function JobView({ jobId, focus, onCustomizeMcp, onNew, onHome }: { jobId
   const [overlaps, setOverlaps] = useState<Overlap[]>([]);
   const [selection, setSelection] = useState<{ id?: string; focus?: Focus }>({});
   const [busMessages, setBusMessages] = useState<BusMessage[]>([]);
-  const [activityOpen, setActivityOpen] = usePref("activity", false);
+  const [activityOpen, setActivityOpen] = useState(false);
+  const [statusOpen, setStatusOpen] = useState(false);
   const [changesOpen, setChangesOpen] = useState(false);
+  const [hasChanges, setHasChanges] = useState(false);
+  const [conflicts, setConflicts] = useState<string[]>();
+  const [editingTitle, setEditingTitle] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const menuAnchor = useRef<HTMLButtonElement>(null);
   const [failure, setFailure] = useState<Summary>();
   const [asking, setAsking] = useState<Set<string>>(new Set());
   const [questioning, setQuestioning] = useState<Set<string>>(new Set());
@@ -98,6 +128,11 @@ export function JobView({ jobId, focus, onCustomizeMcp, onNew, onHome }: { jobId
           setJob(found);
           if (found?.status === "done") mergeForecast(jobId).then(setForecast, () => undefined);
           if (found && found.status !== "merged") jobOverlaps(jobId).then((list) => setOverlaps(list ?? []), () => undefined);
+          if (!found || !hasTrackedChanges(found)) return setHasChanges(false);
+          Promise.all([jobChanges(jobId, { kind: "branch" }), jobChanges(jobId, { kind: "uncommitted" })]).then(
+            (scopes) => setHasChanges(scopes.some((files) => (files?.length ?? 0) > 0)),
+            () => undefined,
+          );
         }),
       ]),
     [jobId],
@@ -150,9 +185,20 @@ export function JobView({ jobId, focus, onCustomizeMcp, onNew, onHome }: { jobId
     await approvePlan(jobId);
     await refresh();
   });
-  const merge = attempt("Merge failed", async () => {
-    setOutcome(await mergeJob(jobId));
+  const sandboxConflicts = job?.workspace === "sandbox" && forecast && forecast !== "Clean" ? forecast.Conflict.files : undefined;
+  const finishMerge = async (overwrite: boolean) => {
+    const result = await mergeJob(jobId, overwrite);
+    if ("Conflict" in result && job?.workspace === "sandbox") setConflicts(result.Conflict.files);
+    else setOutcome(result);
     await refresh();
+  };
+  const merge = attempt("Merge failed", async () => {
+    if (sandboxConflicts) return setConflicts(sandboxConflicts);
+    await finishMerge(false);
+  });
+  const overwrite = attempt("Merge failed", async () => {
+    setConflicts(undefined);
+    await finishMerge(true);
   });
   const resolve = attempt("Resolve failed", async () => {
     await resolveConflicts(jobId);
@@ -160,18 +206,6 @@ export function JobView({ jobId, focus, onCustomizeMcp, onNew, onHome }: { jobId
     setForecast(undefined);
     await refresh();
   });
-
-  const switchView = async (view: View, force: boolean) => {
-    try {
-      await setJobView(jobId, view, force);
-    } catch (error) {
-      if (String(error).includes("agent is busy")) throw error;
-      setFailure({ tone: "failed", title: "Switch failed", detail: String(error) });
-      return;
-    }
-    setFailure(undefined);
-    await refresh();
-  };
 
   const retry = attempt("Retry failed", async () => {
     if (newestLead) await sendToAgent(newestLead.id, "Try again.");
@@ -185,23 +219,50 @@ export function JobView({ jobId, focus, onCustomizeMcp, onNew, onHome }: { jobId
   const showMoment = job !== undefined && onNew !== undefined && onHome !== undefined && merged;
   const conflicting = (outcome && "Conflict" in outcome) || (forecast && forecast !== "Clean");
   const working = roster.some((agent) => agent.status === "running");
-  const action =
+  const reviewable = job !== undefined && hasTrackedChanges(job);
+  const toggleChanges = () => setChangesOpen((open) => !open);
+  const action: Action | undefined =
     job?.status === "awaiting_approval"
-      ? ({ kind: "approve", run: approve } as const)
-      : job?.status === "done" && !merged
-        ? ({ kind: "merge", run: merge } as const)
-        : undefined;
+      ? { kind: "approve", run: approve }
+      : !hasChanges || merged || !reviewable
+        ? undefined
+        : !changesOpen
+          ? { kind: "review", run: async () => setChangesOpen(true) }
+          : job.status === "done"
+            ? { kind: "merge", run: merge, confirm: !sandboxConflicts }
+            : undefined;
+  const terminal = TERMINAL_VIEWS.has(job?.view ?? "chat");
   useSessionActions({
     approve: action?.kind === "approve" ? approve : undefined,
     merge: action?.kind === "merge" ? merge : undefined,
     stop:
-      job?.view === "terminal" || !newestLead
+      terminal || !newestLead
         ? undefined
         : attempt("Stop failed", async () => {
             await invoke("interrupt_agent", { agent_id: newestLead.id });
           }),
-    diff: () => setChangesOpen((open) => !open),
+    diff: reviewable ? toggleChanges : undefined,
   });
+  const canResolve = job?.status === "done" && conflicting && !working && job.workspace !== "sandbox";
+  const sessionAction = job?.status === "failed" && !failure ? { run: newestLead ? retry : onNew, label: newestLead ? undefined : "Start again" } : canResolve ? { run: resolve, label: "Let the agent resolve" } : undefined;
+
+  const rename = async (title: string) => {
+    setJob((current) => current && { ...current, title });
+    if (await attemptToast(renameJob(jobId, title), "Could not rename the session")) onChanged?.();
+    await refresh();
+  };
+  const archive = async () => {
+    const archived = !job?.archived;
+    if (await attemptToast(archiveJob(jobId, archived), `Could not ${archived ? "archive" : "unarchive"} the session`)) onChanged?.();
+  };
+  const closeSession = async () => {
+    if (await attemptToast(endSession(jobId), "Could not close the session")) onChanged?.();
+  };
+  const remove = async () => {
+    setDeleting(false);
+    if (await attemptToast(deleteJob(jobId), "Could not delete the session")) onChanged?.(jobId);
+  };
+  const label = job?.workspace === "sandbox" ? <SandboxLabel /> : job && current && !job.cleaned_up && job.workspace !== "direct" && job.branch ? <BranchChip branch={job.branch} worktree={current.worktree} agentId={current.id} branchUrl={links?.branch_url} /> : undefined;
   const askers = roster.filter((agent) => asking.has(agent.id));
   const requestShownInChat =
     askers.length > 0 ? askers.every((agent) => agent.id === current?.id) : action?.kind === "approve" && current?.id === newestLead?.id;
@@ -213,102 +274,96 @@ export function JobView({ jobId, focus, onCustomizeMcp, onNew, onHome }: { jobId
 
   return (
     <Tabs.Root value={current?.id ?? null} onValueChange={(id) => setSelected(id === newestLead?.id ? undefined : String(id))} className="flex h-full min-w-0 flex-col">
-      <TitleActions>
-        {job && newestLead?.role === "solo-agent" && <ViewSwitch view={job.view ?? "chat"} onSwitch={switchView} />}
-        {job && current && !job.cleaned_up && <BranchChip branch={job.branch} worktree={current.worktree} agentId={current.id} branchUrl={links?.branch_url} />}
-        {links?.pull_request && <PullRequestChips pullRequest={links.pull_request} />}
-        {current && <SessionStatusMenu key={current.id} agent={current} agents={roster} asking={asking} tokens={tokens} sessionTotal={sessionTotals?.total} shells={shells} onSelect={setSelected} onCustomizeMcp={onCustomizeMcp} />}
-        {job?.status === "done" && conflicting && !working && (
-          <Button variant="outline" className="shrink-0" onClick={resolve}>
-            Let the agent resolve
-          </Button>
-        )}
-        {action && action.kind !== "approve" && <ActionButton action={action} />}
-      </TitleActions>
-      <Collapsible open={activityOpen && busMessages.length > 0} onOpenChange={(open) => setActivityOpen(open)}>
-        <div className="chat-column flex min-w-0 items-center gap-3 pt-2 pb-1">
-          {agents?.length === 0 && (
-            <p className="flex items-center gap-2 text-label text-muted">
-              <Users aria-hidden className="size-4 shrink-0 text-faint" />
-              No agents yet. The Orchestrator starts them once the plan takes shape.
-            </p>
-          )}
-          <div className="ml-auto flex shrink-0 items-center gap-1">
-            {job && !job.cleaned_up && (
-              <Button
-                type="button"
-                variant={changesOpen ? "secondary" : "ghost"}
-                size="sm"
-                aria-pressed={changesOpen}
-                onClick={() => setChangesOpen((open) => !open)}
-              >
-                Diff
-              </Button>
-            )}
-            {busMessages.length > 0 && (
-              <CollapsibleTrigger className="ui-press flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-md px-2 text-label font-medium text-muted ui-focus hover:text-ink">
-                Activity
-                <span className="tabular-nums text-faint">{busMessages.length}</span>
-                <ChevronDown aria-hidden className={cn("size-3 transition-[rotate] duration-(--duration-menu)", activityOpen && "rotate-180")} />
-              </CollapsibleTrigger>
-            )}
-          </div>
-        </div>
-        <CollapsibleContent className="chat-column">
-          <div className="pb-1">
-            <div className="border-b border-rule pb-2">
-              <BusTimeline messages={busMessages} agents={roster} onSelect={setSelected} />
-            </div>
-          </div>
-        </CollapsibleContent>
-      </Collapsible>
+      <SessionHeader title={job?.title ?? ""} label={label} inset={inset} editing={editingTitle} onEditingChange={setEditingTitle} onRename={(title) => void rename(title)}>
+        {action && <ActionButton action={action} />}
+        <SessionMenu
+          anchor={menuAnchor}
+          reviewOpen={changesOpen}
+          onReview={reviewable ? toggleChanges : undefined}
+          onActivity={busMessages.length > 0 ? () => setActivityOpen(true) : undefined}
+          pullRequest={links?.pull_request && <PullRequestMenuItem pullRequest={links.pull_request} />}
+          onStatus={() => setStatusOpen(true)}
+          onRename={() => setEditingTitle(true)}
+          onOpenInSplit={onOpenInSplit}
+          archived={job?.archived ?? false}
+          onArchive={() => void archive()}
+          onCloseSession={() => void closeSession()}
+          onDelete={() => setDeleting(true)}
+        />
+      </SessionHeader>
+      {current && <SessionStatusMenu key={current.id} agent={current} agents={roster} asking={asking} tokens={tokens} sessionTotal={sessionTotals?.total} shells={shells} onSelect={setSelected} onCustomizeMcp={onCustomizeMcp} open={statusOpen} onOpenChange={setStatusOpen} anchor={menuAnchor} />}
+      <Popover open={activityOpen} onOpenChange={setActivityOpen}>
+        <PopoverContent anchor={menuAnchor} align="end" aria-label="Activity" className="max-h-[min(32rem,70vh)] w-96 overflow-y-auto">
+          <BusTimeline messages={busMessages} agents={roster} onSelect={(id) => {
+            setActivityOpen(false);
+            setSelected(id);
+          }} />
+        </PopoverContent>
+      </Popover>
       <p role="status" className="sr-only">
         {latest && `${latestSender} ${latest.label}`}
       </p>
-      {current && newestLead && subagents.length > 0 && !changesOpen && <AgentStrip lead={newestLead} subagents={subagents} current={current} asking={asking} tokens={tokens} />}
-      {showMoment && <MergedMoment id={job.id} title={job.title} commit={outcome && "Merged" in outcome ? outcome.Merged.commit : undefined} onNew={onNew} onHome={onHome} />}
-      {summary && !showMoment && <SessionStatus summary={summary} onRetry={job?.status === "failed" && !failure ? (newestLead ? retry : onNew) : undefined} retryLabel={newestLead ? undefined : "Start again"} />}
-      {current && <SettingsBanner key={current.id} agent={current} onRestart={refresh} />}
-      {overlaps.map((overlap) => (
-        <p key={overlap.job_id} className="chat-column text-caption text-muted">
-          {describeOverlap(overlap)}
-        </p>
-      ))}
-      {changesOpen && job && (
-        <div className="mt-2 min-h-0 flex-1">
-          <ChangesPanel jobId={job.id} leadId={newestLead?.id} />
-        </div>
-      )}
-      <div className="mt-2 min-h-0 flex-1" hidden={changesOpen}>
-        {roster.map((agent) => (
-          <Tabs.Panel key={agent.id} value={agent.id} keepMounted tabIndex={undefined} className="h-full">
-            <motion.div
-              data-motion="agent-panel"
-              initial={false}
-              animate={agent.id === current?.id ? shown : hidden}
-              transition={presence.transition}
-              className="relative h-full"
-            >
-              <AnimatePresence initial={false} mode="popLayout">
-                <motion.div key={job?.view === "terminal" && agent.id === newestLead?.id ? "terminal" : "chat"} data-motion="view" className="h-full" {...presence}>
-                  {job?.view === "terminal" && agent.id === newestLead?.id ? (
-                    <TerminalView agentId={agent.id} />
-                  ) : (
-                    <ChatView
-                      agentId={agent.id}
-                      project={job?.project_path}
-                      focus={focus?.agentId === agent.id ? focus : undefined}
-                      planPhase={planPhase(job)}
-                      aboveComposer={action?.kind === "approve" && agent.id === newestLead?.id && <ApprovalBar action={action} />}
-                      composerTools={agent.id === current?.id && <AgentControls key={agent.id} agent={agent} onChange={refresh} />}
-                    />
-                  )}
-                </motion.div>
-              </AnimatePresence>
-            </motion.div>
-          </Tabs.Panel>
-        ))}
-      </div>
+      <Group orientation="horizontal" className="min-h-0 flex-1">
+        <Panel id="conversation" minSize={320}>
+          <div className="flex h-full min-h-0 flex-col">
+            {agents?.length === 0 && (
+              <p className="chat-column flex items-center gap-2 pt-3 text-label text-muted">
+                <Users aria-hidden className="size-4 shrink-0 text-faint" />
+                No agents yet. The Orchestrator starts them once the plan takes shape.
+              </p>
+            )}
+            {current && newestLead && subagents.length > 0 && <AgentStrip lead={newestLead} subagents={subagents} current={current} asking={asking} tokens={tokens} />}
+            {showMoment && <MergedMoment id={job.id} title={job.title} commit={outcome && "Merged" in outcome ? outcome.Merged.commit : undefined} onNew={onNew} onHome={onHome} />}
+            {summary && !showMoment && <SessionStatus summary={summary} onRetry={sessionAction?.run} retryLabel={sessionAction?.label} />}
+            {current && <SettingsBanner key={current.id} agent={current} onRestart={refresh} />}
+            {overlaps.map((overlap) => (
+              <p key={overlap.job_id} className="chat-column text-caption text-muted">
+                {describeOverlap(overlap)}
+              </p>
+            ))}
+            <div className={terminal ? "min-h-0 flex-1" : "mt-2 min-h-0 flex-1"}>
+              {roster.map((agent) => (
+                <Tabs.Panel key={agent.id} value={agent.id} keepMounted tabIndex={undefined} className="h-full">
+                  <motion.div
+                    data-motion="agent-panel"
+                    initial={false}
+                    animate={agent.id === current?.id ? shown : hidden}
+                    transition={presence.transition}
+                    className="relative h-full"
+                  >
+                    <AnimatePresence initial={false} mode="popLayout">
+                      <motion.div key={terminal && agent.id === newestLead?.id ? "terminal" : "chat"} data-motion="view" className="h-full" {...presence}>
+                        {terminal && agent.id === newestLead?.id ? (
+                          <TerminalView agentId={agent.id} />
+                        ) : (
+                          <ChatView
+                            agentId={agent.id}
+                            project={job?.project_path}
+                            focus={focus?.agentId === agent.id ? focus : undefined}
+                            planPhase={planPhase(job)}
+                            aboveComposer={action?.kind === "approve" && agent.id === newestLead?.id && <ApprovalBar />}
+                            composerTools={agent.id === current?.id && <AgentControls key={agent.id} agent={agent} onChange={refresh} />}
+                          />
+                        )}
+                      </motion.div>
+                    </AnimatePresence>
+                  </motion.div>
+                </Tabs.Panel>
+              ))}
+            </div>
+          </div>
+        </Panel>
+        {changesOpen && job && (
+          <>
+            <Separator aria-label="Resize review panel" className="relative w-px bg-rule outline-none transition-colors duration-(--duration-press) before:absolute before:inset-y-0 before:-left-1 before:-right-2 hover:bg-accent/50 focus-visible:bg-accent data-[separator=active]:bg-accent" />
+            <Panel id="review" defaultSize="45" minSize={320}>
+              <ChangesPanel jobId={job.id} leadId={newestLead?.id} />
+            </Panel>
+          </>
+        )}
+      </Group>
+      <MergeConflictDialog files={conflicts} onCancel={() => setConflicts(undefined)} onOverwrite={overwrite} />
+      <DeleteSessionDialog title={job?.title ?? ""} open={deleting} onOpenChange={setDeleting} onConfirm={() => void remove()} />
     </Tabs.Root>
   );
 }

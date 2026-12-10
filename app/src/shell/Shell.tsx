@@ -21,11 +21,10 @@ import { NAV_LABELS, SECTIONS, SettingsNav } from "./SettingsNav";
 import type { ClaudeResult } from "./SettingsPage";
 import { archiveSession, closeSession, copyResume, pinSession, runSessionAction, useShortcuts, type ActionId } from "./shortcuts";
 import { Sidebar, SidebarHeader } from "./Sidebar";
-import { StatusBadge } from "./status";
-import { TitleActionsProvider, TitleActionsSlot } from "./title-actions";
+import { PaneContext } from "./pane";
 import { useNotices } from "./notices";
 import { enableTranslucency } from "./translucency";
-import { withoutArchived, type Page, type ProjectSummary, type SessionSummary, type SettingsSection } from "./types";
+import { withoutArchived, type Page, type ProjectSummary, type SettingsSection } from "./types";
 import "./shell.css";
 
 const SettingsPage = lazy(loadSettingsPage);
@@ -75,7 +74,7 @@ type Overlay = "settings";
 
 const isOverlay = (page: Page): page is Overlay => page === "settings";
 
-function Breadcrumb({ page, section, selected, onRoot }: { page: Page; section: SettingsSection; selected?: { project: ProjectSummary; session: SessionSummary }; onRoot: () => void }) {
+function Breadcrumb({ page, section, onRoot }: { page: Page; section: SettingsSection; onRoot: () => void }) {
   if (isOverlay(page)) {
     return (
       <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-label">
@@ -91,23 +90,11 @@ function Breadcrumb({ page, section, selected, onRoot }: { page: Page; section: 
       </nav>
     );
   }
-  if (!selected) {
-    return (
-      <span className="flex items-center gap-2 text-label text-ink">
-        <House className="size-3.5 text-muted" aria-hidden />
-        Home
-      </span>
-    );
-  }
   return (
-    <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-2.5 text-label">
-      <span className="truncate text-body font-medium text-ink">{selected.session.title}</span>
-      <Tooltip>
-        <TooltipTrigger render={<span tabIndex={0} className="min-w-0 max-w-40 truncate rounded-xs text-muted ui-focus" />}>{selected.project.name}</TooltipTrigger>
-        <TooltipContent side="bottom">{selected.project.path}</TooltipContent>
-      </Tooltip>
-      <StatusBadge status={selected.session.status} />
-    </nav>
+    <span className="flex items-center gap-2 text-label text-ink">
+      <House className="size-3.5 text-muted" aria-hidden />
+      Home
+    </span>
   );
 }
 
@@ -243,10 +230,18 @@ export function Shell({ projects, claude = CLAUDE_UNCHECKED, onSessionsChanged }
     return () => document.removeEventListener("keydown", onKey);
   });
 
+  const showSidebarButton = (
+    <Tooltip>
+      <TooltipTrigger render={<Button variant="ghost" size="icon-sm" ref={showSidebar} aria-label="Show sidebar" onClick={toggleSidebar} />}>
+        <PanelLeftOpen />
+      </TooltipTrigger>
+      <TooltipContent side="bottom">Show sidebar</TooltipContent>
+    </Tooltip>
+  );
+
   return (
     <div className="shell-frame h-screen bg-frame text-ink">
-      <TitleActionsProvider>
-        <Group id="shell" orientation="horizontal" defaultLayout={layout.defaultLayout} onLayoutChanged={layout.onLayoutChanged}>
+      <Group id="shell" orientation="horizontal" defaultLayout={layout.defaultLayout} onLayoutChanged={layout.onLayoutChanged}>
           <Panel
             id="sidebar"
             panelRef={sidebar}
@@ -290,20 +285,12 @@ export function Shell({ projects, claude = CLAUDE_UNCHECKED, onSessionsChanged }
           <Separator aria-label="Resize sidebar" className="relative w-px bg-transparent outline-none transition-colors duration-(--duration-press) before:absolute before:inset-y-0 before:-left-1 before:-right-2 hover:bg-accent/50 focus-visible:bg-accent focus-visible:shadow-[0_0_0_1px_var(--accent)] data-[separator=active]:bg-accent" />
           <Panel id="main" elementRef={main} minSize={480}>
             <div className={cn("flex h-full min-w-0 flex-col bg-surface", !collapsed && "border-l border-edge md:mt-1.5 md:h-[calc(100%-0.375rem)] md:rounded-tl-xl md:border-t")}>
-              <header data-tauri-drag-region className={cn("flex h-12 shrink-0 items-center gap-3 border-b border-rule pl-4 pr-3", collapsed && (isMac ? "pl-[78px]" : "pl-2"))}>
-                {collapsed && (
-                  <Tooltip>
-                    <TooltipTrigger render={<Button variant="ghost" size="icon-sm" ref={showSidebar} aria-label="Show sidebar" onClick={toggleSidebar} />}>
-                      <PanelLeftOpen />
-                    </TooltipTrigger>
-                    <TooltipContent side="bottom">
-                      Show sidebar
-                    </TooltipContent>
-                  </Tooltip>
-                )}
-                <Breadcrumb page={page} section={section} selected={selected} onRoot={() => setSection("general")} />
-                <TitleActionsSlot />
-              </header>
+              {page !== "session" && (
+                <header data-tauri-drag-region className={cn("flex h-12 shrink-0 items-center gap-3 border-b border-rule pl-4 pr-3", collapsed && (isMac ? "pl-[78px]" : "pl-2"))}>
+                  {collapsed && showSidebarButton}
+                  <Breadcrumb page={page} section={section} onRoot={() => setSection("general")} />
+                </header>
+              )}
               <main className="flex min-h-0 flex-1 flex-col overflow-hidden">
                 <div key={page === "session" ? selectedId : page} data-enter={isOverlay(page) ? undefined : ""} className="flex min-h-0 flex-1 flex-col">
                   {page === "settings" && (
@@ -311,14 +298,17 @@ export function Shell({ projects, claude = CLAUDE_UNCHECKED, onSessionsChanged }
                       <SettingsPage claude={claude} section={section} />
                     </Suspense>
                   )}
-                  {page === "session" && selectedId && <JobView key={selectedId} jobId={selectedId} focus={focus} onCustomizeMcp={() => openOverlay("settings", "kit")} onNew={() => newSession(selected?.project.path)} onHome={() => select(null)} />}
+                  {page === "session" && selectedId && (
+                    <PaneContext.Provider value={{ focused: true, inset: collapsed && showSidebarButton }}>
+                      <JobView key={selectedId} jobId={selectedId} focus={focus} onCustomizeMcp={() => openOverlay("settings", "kit")} onNew={() => newSession(selected?.project.path)} onHome={() => select(null)} onChanged={sessionsChanged} />
+                    </PaneContext.Provider>
+                  )}
                   {page === "home" && <Home projects={live} compose={compose} initialProject={compose.project_path} onCreated={created} />}
                 </div>
               </main>
             </div>
           </Panel>
         </Group>
-      </TitleActionsProvider>
       <CommandPalette
         open={paletteOpen}
         onOpenChange={setPaletteOpen}

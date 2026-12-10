@@ -2,7 +2,6 @@ import { afterEach, expect, test } from "vitest";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { clearMocks, mockIPC } from "@tauri-apps/api/mocks";
 import { emit } from "@tauri-apps/api/event";
-import { TitleActionsProvider } from "@/shell/title-actions";
 import { JobView } from "./JobView";
 import type { AgentRow } from "./types";
 
@@ -27,9 +26,7 @@ afterEach(async () => {
 
 const renderJob = () =>
   render(
-    <TitleActionsProvider>
-      <JobView jobId="j1" />
-    </TitleActionsProvider>,
+      <JobView jobId="j1" />,
   );
 
 test("reopening a session shows its conversation before the backend answers", async () => {

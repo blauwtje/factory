@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, expect, test } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { clearMocks, mockIPC } from "@tauri-apps/api/mocks";
-import { TitleActionsProvider, TitleActionsSlot } from "@/shell/title-actions";
 import { JobView } from "./JobView";
 import type { AgentRow } from "./types";
 
@@ -30,17 +29,16 @@ afterEach(async () => {
   clearMocks();
 });
 
-test("switching the selected agent leaves exactly one context meter in the title bar", async () => {
+test("switching the selected agent keeps one session header with no context meter in it", async () => {
   const { container } = render(
-    <TitleActionsProvider>
-      <TitleActionsSlot />
-      <JobView jobId="j1" />
-    </TitleActionsProvider>,
+      <JobView jobId="j1" />,
   );
   await screen.findByRole("button", { name: /Model/ });
   for (const name of [/builder/, /reviewer/, /Orchestrator/, /builder/]) {
     fireEvent.click(await screen.findByRole("tab", { name }));
     await waitFor(() => expect(screen.getByRole("tab", { name }).getAttribute("aria-selected")).toBe("true"));
   }
-  expect(container.querySelectorAll("button[aria-label*='of context used']")).toHaveLength(1);
+  expect(container.querySelectorAll("[data-slot=session-header]")).toHaveLength(1);
+  expect(container.querySelectorAll("button[aria-label*='of context used']")).toHaveLength(0);
+  expect(screen.getAllByRole("button", { name: "Session actions" })).toHaveLength(1);
 });

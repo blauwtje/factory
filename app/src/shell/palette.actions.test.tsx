@@ -28,8 +28,7 @@ const GLOBAL: [string, string[]][] = [
 ];
 
 const SESSION: [string, string[]][] = [
-  ["Switch to Terminal", ["Ctrl", "`"]],
-  ["Show diff", []],
+  ["Review changes", []],
   ["Rename", []],
   ["Pin", []],
   ["Archive", []],
@@ -62,18 +61,6 @@ test.each(SESSION)("with a session %s is listed without shortcut badges", (label
   setup({ id: "j1", title: "Fix login", status: "waiting", view: "chat", solo: true });
   expect(option(label)).toBeTruthy();
   expect(keysOf(label)).toEqual([]);
-});
-
-test("a chat session offers Terminal and a terminal session offers Chat", () => {
-  setup({ id: "j1", title: "Fix login", status: "waiting", view: "terminal", solo: true });
-  expect(option("Switch to Chat")).toBeTruthy();
-  expect(option("Switch to Terminal")).toBeUndefined();
-});
-
-test("an Orchestrator session offers neither switch", () => {
-  setup({ id: "j1", title: "Fix login", status: "waiting", view: "chat", solo: false });
-  expect(option("Switch to Terminal")).toBeUndefined();
-  expect(option("Switch to Chat")).toBeUndefined();
 });
 
 test("a pinned and archived session offers the reverse", () => {

@@ -46,7 +46,7 @@ export function TerminalView({ agentId }: { agentId: string }) {
     terminal.loadAddon(fit);
     terminal.attachCustomKeyEventHandler((event) => !isAppShortcut(event));
     terminal.open(element);
-    terminal.textarea?.setAttribute("aria-description", "Tab stays in the terminal. Press Ctrl+` to switch to Chat.");
+    terminal.textarea?.setAttribute("aria-description", "Tab stays in the terminal.");
     fit.fit();
 
     let replayEnd: number | undefined;

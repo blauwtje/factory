@@ -48,7 +48,7 @@ function CommentForm({ onAdd }: { onAdd: (text: string, kind: Kind) => void }) {
         </div>
         <Button
           type="button"
-          variant="primary"
+          variant="secondary"
           size="sm"
           disabled={!text.trim()}
           onClick={() => onAdd(text.trim(), kind)}
@@ -135,7 +135,7 @@ export function ChangesPanel({ jobId, leadId }: { jobId: string; leadId?: string
     ...commits.map((commit) => ({ value: commit.sha, label: `${commit.sha.slice(0, 7)} ${commit.subject}` })),
   ];
   return (
-    <div className="chat-column flex h-full flex-col gap-3 overflow-auto pb-4">
+    <div className="flex h-full flex-col gap-3 overflow-auto px-4 py-3">
       <Select items={scopes} value={scope} onValueChange={(next) => next && setScope(next)}>
         <SelectTrigger aria-label="Scope" size="sm" className="self-start">
           <SelectValue />
@@ -157,7 +157,7 @@ export function ChangesPanel({ jobId, leadId }: { jobId: string; leadId?: string
           {error && <p className="text-label text-diff-remove">{error}</p>}
           <Button
             type="button"
-            variant="primary"
+            variant="secondary"
             size="sm"
             disabled={!leadId}
             onClick={send}

@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import { clearMocks, mockIPC } from "@tauri-apps/api/mocks";
-import { TitleActionsProvider, TitleActionsSlot } from "@/shell/title-actions";
 import { runSessionAction } from "@/shell/shortcuts";
 import { JobView } from "./JobView";
 
@@ -48,40 +47,12 @@ afterEach(async () => {
 
 const renderJob = () =>
   render(
-    <TitleActionsProvider>
-      <TitleActionsSlot />
-      <JobView jobId="j1" />
-    </TitleActionsProvider>,
+      <JobView jobId="j1" />,
   );
-
-const endTerminal = async () => {
-  fireEvent.click(await screen.findByRole("combobox", { name: "Session view" }));
-  const option = await screen.findByRole("option", { name: "Chat" });
-  fireEvent.pointerMove(option);
-  fireEvent.pointerDown(option);
-  fireEvent.mouseDown(option);
-  fireEvent.pointerUp(option);
-  fireEvent.mouseUp(option);
-  fireEvent.click(option);
-  return screen.findByRole("alertdialog");
-};
 
 test("Stop agent does nothing in a Terminal session", async () => {
   renderJob();
   await screen.findByText("terminal");
   await act(async () => runSessionAction("stop"));
   expect(interrupts).toBe(0);
-});
-
-test("the End terminal confirmation has an accessible name", async () => {
-  renderJob();
-  const dialog = await endTerminal();
-  expect(dialog.getAttribute("aria-label") ?? dialog.getAttribute("aria-labelledby")).toBeTruthy();
-});
-
-test("after End terminal the chat composer has focus", async () => {
-  renderJob();
-  await endTerminal();
-  fireEvent.click(screen.getByRole("button", { name: "End terminal" }));
-  await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText("Message")));
 });
