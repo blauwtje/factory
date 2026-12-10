@@ -1879,18 +1879,6 @@ fn a_plain_folder_normal_session_runs_in_the_folder_without_a_branch_and_refuses
 }
 
 #[test]
-fn a_plain_folder_refuses_factory_until_the_copy_sandbox_exists() {
-    let fixture = fixture();
-    let plain = TempDir::new().unwrap();
-    for mode in [JobMode::Auto, JobMode::Team] {
-        let error = plain_job(&fixture, plain.path(), mode, JobView::Chat, "Add login").unwrap_err();
-        assert_eq!(error, "Factory in a folder without git needs the copy-sandbox");
-    }
-    assert!(fixture.core.list_jobs().unwrap().is_empty());
-    assert!(!plain.path().join(".git").exists());
-}
-
-#[test]
 fn shell_session_runs_the_login_shell_in_its_workspace_and_never_claude() {
     let fixture = fixture();
     let terminals = quiet_terminals();

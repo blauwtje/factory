@@ -266,7 +266,7 @@ pub fn branch_commits(repo: &Path, slug: &str) -> Result<Vec<CommitRow>, Worktre
         .collect())
 }
 
-fn changes(dir: &Path, from: &str, to: Option<&str>) -> Result<Vec<FileChange>, WorktreeError> {
+pub(crate) fn changes(dir: &Path, from: &str, to: Option<&str>) -> Result<Vec<FileChange>, WorktreeError> {
     let mut args = vec![
         "diff",
         "--name-status",
@@ -493,7 +493,7 @@ fn merge(dir: &Path, branch: &str) -> Result<MergeOutcome, WorktreeError> {
     }
 }
 
-fn git(dir: &Path, args: &[&str]) -> Result<String, WorktreeError> {
+pub(crate) fn git(dir: &Path, args: &[&str]) -> Result<String, WorktreeError> {
     Ok(String::from_utf8_lossy(&git_bytes(dir, args)?).into_owned())
 }
 
@@ -508,7 +508,7 @@ fn git_bytes(dir: &Path, args: &[&str]) -> Result<Vec<u8>, WorktreeError> {
     Ok(output.stdout)
 }
 
-fn run(dir: &Path, args: &[&str]) -> Result<Output, WorktreeError> {
+pub(crate) fn run(dir: &Path, args: &[&str]) -> Result<Output, WorktreeError> {
     let mut command = Command::new("git");
     no_window(&mut command);
     if cfg!(windows) {

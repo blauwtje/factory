@@ -27,6 +27,7 @@ use crate::protocol::{parse_transcript_line, Outcome, StreamEvent, Turn, Window}
 use crate::pty::PtyHub;
 use crate::store::{self, AccountRow, Job, JobStatus, Project, RecentProject, Store, StoredMeasurement};
 use crate::transcripts::{Index, Progress, SearchHit, Stats, Tokens};
+use crate::sandbox;
 use crate::worktree::{self, CommitRow, FileChange, MergeForecast, MergeOutcome, Worktree};
 
 const DEFAULT_MODEL: &str = "claude-opus-5-5";
@@ -127,10 +128,10 @@ impl InterfaceMode {
 const INTERFACE_LOCKED: &str = "Close active sessions in this project to switch between Chat and CLI";
 const WORKTREE_WORKSPACE: &str = "worktree";
 const DIRECT_WORKSPACE: &str = "direct";
+const SANDBOX_WORKSPACE: &str = "sandbox";
 const SHELL_ROLE: &str = "shell";
 const SHELL_TITLE: &str = "Terminal";
 const NO_GIT: &str = "a session in a folder without git has no branch to diff or merge";
-const NO_SANDBOX: &str = "Factory in a folder without git needs the copy-sandbox";
 const SHELL_SOLO_ONLY: &str = "a plain shell runs only in a Normal session";
 const SHELL_STAYS: &str = "a plain shell session cannot switch views";
 
@@ -418,6 +419,10 @@ fn is_open(job: &Job) -> bool {
 fn project_name(path: &std::path::Path) -> String {
     path.file_name()
         .map_or_else(|| "project".into(), |name| name.to_string_lossy().into())
+}
+
+fn slug_of(job: &Job) -> &str {
+    job.branch.trim_start_matches("factory/")
 }
 
 fn cleaned_up(job: &Job, agents: &[store::Agent]) -> bool {
@@ -1209,9 +1214,6 @@ impl Core {
             return invalid(format!("{} is not a folder", new.project_path.display()));
         }
         let git = is_git(&new.project_path);
-        if !git && new.mode != JobMode::Solo {
-            return invalid(NO_SANDBOX);
-        }
         let title = match title_from(&new.prompt) {
             title if title.is_empty() => SHELL_TITLE.into(),
             title => title,
@@ -1221,15 +1223,23 @@ impl Core {
         let account = self.account_for(&new.project_path, new.account_id.as_deref())?;
         let id = Uuid::new_v4().to_string();
         let slug = slug(&title, &id);
-        let (worktree, workspace) = match git {
-            true => (
+        let (worktree, workspace) = match (git, new.mode) {
+            (true, _) => (
                 worktree::job_worktree(&self.paths.local, &project.path, &slug)?,
                 WORKTREE_WORKSPACE,
             ),
-            false => (
+            (false, JobMode::Solo) => (
                 Worktree { path: project.path.clone(), branch: String::new() },
                 DIRECT_WORKSPACE,
             ),
+            (false, _) => {
+                let sandbox = Worktree {
+                    path: sandbox::path(&self.paths.data, &id),
+                    branch: format!("factory/{slug}"),
+                };
+                sandbox::create(&project.path, &sandbox.path, &sandbox.branch)?;
+                (sandbox, SANDBOX_WORKSPACE)
+            }
         };
         let job = Job {
             id: id.clone(),
@@ -1840,13 +1850,16 @@ impl Core {
     }
 
     /// `overwrite` applies to sandbox jobs only; a worktree job ignores it.
-    pub fn merge_job(&self, job_id: &str, _overwrite: bool) -> Result<MergeOutcome, CoreError> {
+    pub fn merge_job(&self, job_id: &str, overwrite: bool) -> Result<MergeOutcome, CoreError> {
         let (project, job) = self.git_job(job_id)?;
         if job.status != JobStatus::Done {
             return invalid(format!("job {job_id:?} is not done"));
         }
         let slug = job.branch.trim_start_matches("factory/");
-        let outcome = worktree::merge_job(&project.path, slug)?;
+        let outcome = match job.workspace == SANDBOX_WORKSPACE {
+            true => sandbox::merge(&project.path, &self.repo_of(&project, &job), overwrite)?,
+            false => worktree::merge_job(&project.path, slug)?,
+        };
         if let MergeOutcome::Merged { .. } = outcome {
             self.store().set_job_status(job_id, JobStatus::Merged)?;
             let running = self.running.lock().unwrap().remove(job_id);
@@ -1861,6 +1874,9 @@ impl Core {
         let (project, job) = self.git_job(job_id)?;
         if job.status != JobStatus::Done {
             return invalid(format!("job {job_id:?} is not done"));
+        }
+        if job.workspace == SANDBOX_WORKSPACE {
+            return Ok(sandbox::forecast(&project.path, &self.repo_of(&project, &job))?);
         }
         let slug = job.branch.trim_start_matches("factory/");
         Ok(worktree::forecast_job(&project.path, slug)?)
@@ -1891,9 +1907,10 @@ impl Core {
         if cleaned_up(&job, &agents) {
             return invalid(format!("job {job_id:?} is cleaned up"));
         }
-        let slug = job.branch.trim_start_matches("factory/");
+        let repo = self.repo_of(&project, &job);
         match scope {
-            Scope::Branch => Ok(worktree::branch_changes(&project.path, slug)?),
+            Scope::Branch if job.workspace == SANDBOX_WORKSPACE => Ok(sandbox::branch_changes(&repo)?),
+            Scope::Branch => Ok(worktree::branch_changes(&repo, slug_of(&job))?),
             Scope::Uncommitted => {
                 let Some(lead) = agents.iter().rfind(|agent| agent.kind == LEAD_KIND) else {
                     return invalid(format!("job {job_id:?} has no lead"));
@@ -1901,11 +1918,10 @@ impl Core {
                 Ok(worktree::uncommitted_changes(&lead.worktree)?)
             }
             Scope::Commit { sha } => {
-                let commits = worktree::branch_commits(&project.path, slug)?;
-                if !commits.iter().any(|commit| &commit.sha == sha) {
+                if !self.commits_of(&project, &job)?.iter().any(|commit| &commit.sha == sha) {
                     return invalid(format!("commit {sha:?} is not on job {job_id:?}"));
                 }
-                Ok(worktree::commit_changes(&project.path, sha)?)
+                Ok(worktree::commit_changes(&repo, sha)?)
             }
         }
     }
@@ -1937,8 +1953,22 @@ impl Core {
 
     pub fn job_commits(&self, job_id: &str) -> Result<Vec<CommitRow>, CoreError> {
         let (project, job) = self.git_job(job_id)?;
-        let slug = job.branch.trim_start_matches("factory/");
-        Ok(worktree::branch_commits(&project.path, slug)?)
+        self.commits_of(&project, &job)
+    }
+
+    fn commits_of(&self, project: &Project, job: &Job) -> Result<Vec<CommitRow>, CoreError> {
+        let repo = self.repo_of(project, job);
+        Ok(match job.workspace == SANDBOX_WORKSPACE {
+            true => sandbox::commits(&repo)?,
+            false => worktree::branch_commits(&repo, slug_of(job))?,
+        })
+    }
+
+    fn repo_of(&self, project: &Project, job: &Job) -> PathBuf {
+        match job.workspace == SANDBOX_WORKSPACE {
+            true => sandbox::path(&self.paths.data, &job.id),
+            false => project.path.clone(),
+        }
     }
 
     pub fn clean_up_job(&self, job_id: &str) -> Result<(), CoreError> {
@@ -1947,6 +1977,9 @@ impl Core {
             return invalid(format!("job {job_id:?} is not merged"));
         }
         let worktrees = self.job_worktrees(&job)?;
+        if job.workspace == SANDBOX_WORKSPACE {
+            return Ok(sandbox::remove(&self.repo_of(&project, &job), &worktrees)?);
+        }
         Ok(worktree::clean_up(&project.path, &worktrees)?)
     }
 
@@ -2038,9 +2071,11 @@ impl Core {
         if let Some(lead) = running.and_then(|running| running.lead.clone()) {
             lead.lock().unwrap().agent.stop()?;
         }
-        if job.workspace != DIRECT_WORKSPACE {
-            let worktrees = self.job_worktrees(&job)?;
-            worktree::delete(&project.path, &worktrees)?;
+        let worktrees = self.job_worktrees(&job)?;
+        match job.workspace.as_str() {
+            DIRECT_WORKSPACE => {}
+            SANDBOX_WORKSPACE => sandbox::remove(&self.repo_of(&project, &job), &worktrees)?,
+            _ => worktree::delete(&project.path, &worktrees)?,
         }
         self.store().delete_job(job_id)?;
         match fs::remove_dir_all(self.paths.data.join("jobs").join(job_id)) {

@@ -11,6 +11,7 @@ pub mod kit;
 pub mod permission;
 pub mod protocol;
 pub mod pty;
+pub mod sandbox;
 pub mod scan;
 pub mod store;
 pub mod transcripts;
