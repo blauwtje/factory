@@ -2,7 +2,10 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Card, cardVariants } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
+import { Switch } from "@/components/ui/switch";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { duration, ease } from "@/lib/motion";
+import { usePref } from "@/lib/prefs";
 import { cn } from "@/lib/utils";
 
 export const cardClass = cardVariants({ className: "p-4" });
@@ -71,12 +74,36 @@ export function SavedNote({ value }: { value: unknown }) {
   );
 }
 
-export function SettingRow({ label, description, value, children }: { label: ReactNode; description: string; value: unknown; children: ReactNode }) {
+export function SectionTabs<T extends string>({ label, tabs, value, onChange, children }: { label: string; tabs: { id: T; label: string }[]; value: T; onChange: (next: T) => void; children: ReactNode }) {
+  return (
+    <Tabs value={value} onValueChange={(next: T) => onChange(next)} className="min-h-0 flex-1 gap-5">
+      <TabsList variant="line" aria-label={label}>
+        {tabs.map(({ id, label: name }) => (
+          <TabsTrigger key={id} value={id}>
+            {name}
+          </TabsTrigger>
+        ))}
+      </TabsList>
+      <TabsContent value={value} className="flex min-h-0 flex-col">
+        {children}
+      </TabsContent>
+    </Tabs>
+  );
+}
+
+type BooleanPref = "confirmMerge" | "showUsage" | "requirePlanApproval" | "autoMerge";
+
+export function PrefSwitch({ prefKey, label, fallback }: { prefKey: BooleanPref; label: string; fallback: boolean }) {
+  const [on, setOn] = usePref(prefKey, fallback);
+  return <Switch aria-label={label} checked={on} onCheckedChange={setOn} />;
+}
+
+export function SettingRow({ label, description, descriptionId, value, children }: { label: ReactNode; description: string; descriptionId?: string; value: unknown; children: ReactNode }) {
   return (
     <div className="flex min-h-13 items-center gap-4 px-4 py-2.5">
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="text-body text-ink">{label}</span>
-        <span className="text-label text-pretty text-muted">{description}</span>
+        <span id={descriptionId} className="text-label text-pretty text-muted">{description}</span>
       </div>
       <SavedNote value={value} />
       <div className="flex shrink-0 items-center justify-end gap-2">{children}</div>

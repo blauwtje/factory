@@ -79,11 +79,10 @@ test("settings takes over the sidebar column with its own navigation and no seco
   expect(nav.getAllByRole("button").map((button) => button.textContent)).toEqual([
     "New",
     "General",
-    "Sessions",
-    "Permission log",
-    "Usage",
-    "Statistics",
-    "Claude CLI",
+    "Projects",
+    "Factory",
+    "Accounts",
+    "Kit",
     "About",
   ]);
   expect(nav.getByRole("button", { name: "General" }).getAttribute("aria-current")).toBe("page");
@@ -112,25 +111,25 @@ test("Customize is its own page with its own navigation and breadcrumb, ", async
   expect(composer()).not.toBeNull();
 });
 
-test("Statistics is a section of Settings", async () => {
+test("Statistics is part of the Accounts section", async () => {
   await openSettings();
-  fireEvent.click(within(settingsNav()!).getByRole("button", { name: "Statistics" }));
+  fireEvent.click(within(settingsNav()!).getByRole("button", { name: "Accounts" }));
   await waitFor(() => expect(statisticsHeading()).not.toBeNull());
 });
 
 test("choosing a section shows its page and names it in the breadcrumb", async () => {
   await openSettings();
-  fireEvent.click(within(settingsNav()!).getByRole("button", { name: "Claude CLI" }));
+  fireEvent.click(within(settingsNav()!).getByRole("button", { name: "About" }));
   expect(screen.getByText("~/.local/bin/claude")).toBeTruthy();
   const breadcrumb = within(screen.getByRole("navigation", { name: "Breadcrumb" }));
-  expect(breadcrumb.getByText("Claude CLI").getAttribute("aria-current")).toBe("page");
+  expect(breadcrumb.getByText("About").getAttribute("aria-current")).toBe("page");
   expect(within(settingsNav()!).getByRole("button", { name: "General" }).getAttribute("aria-current")).toBeNull();
   fireEvent.click(breadcrumb.getByRole("button", { name: "Settings" }));
   expect(within(settingsNav()!).getByRole("button", { name: "General" }).getAttribute("aria-current")).toBe("page");
 });
 
-test("the Permission log section shows the log page", async () => {
-  await renderSettings("permissions");
+test("About shows the Permission log", async () => {
+  await renderSettings("about");
   expect(screen.getByRole("heading", { name: "Permission log" })).toBeTruthy();
   expect(screen.getByText("Every permission you answered, per project. Kept on this computer only.")).toBeTruthy();
 });
@@ -185,7 +184,7 @@ test("Escape does not close settings while focus is in an input", async () => {
   input.remove();
 });
 
-test("the palette offers Home, Customize, Statistics and Settings, and Statistics opens Settings on that section", async () => {
+test("the palette offers Home, Customize, Statistics and Settings, and Statistics opens Settings on Accounts", async () => {
   render(<Shell projects={[]} claude={claude} />);
   fireEvent.keyDown(document, { key: "k", metaKey: true });
   const palette = await screen.findByRole("dialog", { name: "Command palette" });
@@ -195,17 +194,18 @@ test("the palette offers Home, Customize, Statistics and Settings, and Statistic
   fireEvent.click(within(palette).getByText("Statistics"));
   await act(async () => {});
   expect(statisticsHeading()).not.toBeNull();
-  expect(within(settingsNav()!).getByRole("button", { name: "Statistics" }).getAttribute("aria-current")).toBe("page");
+  expect(within(settingsNav()!).getByRole("button", { name: "Accounts" }).getAttribute("aria-current")).toBe("page");
 });
 
-test("the Claude CLI page shows the path and version without loading", async () => {
-  await renderSettings("cli");
-  expect(screen.getByText("~/.local/bin/claude")).toBeTruthy();
-  expect(screen.getByText("2.1.326")).toBeTruthy();
+test("the Claude CLI part of About shows the path and version without loading", async () => {
+  await renderSettings("about");
+  const cli = within(screen.getByRole("region", { name: "Claude CLI" }));
+  expect(cli.getByText("~/.local/bin/claude")).toBeTruthy();
+  expect(cli.getByText("2.1.326")).toBeTruthy();
 });
 
 test("a failed claude lookup shows an error line", async () => {
-  await renderSettings("cli", { error: "claude not found" });
+  await renderSettings("about", { error: "claude not found" });
   expect(screen.getByText("claude not found")).toBeTruthy();
 });
 
@@ -228,7 +228,7 @@ test("Escape leaves settings for the previous screen", async () => {
 });
 
 test("the default model and effort show their real names and the list marks the default", async () => {
-  await renderSettings("sessions");
+  await renderSettings("general");
   await waitFor(() => expect(screen.getByRole("button", { name: /Model/ }).textContent).toContain("Opus 5.5 · High"));
   fireEvent.click(screen.getByRole("button", { name: /Model/ }));
   const opus = await screen.findByRole("radio", { name: "Opus 5.5" });
@@ -237,7 +237,7 @@ test("the default model and effort show their real names and the list marks the 
 });
 
 test("changing the default model and effort writes the prefs", async () => {
-  await renderSettings("sessions");
+  await renderSettings("general");
   fireEvent.click(screen.getByRole("button", { name: /Model/ }));
   fireEvent.click(await screen.findByRole("radio", { name: "Sonnet 5.5" }));
   fireEvent.click(screen.getByRole("radio", { name: "Max" }));
@@ -246,7 +246,7 @@ test("changing the default model and effort writes the prefs", async () => {
 });
 
 test("the limits switch names the sidebar", async () => {
-  await renderSettings("usage");
+  await renderSettings("accounts");
   expect(screen.getByRole("switch", { name: "Show limits in the sidebar" })).toBeTruthy();
 });
 

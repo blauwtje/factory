@@ -83,7 +83,7 @@ test("Settings opens on General even after another section was visited", async (
   render(<Shell projects={projects} claude={claude} />);
   fireEvent.click(screen.getByRole("button", { name: "Settings" }));
   await act(async () => {});
-  fireEvent.click(screen.getByRole("button", { name: "Usage" }));
+  fireEvent.click(screen.getByRole("button", { name: "Accounts" }));
   fireEvent.click(screen.getByRole("button", { name: "New" }));
   fireEvent.click(screen.getByRole("button", { name: "Settings" }));
   await act(async () => {});

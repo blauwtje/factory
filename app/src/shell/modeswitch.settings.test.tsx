@@ -4,9 +4,9 @@ import { SettingsPage } from "./SettingsPage";
 
 afterEach(cleanup);
 
-test("the Default mode setting does not announce a shortcut", () => {
-  render(<SettingsPage claude={{ info: { path: "~/.local/bin/claude", version: "2.1.326" } }} section="sessions" />);
-  const trigger = screen.getByRole("combobox", { name: "Default mode" });
+test("the Default interface setting does not announce a shortcut", () => {
+  render(<SettingsPage claude={{ info: { path: "~/.local/bin/claude", version: "2.1.326" } }} section="general" />);
+  const trigger = screen.getByRole("combobox", { name: "Default interface" });
   expect(trigger.getAttribute("aria-keyshortcuts")).toBeNull();
   expect(trigger.getAttribute("title")).toBeNull();
 });

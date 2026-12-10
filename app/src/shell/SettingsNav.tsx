@@ -1,4 +1,4 @@
-import { Blocks, Bot, Brain, ChartColumn, Gauge, Info, LayoutDashboard, MessagesSquare, Puzzle, ScrollText, Server, ShieldCheck, SlidersHorizontal, SquarePen, SquareTerminal, Webhook, type LucideIcon } from "lucide-react";
+import { Blocks, Bot, Brain, ChartColumn, CircleUser, Factory, Folders, Info, LayoutDashboard, Package, Puzzle, ScrollText, Server, SlidersHorizontal, SquarePen, Webhook, type LucideIcon } from "lucide-react";
 import type { MouseEvent } from "react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { NavList } from "./Sidebar";
@@ -8,13 +8,13 @@ export type SectionGroup = "settings" | "customize";
 
 export const NAV_LABELS: Record<SectionGroup, string> = { settings: "Settings", customize: "Customize" };
 
-export const SECTIONS: { id: SettingsSection; label: string; icon: LucideIcon; group: SectionGroup }[] = [
+export const SECTIONS: { id: SettingsSection; label: string; icon: LucideIcon; group: SectionGroup; parent?: SettingsSection }[] = [
   { id: "general", label: "General", icon: SlidersHorizontal, group: "settings" },
-  { id: "sessions", label: "Sessions", icon: MessagesSquare, group: "settings" },
-  { id: "permissions", label: "Permission log", icon: ShieldCheck, group: "settings" },
-  { id: "usage", label: "Usage", icon: Gauge, group: "settings" },
-  { id: "statistics", label: "Statistics", icon: ChartColumn, group: "settings" },
-  { id: "cli", label: "Claude CLI", icon: SquareTerminal, group: "settings" },
+  { id: "projects", label: "Projects", icon: Folders, group: "settings" },
+  { id: "factory", label: "Factory", icon: Factory, group: "settings" },
+  { id: "accounts", label: "Accounts", icon: CircleUser, group: "settings" },
+  { id: "statistics", label: "Statistics", icon: ChartColumn, group: "settings", parent: "accounts" },
+  { id: "kit", label: "Kit", icon: Package, group: "settings" },
   { id: "about", label: "About", icon: Info, group: "settings" },
   { id: "overview", label: "Overview", icon: LayoutDashboard, group: "customize" },
   { id: "plugins", label: "Plugins", icon: Puzzle, group: "customize" },
@@ -26,6 +26,11 @@ export const SECTIONS: { id: SettingsSection; label: string; icon: LucideIcon; g
   { id: "memory", label: "Memory", icon: Brain, group: "customize" },
 ];
 
+export const sectionsOf = (group: SectionGroup) => SECTIONS.filter((entry) => entry.group === group && !entry.parent);
+
+export const parentOf = (section: SettingsSection) => SECTIONS.find((entry) => entry.id === section)?.parent ?? section;
+
+
 type Props = {
   group: SectionGroup;
   section: SettingsSection;
@@ -34,7 +39,7 @@ type Props = {
 };
 
 export function SettingsNav({ group, section, onSection, onNew }: Props) {
-  const actions = SECTIONS.filter((entry) => entry.group === group).map(({ id, label, icon }) => ({ label, icon, onClick: () => onSection(id), active: id === section }));
+  const actions = sectionsOf(group).map(({ id, label, icon }) => ({ label, icon, onClick: () => onSection(id), active: id === parentOf(section) }));
   return (
     <ScrollArea className="flex-1">
       <nav aria-label={NAV_LABELS[group]} className="flex flex-col">

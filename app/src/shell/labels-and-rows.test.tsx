@@ -25,9 +25,9 @@ function sidebarWith(sessions: ProjectSummary["sessions"], selectedId: string | 
   render(<Sidebar projects={projects} page="home" selectedId={selectedId} onSelect={noop} onHome={noop} onNewSession={noop} onSearch={noop} onCustomize={noop} onSettings={noop} onChanged={noop} />);
 }
 
-test("the Default mode setting renders a single dropdown named Default mode", () => {
-  render(<SettingsPage claude={{ info: { path: "~/.local/bin/claude", version: "2.1.326" } }} section="sessions" />);
-  expect(screen.getByRole("combobox", { name: "Default mode" })).toBeTruthy();
+test("the Default interface setting renders a single dropdown named Default interface", () => {
+  render(<SettingsPage claude={{ info: { path: "~/.local/bin/claude", version: "2.1.326" } }} section="general" />);
+  expect(screen.getAllByRole("combobox", { name: "Default interface" })).toHaveLength(1);
 });
 
 test("the mode dropdown renders without shortcut attributes", () => {

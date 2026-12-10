@@ -38,11 +38,11 @@ export type Page = "home" | "session" | "settings" | "customize";
 
 export type SettingsSection =
   | "general"
-  | "sessions"
-  | "permissions"
-  | "usage"
+  | "projects"
+  | "factory"
+  | "accounts"
   | "statistics"
-  | "cli"
+  | "kit"
   | "about"
   | "overview"
   | "plugins"

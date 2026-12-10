@@ -2,25 +2,27 @@ import { getVersion } from "@tauri-apps/api/app";
 import { Toggle } from "@base-ui/react/toggle";
 import { ToggleGroup } from "@base-ui/react/toggle-group";
 import { Copy, RefreshCw } from "lucide-react";
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useId, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { ModelMenu } from "@/components/ai/model-menu";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Switch } from "@/components/ui/switch";
 import { ToggleGroup as SegmentedGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { claudeInfo, outputStyles, setOutputStyle, type ClaudeInfo } from "@/ipc";
+import { claudeInfo, listProjects, outputStyles, setOutputStyle, type ClaudeInfo, type RecentProject } from "@/ipc";
+import { PermissionMenu } from "@/job/AgentControls";
 import { isMac } from "@/lib/platform";
-import { usePref, type Theme, type UsageMode } from "@/lib/prefs";
+import { useDefaultInterface, usePref, type Interface, type Theme, type UsageMode } from "@/lib/prefs";
 import { PALETTES, useScheme, type Palette } from "@/lib/theme";
 import { useLeadItems } from "@/new-job/lead";
 import { cn } from "@/lib/utils";
 import { UpdateRows } from "@/update/UpdateRows";
-import { cardClass, Panel, Row, Rows, Section, SettingRow } from "@/settings/parts";
+import { FactorySettings } from "@/settings/FactorySettings";
+import { KitSettings } from "@/settings/KitSettings";
+import { cardClass, Panel, PrefSwitch, Row, Rows, Section, SettingRow } from "@/settings/parts";
+import { interfaceLock, ProjectsSettings } from "@/settings/ProjectsSettings";
 import { Mark } from "./brand";
-import { ModeSwitch } from "./ModeSwitch";
 import { loadPermissionLog, loadStatsTab, loadUsagePage } from "./pages";
 import type { SettingsSection } from "./types";
 
@@ -57,7 +59,7 @@ function ThemeChoice() {
       aria-label="Theme"
       value={[theme]}
       onValueChange={(values: Theme[]) => values[0] && setTheme(values[0])}
-      className="grid grid-cols-5 gap-3"
+      className="grid grid-cols-6 gap-3"
     >
       {THEMES.map(({ id, label }) => (
         <Toggle key={id} value={id} className="group flex w-full flex-col items-start gap-2 rounded-lg text-left ui-focus">
@@ -83,7 +85,7 @@ function PaletteChoice() {
       aria-label="Color"
       value={[palette]}
       onValueChange={(values: Palette[]) => values[0] && setPalette(values[0])}
-      className="grid grid-cols-5 gap-3"
+      className="grid grid-cols-6 gap-3"
     >
       {PALETTES.map(({ id, label }) => (
         <Toggle key={id} value={id} className="group flex w-full flex-col items-start gap-2 rounded-lg text-left ui-focus">
@@ -98,11 +100,6 @@ function PaletteChoice() {
       ))}
     </ToggleGroup>
   );
-}
-
-function PrefSwitch({ prefKey, label }: { prefKey: "confirmMerge" | "showUsage"; label: string }) {
-  const [on, setOn] = usePref(prefKey, true);
-  return <Switch aria-label={label} checked={on} onCheckedChange={setOn} />;
 }
 
 function UsageModeChoice() {
@@ -144,22 +141,52 @@ function OutputStyleChoice() {
   );
 }
 
-function SessionsRows() {
+const INTERFACES: { value: Interface; label: string }[] = [
+  { value: "chat", label: "Chat" },
+  { value: "cli", label: "CLI" },
+];
+
+const names = new Intl.ListFormat("en", { type: "conjunction" });
+
+function DefaultInterfaceRow() {
+  const [value, setValue] = useDefaultInterface();
+  const [projects, setProjects] = useState<RecentProject[]>([]);
+  const lockId = useId();
+  useEffect(() => {
+    listProjects().then(setProjects, (reason) => toast.error("Could not load the projects", { description: String(reason) }));
+  }, []);
+  const busy = projects.filter((project) => project.busy && project.interface_mode === null).map((project) => project.name);
+  const description = busy.length ? interfaceLock(names.format(busy)) : "New sessions open in Chat or CLI unless a project overrides it.";
+  return (
+    <SettingRow label="Default interface" description={description} descriptionId={lockId} value={value}>
+      <Select items={INTERFACES} value={value} onValueChange={(next) => next && setValue(next)} disabled={busy.length > 0}>
+        <SelectTrigger aria-label="Default interface" aria-describedby={lockId} size="sm" className="min-w-36">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent align="end">
+          {INTERFACES.map(({ value: id, label }) => (
+            <SelectItem key={id} value={id}>
+              {label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </SettingRow>
+  );
+}
+
+function NewSessionRows() {
   const [model, setModel] = usePref("leadModel", "");
   const [effort, setEffort] = usePref("leadEffort", "");
-  const [confirmMerge] = usePref("confirmMerge", true);
-  const [defaultMode, setDefaultMode] = usePref("defaultMode", "orchestrator");
+  const [permissionMode, setPermissionMode] = usePref("leadPermissionMode", "");
   const { models, efforts } = useLeadItems();
   return (
-    <>
-      <Panel title="New sessions">
-        <SettingRow label="Default mode" description="Claude Code starts new sessions in this mode." value={defaultMode}>
-          <ModeSwitch label="Default mode" value={defaultMode} onChange={setDefaultMode} />
-        </SettingRow>
-        <div className="border-t border-rule">
-          <SettingRow label="Default model" description="The model and effort the Orchestrator of a new session starts on." value={`${model} ${effort}`}>
+    <Panel title="New sessions">
+      <div className="divide-y divide-rule">
+        <DefaultInterfaceRow />
+        <SettingRow label="Default model" description="The model and effort a new Normal session starts on." value={`${model} ${effort}`}>
           <ModelMenu
-            header="Orchestrator"
+            header="Normal sessions"
             model={model}
             effort={effort}
             models={models}
@@ -170,19 +197,14 @@ function SessionsRows() {
             }}
           />
         </SettingRow>
-        </div>
-        <div className="border-t border-rule">
-          <SettingRow label="Output style" description="How agents write their replies. Applies to agents that start after you change it." value={undefined}>
-            <OutputStyleChoice />
-          </SettingRow>
-        </div>
-      </Panel>
-      <Panel title="Merging">
-        <SettingRow label="Ask before merging" description="Show a confirmation before a session's changes are merged." value={confirmMerge}>
-          <PrefSwitch prefKey="confirmMerge" label="Ask before merging" />
+        <SettingRow label="Permissions" description="What a new Normal session may do without asking." value={permissionMode}>
+          <PermissionMenu mode={permissionMode} title="Permissions · new sessions" onChange={setPermissionMode} />
         </SettingRow>
-      </Panel>
-    </>
+        <SettingRow label="Output style" description="How agents write their replies. Applies to agents that start after you change it." value={undefined}>
+          <OutputStyleChoice />
+        </SettingRow>
+      </div>
+    </Panel>
   );
 }
 
@@ -193,7 +215,7 @@ function UsageRows() {
     <Panel title="Sidebar">
       <div className="divide-y divide-rule">
         <SettingRow label="Show limits in the sidebar" description="The limits of the selected session's Claude account." value={showUsage}>
-          <PrefSwitch prefKey="showUsage" label="Show limits in the sidebar" />
+          <PrefSwitch prefKey="showUsage" label="Show limits in the sidebar" fallback />
         </SettingRow>
         <SettingRow label="Show used or remaining" description="Count up what you have used, or down what is left." value={mode}>
           <UsageModeChoice />
@@ -335,7 +357,7 @@ function AboutRows({ claude }: { claude: ClaudeResult }) {
 function Content({ section, claude, onResult }: { section: SettingsSection; claude: ClaudeResult; onResult: (result: ClaudeResult) => void }) {
   if (section === "general") {
     return (
-      <Section title="General" description="How Factory looks.">
+      <Section title="General" description="How Factory looks and how new sessions start.">
         <Panel title="Appearance">
           <div className="flex flex-col gap-4 px-4 py-4">
             <div className="flex flex-col gap-2">
@@ -346,56 +368,59 @@ function Content({ section, claude, onResult }: { section: SettingsSection; clau
             <PaletteChoice />
           </div>
         </Panel>
+        <NewSessionRows />
       </Section>
     );
   }
-  if (section === "sessions") {
+  if (section === "projects") return <ProjectsSettings />;
+  if (section === "factory") return <FactorySettings />;
+  if (section === "accounts" || section === "statistics") {
     return (
-      <Section title="Sessions" description="Defaults for new sessions and what happens when they finish.">
-        <SessionsRows />
-      </Section>
-    );
-  }
-  if (section === "permissions") {
-    return (
-      <Section title="Permission log" description="Every permission you answered, per project. Kept on this computer only.">
-        <Suspense fallback={null}>
-          <PermissionLog />
-        </Suspense>
-      </Section>
-    );
-  }
-  if (section === "usage") {
-    return (
-      <Section title="Usage" description="The limits of your Claude accounts and which projects use which." wide>
+      <Section title="Accounts" description="Your Claude accounts, their limits and which projects use which." wide>
         <Suspense fallback={null}>
           <UsagePage />
         </Suspense>
         <UsageRows />
+        <div className="border-t border-rule pt-6">
+          <StatisticsTab />
+        </div>
       </Section>
     );
   }
-  if (section === "statistics") return <StatisticsSection />;
-  if (section === "cli") {
-    return (
-      <Section title="Claude CLI" description="The command line tool every session runs through.">
-        <ClaudeRows claude={claude} onResult={onResult} />
-      </Section>
-    );
-  }
+  if (section === "kit") return <KitSettings />;
   if (section === "about") {
     return (
       <Section title="About" description="Factory runs Claude Code sessions in their own git worktrees.">
         <AboutRows claude={claude} />
+        <Part title="Claude CLI" description="The command line tool every session runs through.">
+          <ClaudeRows claude={claude} onResult={onResult} />
+        </Part>
+        <Part title="Permission log" description="Every permission you answered, per project. Kept on this computer only.">
+          <Suspense fallback={null}>
+            <PermissionLog />
+          </Suspense>
+        </Part>
       </Section>
     );
   }
   return null;
 }
 
+function Part({ title, description, children }: { title: string; description: string; children: ReactNode }) {
+  return (
+    <section aria-label={title} className="flex flex-col gap-4 border-t border-rule pt-6">
+      <div className="flex flex-col gap-0.5">
+        <h3 className="text-title font-medium text-ink">{title}</h3>
+        <p className="text-label text-pretty text-muted">{description}</p>
+      </div>
+      {children}
+    </section>
+  );
+}
+
 let statsProject = "";
 
-function StatisticsSection() {
+function StatisticsTab() {
   const [project, setProject] = useState(statsProject);
   const pick = (path: string) => {
     statsProject = path;
@@ -411,8 +436,8 @@ function StatisticsSection() {
 export function SettingsPage({ claude, section }: { claude: ClaudeResult; section: SettingsSection }) {
   const [rechecked, setRechecked] = useState<ClaudeResult | null>(null);
   return (
-    <div key={section} data-enter className="relative min-h-0 min-w-0 flex-1 overflow-y-auto">
-      <div className={cn("w-full px-8", section === "statistics" ? "pb-4 pt-4" : "pb-8 pt-8")}>
+    <div key={section} data-enter className={cn("relative min-h-0 min-w-0 flex-1 overflow-y-auto", section === "kit" && "flex flex-col")}>
+      <div className={cn("w-full px-8 pb-8 pt-8", section === "kit" && "flex min-h-0 flex-1 flex-col pb-6")}>
         <Content section={section} claude={rechecked ?? claude} onResult={setRechecked} />
       </div>
     </div>
