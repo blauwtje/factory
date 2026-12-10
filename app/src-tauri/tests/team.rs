@@ -87,6 +87,8 @@ fn new_job(fixture: &Fixture, mode: JobMode) -> String {
             effort: None,
             permission_mode: None,
             view: JobView::Chat,
+            require_plan_approval: true,
+            auto_merge: false,
         })
         .unwrap()
         .id

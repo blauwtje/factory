@@ -10,7 +10,7 @@ export const STATUS_LABELS = {
 
 export type JobStatus = keyof typeof STATUS_LABELS;
 
-export type JobView = "chat" | "terminal";
+export type JobView = "chat" | "terminal" | "shell";
 
 export type SessionSummary = {
   id: string;

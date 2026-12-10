@@ -124,7 +124,7 @@ test("a done job shows Merge, asks to confirm and shows the merged commit", asyn
   expect(calls.map((c) => c.cmd)).not.toContain("merge_job");
   fireEvent.click(await screen.findByRole("button", { name: "Confirm merge" }));
   expect(await screen.findByText("abc1234")).not.toBeNull();
-  expect(calls.find((c) => c.cmd === "merge_job")!.args).toEqual({ job_id: "j1" });
+  expect(calls.find((c) => c.cmd === "merge_job")!.args).toEqual({ job_id: "j1", overwrite: false });
 });
 
 test("a conflicting merge lists the files", async () => {

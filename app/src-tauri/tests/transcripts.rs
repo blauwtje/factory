@@ -312,6 +312,9 @@ fn factory_session(setup: &Setup, lines: &str) -> PathBuf {
             archived: false,
             pinned: false,
             view: "chat".into(),
+            workspace: "worktree".into(),
+            require_plan_approval: true,
+            auto_merge: false,
         })
         .unwrap();
     store

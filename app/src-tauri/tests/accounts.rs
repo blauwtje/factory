@@ -121,6 +121,8 @@ fn new_job(fixture: &Fixture, prompt: &str, account_id: Option<&str>) -> String 
             effort: None,
             permission_mode: None,
             view: JobView::Chat,
+            require_plan_approval: true,
+            auto_merge: false,
         })
         .unwrap()
         .id

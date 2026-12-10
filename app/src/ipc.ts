@@ -15,6 +15,7 @@ export type JobRow = {
   pinned: boolean;
   view?: JobView;
   mode?: string;
+  workspace: JobWorkspace;
   active: boolean;
   failed: boolean;
   cleaned_up: boolean;
@@ -26,6 +27,8 @@ export type JobRow = {
   context_tokens?: number | null;
   failure?: string | null;
 };
+
+export type JobWorkspace = "worktree" | "direct" | "sandbox";
 
 export const listJobs = () => invoke<JobRow[]>("list_jobs");
 export const listAgents = (job_id: string) =>
@@ -43,8 +46,8 @@ export const outputStyles = () => invoke<{ current: string; available: string[] 
 export const setOutputStyle = (name: string) => invoke("set_output_style", { name });
 export const approvePlan = (job_id: string) =>
   invoke("approve_plan", { job_id });
-export const mergeJob = (job_id: string) =>
-  invoke<MergeOutcome>("merge_job", { job_id });
+export const mergeJob = (job_id: string, overwrite = false) =>
+  invoke<MergeOutcome>("merge_job", { job_id, overwrite });
 export const mergeForecast = (job_id: string) =>
   invoke<MergeForecast>("merge_forecast", { job_id });
 export const resolveConflicts = (job_id: string) =>
@@ -127,7 +130,15 @@ export type SessionTokens = {
   total: Tokens;
   agents: { agent_id: string; tokens: Tokens }[];
 };
-export type RecentProject = { path: string; name: string; last_used: number };
+export type InterfaceMode = "chat" | "cli";
+export type RecentProject = {
+  path: string;
+  name: string;
+  last_used: number;
+  interface_mode: InterfaceMode | null;
+  is_git: boolean;
+  busy: boolean;
+};
 export type NewJob = {
   project_path: string;
   prompt: string;
@@ -137,6 +148,8 @@ export type NewJob = {
   model?: string;
   effort?: string;
   permission_mode?: string;
+  require_plan_approval?: boolean;
+  auto_merge?: boolean;
 };
 
 export type CustomizeKind = "plugin" | "skill" | "agent" | "mcp" | "hook" | "rule" | "memory" | "command";
@@ -264,6 +277,10 @@ export type SearchHit = {
 export const searchSessions = (query: string) =>
   invoke<SearchHit[]>("search_sessions", { query });
 export const listProjects = () => invoke<RecentProject[]>("list_projects");
+export const addProject = (path: string) => invoke<void>("add_project", { path });
+export const removeProject = (path: string) => invoke<void>("remove_project", { path });
+export const setProjectInterface = (path: string, mode: InterfaceMode | null) =>
+  invoke<void>("set_project_interface", { path, mode });
 export type AuditEntry = {
   time: number;
   job_id: string;

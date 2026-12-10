@@ -77,6 +77,8 @@ fn settings_changed_turns_true_after_a_new_user_skill_and_false_after_a_restart(
             effort: None,
             permission_mode: None,
             view: JobView::Chat,
+            require_plan_approval: true,
+            auto_merge: false,
         })
         .unwrap()
         .id;

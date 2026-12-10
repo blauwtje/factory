@@ -77,6 +77,8 @@ fn always_allow_on_one_bash_command_does_not_allow_a_different_bash_command() {
             effort: None,
             permission_mode: None,
             view: JobView::Chat,
+            require_plan_approval: true,
+            auto_merge: false,
         })
         .unwrap()
         .id;

@@ -9,7 +9,7 @@ use serde_json::Value;
 
 use crate::accounts::UsageLimit;
 
-pub const SCHEMA_VERSION: u32 = 13;
+pub const SCHEMA_VERSION: u32 = 14;
 
 const ADD_LAST_USED: &str = "ALTER TABLE projects ADD COLUMN last_used INTEGER NOT NULL DEFAULT 0";
 const ADD_ARCHIVED: &str = "ALTER TABLE jobs ADD COLUMN archived INTEGER NOT NULL DEFAULT 0";
@@ -108,6 +108,14 @@ const ADD_ORG_ID: &str = "ALTER TABLE accounts ADD COLUMN org_id TEXT;";
 const ADD_VIEW: &str = "
 ALTER TABLE jobs ADD COLUMN view TEXT NOT NULL DEFAULT 'chat';
 ALTER TABLE jobs ADD COLUMN pending_prompt TEXT;
+";
+
+const PROJECT_INTERFACE: &str = "
+ALTER TABLE projects ADD COLUMN interface_mode TEXT;
+ALTER TABLE projects ADD COLUMN removed INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE jobs ADD COLUMN workspace TEXT NOT NULL DEFAULT 'worktree';
+ALTER TABLE jobs ADD COLUMN require_plan_approval INTEGER NOT NULL DEFAULT 1;
+ALTER TABLE jobs ADD COLUMN auto_merge INTEGER NOT NULL DEFAULT 0;
 ";
 
 const SCHEMA: &str = "
@@ -212,6 +220,7 @@ pub struct RecentProject {
     pub path: PathBuf,
     pub name: String,
     pub last_used: i64,
+    pub interface_mode: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -227,6 +236,9 @@ pub struct Job {
     pub archived: bool,
     pub pinned: bool,
     pub view: String,
+    pub workspace: String,
+    pub require_plan_approval: bool,
+    pub auto_merge: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -343,12 +355,13 @@ impl Store {
         transaction.execute_batch(ACCOUNTS)?;
         transaction.execute_batch(ADD_ORG_ID)?;
         transaction.execute_batch(ADD_VIEW)?;
+        transaction.execute_batch(PROJECT_INTERFACE)?;
         transaction.pragma_update(None, "user_version", SCHEMA_VERSION)?;
         Ok(transaction.commit()?)
     }
 
     fn migrate_from(&self, found: u32) -> Result<(), StoreError> {
-        let steps: [&[&str]; 12] = [
+        let steps: [&[&str]; 13] = [
             &[ADD_LAST_USED],
             &[TRANSCRIPT_TABLES],
             &[ADD_ARCHIVED],
@@ -361,6 +374,7 @@ impl Store {
             &[ACCOUNTS],
             &[ADD_ORG_ID],
             &[ADD_VIEW],
+            &[PROJECT_INTERFACE],
         ];
         for (version, step) in (2..).zip(steps).skip(found as usize - 1) {
             let transaction = self.connection.unchecked_transaction()?;
@@ -408,23 +422,42 @@ impl Store {
 
     pub fn recent_projects(&self) -> Result<Vec<RecentProject>, StoreError> {
         self.query(
-            "SELECT path, name, last_used FROM projects ORDER BY last_used DESC, rowid DESC",
+            "SELECT path, name, last_used, interface_mode FROM projects WHERE removed = 0
+             ORDER BY last_used DESC, rowid DESC",
             [],
             |row| {
                 Ok(RecentProject {
                     path: PathBuf::from(row.get::<_, String>(0)?),
                     name: row.get(1)?,
                     last_used: row.get(2)?,
+                    interface_mode: row.get(3)?,
                 })
             },
         )
     }
 
+    pub fn set_project_removed(&self, id: &str, removed: bool) -> Result<(), StoreError> {
+        self.connection.execute(
+            "UPDATE projects SET removed = ?2 WHERE id = ?1",
+            params![id, removed],
+        )?;
+        Ok(())
+    }
+
+    pub fn set_project_interface(&self, id: &str, mode: Option<&str>) -> Result<(), StoreError> {
+        self.connection.execute(
+            "UPDATE projects SET interface_mode = ?2 WHERE id = ?1",
+            params![id, mode],
+        )?;
+        Ok(())
+    }
+
     pub fn add_job(&self, job: &Job) -> Result<(), StoreError> {
         self.connection.execute(
             "INSERT INTO jobs (id, project_id, title, kind, mode, branch, status, created_at,
-                               archived, pinned, view)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
+                               archived, pinned, view, workspace, require_plan_approval,
+                               auto_merge)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)",
             params![
                 job.id,
                 job.project_id,
@@ -436,7 +469,10 @@ impl Store {
                 job.created_at,
                 job.archived,
                 job.pinned,
-                job.view
+                job.view,
+                job.workspace,
+                job.require_plan_approval,
+                job.auto_merge
             ],
         )?;
         Ok(())
@@ -529,7 +565,7 @@ impl Store {
     pub fn jobs(&self, project_id: &str) -> Result<Vec<Job>, StoreError> {
         self.query(
             "SELECT id, project_id, title, kind, mode, branch, status, created_at, archived,
-                    pinned, view
+                    pinned, view, workspace, require_plan_approval, auto_merge
              FROM jobs WHERE project_id = ?1 ORDER BY rowid",
             [project_id],
             |row| {
@@ -545,6 +581,9 @@ impl Store {
                     archived: row.get(8)?,
                     pinned: row.get(9)?,
                     view: row.get(10)?,
+                    workspace: row.get(11)?,
+                    require_plan_approval: row.get(12)?,
+                    auto_merge: row.get(13)?,
                 })
             },
         )

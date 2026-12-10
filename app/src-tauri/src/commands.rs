@@ -95,6 +95,7 @@ pub enum JobView {
     #[default]
     Chat,
     Terminal,
+    Shell,
 }
 
 impl JobView {
@@ -102,9 +103,29 @@ impl JobView {
         match self {
             JobView::Chat => "chat",
             JobView::Terminal => "terminal",
+            JobView::Shell => "shell",
         }
     }
 }
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum InterfaceMode {
+    Chat,
+    Cli,
+}
+
+impl InterfaceMode {
+    fn as_str(self) -> &'static str {
+        match self {
+            InterfaceMode::Chat => "chat",
+            InterfaceMode::Cli => "cli",
+        }
+    }
+}
+
+const INTERFACE_LOCKED: &str = "Close active sessions in this project to switch between Chat and CLI";
+const WORKTREE_WORKSPACE: &str = "worktree";
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(tag = "kind", rename_all = "lowercase")]
@@ -135,6 +156,22 @@ pub struct NewJob {
     pub effort: Option<String>,
     #[serde(default)]
     pub permission_mode: Option<String>,
+    #[serde(default = "plan_approval_by_default")]
+    pub require_plan_approval: bool,
+    #[serde(default)]
+    pub auto_merge: bool,
+}
+
+fn plan_approval_by_default() -> bool {
+    true
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct ProjectRow {
+    #[serde(flatten)]
+    pub project: RecentProject,
+    pub is_git: bool,
+    pub busy: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -343,6 +380,23 @@ fn suggest_name(config_dir: Option<&Path>, request: &str) -> Option<SuggestedNam
         .find_map(|line| serde_json::from_str::<Value>(line).ok())?;
     let text = reply["result"].as_str()?;
     serde_json::from_str(text.get(text.find('{')?..=text.rfind('}')?)?).ok()
+}
+
+fn is_git(path: &Path) -> bool {
+    let mut command = std::process::Command::new("git");
+    agent::no_window(&mut command)
+        .args(["rev-parse", "--git-dir"])
+        .current_dir(path)
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null());
+    command.status().is_ok_and(|status| status.success())
+}
+
+fn is_open(job: &Job) -> bool {
+    matches!(
+        job.status,
+        JobStatus::Planning | JobStatus::AwaitingApproval | JobStatus::Building
+    )
 }
 
 fn project_name(path: &std::path::Path) -> String {
@@ -828,8 +882,65 @@ impl Core {
         Ok(baseline != self.fingerprint(agent_id)?)
     }
 
-    pub fn list_projects(&self) -> Result<Vec<RecentProject>, CoreError> {
-        Ok(self.store().recent_projects()?)
+    pub fn list_projects(&self, terminals: &PtyHub) -> Result<Vec<ProjectRow>, CoreError> {
+        let known = self.store().projects()?;
+        let recent = self.store().recent_projects()?;
+        recent
+            .into_iter()
+            .map(|project| {
+                let busy = match known.iter().find(|known| known.path == project.path) {
+                    Some(known) => self.is_busy(terminals, known)?,
+                    None => false,
+                };
+                let is_git = is_git(&project.path);
+                Ok(ProjectRow { project, is_git, busy })
+            })
+            .collect()
+    }
+
+    pub fn add_project(&self, path: &Path) -> Result<(), CoreError> {
+        let project = self.project(path)?;
+        Ok(self.store().set_project_removed(&project.id, false)?)
+    }
+
+    pub fn remove_project(&self, path: &Path) -> Result<(), CoreError> {
+        let project = self.known_project(path)?;
+        Ok(self.store().set_project_removed(&project.id, true)?)
+    }
+
+    pub fn set_project_interface(
+        &self,
+        terminals: &PtyHub,
+        path: &Path,
+        mode: Option<InterfaceMode>,
+    ) -> Result<(), CoreError> {
+        let project = self.known_project(path)?;
+        if self.is_busy(terminals, &project)? {
+            return invalid(INTERFACE_LOCKED);
+        }
+        let mode = mode.map(InterfaceMode::as_str);
+        Ok(self.store().set_project_interface(&project.id, mode)?)
+    }
+
+    fn known_project(&self, path: &Path) -> Result<Project, CoreError> {
+        match self.store().projects()?.into_iter().find(|known| known.path == path) {
+            Some(known) => Ok(known),
+            None => invalid(format!("no project {}", path.display())),
+        }
+    }
+
+    fn is_busy(&self, terminals: &PtyHub, project: &Project) -> Result<bool, CoreError> {
+        let jobs = self.store().jobs(&project.id)?;
+        for job in jobs {
+            if is_open(&job) {
+                return Ok(true);
+            }
+            let agents = self.store().agents(&job.id)?;
+            if agents.iter().any(|agent| terminals.is_open(&agent.id)) {
+                return Ok(true);
+            }
+        }
+        Ok(false)
     }
 
     pub fn kit(&self) -> &Kit {
@@ -1093,6 +1204,9 @@ impl Core {
             archived: false,
             pinned: false,
             view: new.view.as_str().into(),
+            workspace: WORKTREE_WORKSPACE.into(),
+            require_plan_approval: new.require_plan_approval,
+            auto_merge: new.auto_merge,
         };
         self.store().add_job(&job)?;
         self.store().set_job_account(&id, &account)?;
@@ -1630,7 +1744,8 @@ impl Core {
         Ok(lead.agent.interrupt()?)
     }
 
-    pub fn merge_job(&self, job_id: &str) -> Result<MergeOutcome, CoreError> {
+    /// `overwrite` applies to sandbox jobs only; a worktree job ignores it.
+    pub fn merge_job(&self, job_id: &str, _overwrite: bool) -> Result<MergeOutcome, CoreError> {
         let (project, job) = self.job(job_id)?;
         if job.status != JobStatus::Done {
             return invalid(format!("job {job_id:?} is not done"));
@@ -1806,14 +1921,8 @@ impl Core {
             Ok(jobs) => jobs,
             Err(error) => return vec![error],
         };
-        let open = |job: &Job| {
-            matches!(
-                job.status,
-                JobStatus::Planning | JobStatus::AwaitingApproval | JobStatus::Building
-            )
-        };
         let mut errors = Vec::new();
-        for (_, job) in jobs.into_iter().filter(|(_, job)| open(job)) {
+        for (_, job) in jobs.into_iter().filter(|(_, job)| is_open(job)) {
             if let Err(error) = self.resume_job(&job) {
                 self.fail(&job.id, &error.to_string());
                 errors.push(error);
@@ -2209,9 +2318,10 @@ pub fn merge_job(
     core: State<'_, Arc<Core>>,
     terminals: State<'_, PtyHub>,
     job_id: String,
+    overwrite: bool,
 ) -> Result<MergeOutcome, CoreError> {
     core.close_job_terminal(&terminals, &job_id)?;
-    core.merge_job(&job_id)
+    core.merge_job(&job_id, overwrite)
 }
 
 #[tauri::command(async, rename_all = "snake_case")]
@@ -2292,8 +2402,31 @@ pub fn list_jobs(core: State<'_, Arc<Core>>) -> Result<Vec<JobRow>, CoreError> {
 }
 
 #[tauri::command(async, rename_all = "snake_case")]
-pub fn list_projects(core: State<'_, Arc<Core>>) -> Result<Vec<RecentProject>, CoreError> {
-    core.list_projects()
+pub fn list_projects(
+    core: State<'_, Arc<Core>>,
+    terminals: State<'_, PtyHub>,
+) -> Result<Vec<ProjectRow>, CoreError> {
+    core.list_projects(&terminals)
+}
+
+#[tauri::command(async, rename_all = "snake_case")]
+pub fn add_project(core: State<'_, Arc<Core>>, path: PathBuf) -> Result<(), CoreError> {
+    core.add_project(&path)
+}
+
+#[tauri::command(async, rename_all = "snake_case")]
+pub fn remove_project(core: State<'_, Arc<Core>>, path: PathBuf) -> Result<(), CoreError> {
+    core.remove_project(&path)
+}
+
+#[tauri::command(async, rename_all = "snake_case")]
+pub fn set_project_interface(
+    core: State<'_, Arc<Core>>,
+    terminals: State<'_, PtyHub>,
+    path: PathBuf,
+    mode: Option<InterfaceMode>,
+) -> Result<(), CoreError> {
+    core.set_project_interface(&terminals, &path, mode)
 }
 
 #[tauri::command(async, rename_all = "snake_case")]

@@ -49,6 +49,8 @@ fn mcp_status_and_reconnect_reach_the_lead() {
             effort: None,
             permission_mode: None,
             view: JobView::Chat,
+            require_plan_approval: true,
+            auto_merge: false,
         })
         .unwrap()
         .id;

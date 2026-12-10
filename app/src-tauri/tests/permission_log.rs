@@ -73,6 +73,8 @@ fn each_permission_answer_is_logged_for_its_project_newest_first() {
             effort: None,
             permission_mode: None,
             view: JobView::Chat,
+            require_plan_approval: true,
+            auto_merge: false,
         })
         .unwrap()
         .id;
@@ -166,6 +168,8 @@ fn without_a_project_the_log_merges_every_project_newest_first() {
                 effort: None,
                 permission_mode: None,
                 view: JobView::Chat,
+                require_plan_approval: true,
+                auto_merge: false,
             })
             .unwrap();
         let project = Store::open(&data.path().join("factory.db"))

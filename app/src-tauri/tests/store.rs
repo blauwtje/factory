@@ -7,6 +7,13 @@ use rusqlite::Connection;
 use serde_json::json;
 use tempfile::TempDir;
 
+const UNDO_PROJECT_INTERFACE: &str = "ALTER TABLE projects DROP COLUMN interface_mode;
+     ALTER TABLE projects DROP COLUMN removed;
+     ALTER TABLE jobs DROP COLUMN workspace;
+     ALTER TABLE jobs DROP COLUMN require_plan_approval;
+     ALTER TABLE jobs DROP COLUMN auto_merge;
+     ";
+
 const UNDO_HOOK_COMMANDS: &str = "DROP TABLE customize_measurements;
      DROP TABLE transcript_hook_commands;
      DROP INDEX transcript_uses_target;
@@ -34,6 +41,9 @@ fn job(status: JobStatus) -> Job {
         archived: false,
         pinned: false,
         view: "chat".into(),
+        workspace: "worktree".into(),
+        require_plan_approval: true,
+        auto_merge: false,
     }
 }
 
@@ -79,8 +89,8 @@ fn seeded(dir: &TempDir) -> Store {
 fn new_database_has_schema_version_eleven() {
     let dir = TempDir::new().unwrap();
     let store = Store::open(&dir.path().join("factory.db")).unwrap();
-    assert_eq!(SCHEMA_VERSION, 13);
-    assert_eq!(store.schema_version().unwrap(), 13);
+    assert_eq!(SCHEMA_VERSION, 14);
+    assert_eq!(store.schema_version().unwrap(), 14);
 }
 
 #[test]
@@ -151,11 +161,11 @@ fn a_newer_schema_version_is_refused() {
     drop(Store::open(&path).unwrap());
     Connection::open(&path)
         .unwrap()
-        .pragma_update(None, "user_version", 14)
+        .pragma_update(None, "user_version", 15)
         .unwrap();
     assert_eq!(
         Store::open(&path).err(),
-        Some(StoreError::UnsupportedSchema(14))
+        Some(StoreError::UnsupportedSchema(15))
     );
 }
 
@@ -164,6 +174,7 @@ fn a_version_four_database_gets_the_uses_table_and_rereads_its_transcripts() {
     let dir = TempDir::new().unwrap();
     let path = dir.path().join("factory.db");
     drop(Store::open(&path).unwrap());
+    Connection::open(&path).unwrap().execute_batch(UNDO_PROJECT_INTERFACE).unwrap();
     Connection::open(&path)
         .unwrap()
         .execute_batch(
@@ -185,7 +196,7 @@ fn a_version_four_database_gets_the_uses_table_and_rereads_its_transcripts() {
              PRAGMA user_version = 4;",
         )
         .unwrap();
-    assert_eq!(Store::open(&path).unwrap().schema_version().unwrap(), 13);
+    assert_eq!(Store::open(&path).unwrap().schema_version().unwrap(), 14);
     let raw = Connection::open(&path).unwrap();
     let count = |table: &str| -> i64 {
         raw.query_row(&format!("SELECT COUNT(*) FROM {table}"), [], |row| {
@@ -202,6 +213,7 @@ fn a_version_five_database_gets_the_project_column_and_rereads_its_transcripts()
     let dir = TempDir::new().unwrap();
     let path = dir.path().join("factory.db");
     drop(Store::open(&path).unwrap());
+    Connection::open(&path).unwrap().execute_batch(UNDO_PROJECT_INTERFACE).unwrap();
     Connection::open(&path)
         .unwrap()
         .execute_batch(
@@ -223,7 +235,7 @@ fn a_version_five_database_gets_the_project_column_and_rereads_its_transcripts()
              PRAGMA user_version = 5;",
         )
         .unwrap();
-    assert_eq!(Store::open(&path).unwrap().schema_version().unwrap(), 13);
+    assert_eq!(Store::open(&path).unwrap().schema_version().unwrap(), 14);
     let raw = Connection::open(&path).unwrap();
     let files: i64 = raw
         .query_row("SELECT COUNT(*) FROM transcript_files", [], |row| row.get(0))
@@ -239,6 +251,7 @@ fn a_version_six_database_gets_pinned_jobs_and_the_text_table_and_rereads_its_tr
     let dir = TempDir::new().unwrap();
     let path = dir.path().join("factory.db");
     drop(seeded(&dir));
+    Connection::open(&path).unwrap().execute_batch(UNDO_PROJECT_INTERFACE).unwrap();
     Connection::open(&path)
         .unwrap()
         .execute_batch(
@@ -259,7 +272,7 @@ fn a_version_six_database_gets_pinned_jobs_and_the_text_table_and_rereads_its_tr
         )
         .unwrap();
     let store = Store::open(&path).unwrap();
-    assert_eq!(store.schema_version().unwrap(), 13);
+    assert_eq!(store.schema_version().unwrap(), 14);
     assert_eq!(store.jobs("p1").unwrap(), vec![job(JobStatus::Planning)]);
     let raw = Connection::open(&path).unwrap();
     let files: i64 = raw
@@ -278,6 +291,7 @@ fn a_version_seven_database_keeps_hook_uses_but_stores_each_command_once() {
     let dir = TempDir::new().unwrap();
     let path = dir.path().join("factory.db");
     drop(Store::open(&path).unwrap());
+    Connection::open(&path).unwrap().execute_batch(UNDO_PROJECT_INTERFACE).unwrap();
     Connection::open(&path)
         .unwrap()
         .execute_batch(&format!(
@@ -292,7 +306,7 @@ fn a_version_seven_database_keeps_hook_uses_but_stores_each_command_once() {
             UNDO_HOOK_COMMANDS
         ))
         .unwrap();
-    assert_eq!(Store::open(&path).unwrap().schema_version().unwrap(), 13);
+    assert_eq!(Store::open(&path).unwrap().schema_version().unwrap(), 14);
     let uses = Index::open(&path).unwrap().uses("2026-01-01").unwrap();
     let found: Vec<_> = uses
         .iter()
@@ -311,6 +325,7 @@ fn a_version_eight_database_gets_the_measurement_table_and_keeps_its_data() {
     let dir = TempDir::new().unwrap();
     let path = dir.path().join("factory.db");
     drop(seeded(&dir));
+    Connection::open(&path).unwrap().execute_batch(UNDO_PROJECT_INTERFACE).unwrap();
     Connection::open(&path)
         .unwrap()
         .execute_batch(
@@ -326,7 +341,7 @@ fn a_version_eight_database_gets_the_measurement_table_and_keeps_its_data() {
         )
         .unwrap();
     let store = Store::open(&path).unwrap();
-    assert_eq!(store.schema_version().unwrap(), 13);
+    assert_eq!(store.schema_version().unwrap(), 14);
     assert_eq!(store.jobs("p1").unwrap(), vec![job(JobStatus::Planning)]);
     let files: i64 = Connection::open(&path)
         .unwrap()
@@ -422,7 +437,7 @@ fn a_version_one_database_is_migrated_and_keeps_its_projects_and_jobs() {
     .unwrap();
     drop(raw);
     let store = Store::open(&path).unwrap();
-    assert_eq!(store.schema_version().unwrap(), 13);
+    assert_eq!(store.schema_version().unwrap(), 14);
     assert_eq!(store.projects().unwrap(), vec![project()]);
     assert_eq!(store.jobs("p1").unwrap(), vec![job(JobStatus::Planning)]);
     let recent = store.recent_projects().unwrap();
@@ -463,6 +478,7 @@ fn a_version_nine_database_gets_the_permission_mode_column_and_keeps_its_agents(
     let dir = TempDir::new().unwrap();
     let path = dir.path().join("factory.db");
     drop(seeded(&dir));
+    Connection::open(&path).unwrap().execute_batch(UNDO_PROJECT_INTERFACE).unwrap();
     Connection::open(&path)
         .unwrap()
         .execute_batch(
@@ -476,7 +492,7 @@ fn a_version_nine_database_gets_the_permission_mode_column_and_keeps_its_agents(
         )
         .unwrap();
     let store = Store::open(&path).unwrap();
-    assert_eq!(store.schema_version().unwrap(), 13);
+    assert_eq!(store.schema_version().unwrap(), 14);
     assert_eq!(store.agents("j1").unwrap(), vec![agent()]);
 }
 
@@ -522,6 +538,7 @@ fn a_version_ten_database_gets_the_account_tables_and_keeps_its_jobs() {
     let dir = TempDir::new().unwrap();
     let path = dir.path().join("factory.db");
     drop(seeded(&dir));
+    Connection::open(&path).unwrap().execute_batch(UNDO_PROJECT_INTERFACE).unwrap();
     Connection::open(&path)
         .unwrap()
         .execute_batch(
@@ -534,7 +551,7 @@ fn a_version_ten_database_gets_the_account_tables_and_keeps_its_jobs() {
         )
         .unwrap();
     let store = Store::open(&path).unwrap();
-    assert_eq!(store.schema_version().unwrap(), 13);
+    assert_eq!(store.schema_version().unwrap(), 14);
     assert_eq!(store.jobs("p1").unwrap(), vec![job(JobStatus::Planning)]);
     assert_eq!(store.accounts().unwrap(), vec![]);
 }
@@ -597,4 +614,54 @@ fn a_job_keeps_its_view_and_a_pending_prompt_stays_until_cleared() {
     assert_eq!(store.pending_prompt("j1").unwrap(), None);
     store.set_job_view("j1", "chat").unwrap();
     assert_eq!(store.jobs("p1").unwrap()[0].view, "chat");
+}
+
+#[test]
+fn project_interface_a_version_thirteen_database_gets_the_project_and_job_columns_with_defaults() {
+    let dir = TempDir::new().unwrap();
+    let path = dir.path().join("factory.db");
+    drop(seeded(&dir));
+    Connection::open(&path)
+        .unwrap()
+        .execute_batch(&format!("{UNDO_PROJECT_INTERFACE}PRAGMA user_version = 13;"))
+        .unwrap();
+    let store = Store::open(&path).unwrap();
+    assert_eq!(store.schema_version().unwrap(), 14);
+    assert_eq!(store.jobs("p1").unwrap(), vec![job(JobStatus::Planning)]);
+    assert_eq!(store.recent_projects().unwrap()[0].interface_mode, None);
+}
+
+#[test]
+fn project_interface_a_removed_project_leaves_the_recent_list_but_keeps_its_jobs_and_mode() {
+    let dir = TempDir::new().unwrap();
+    let path = dir.path().join("factory.db");
+    let store = seeded(&dir);
+    store.set_project_interface("p1", Some("cli")).unwrap();
+    store.set_project_removed("p1", true).unwrap();
+    drop(store);
+    let store = Store::open(&path).unwrap();
+    assert!(store.recent_projects().unwrap().is_empty());
+    assert_eq!(store.projects().unwrap(), vec![project()]);
+    assert_eq!(store.jobs("p1").unwrap().len(), 1);
+    store.set_project_removed("p1", false).unwrap();
+    assert_eq!(store.recent_projects().unwrap()[0].interface_mode.as_deref(), Some("cli"));
+    store.set_project_interface("p1", None).unwrap();
+    assert_eq!(store.recent_projects().unwrap()[0].interface_mode, None);
+}
+
+#[test]
+fn project_interface_a_job_keeps_its_workspace_and_factory_settings() {
+    let dir = TempDir::new().unwrap();
+    let path = dir.path().join("factory.db");
+    let store = Store::open(&path).unwrap();
+    store.add_project(&project()).unwrap();
+    let sandbox = Job {
+        workspace: "sandbox".into(),
+        require_plan_approval: false,
+        auto_merge: true,
+        ..job(JobStatus::Planning)
+    };
+    store.add_job(&sandbox).unwrap();
+    drop(store);
+    assert_eq!(Store::open(&path).unwrap().jobs("p1").unwrap(), vec![sandbox]);
 }

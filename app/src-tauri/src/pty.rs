@@ -253,6 +253,10 @@ impl PtyHub {
         }
     }
 
+    pub fn is_open(&self, agent_id: &str) -> bool {
+        self.terminals.lock().unwrap().contains_key(agent_id)
+    }
+
     pub fn is_empty(&self) -> bool {
         self.terminals.lock().unwrap().is_empty()
     }

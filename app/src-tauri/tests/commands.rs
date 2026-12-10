@@ -8,7 +8,10 @@ use std::sync::{Arc, Mutex};
 use std::thread::sleep;
 use std::time::Duration;
 
-use factory_lib::commands::{title_from, Core, Emit, JobMode, JobView, NewJob, Notice, Paths, Scope};
+use factory_lib::commands::{
+    title_from, Core, Emit, InterfaceMode, JobMode, JobView, NewJob, Notice, Paths, Scope,
+};
+use factory_lib::pty::PtyHub;
 use factory_lib::permission::Decision;
 use factory_lib::protocol::StreamEvent;
 use factory_lib::worktree::{MergeForecast, MergeOutcome};
@@ -95,6 +98,8 @@ fn new_job(fixture: &Fixture, mode: JobMode) -> String {
             effort: None,
             permission_mode: None,
             view: JobView::Chat,
+            require_plan_approval: true,
+            auto_merge: false,
         })
         .unwrap()
         .id
@@ -282,7 +287,7 @@ fn a_solo_session_runs_from_the_dialog_to_a_branch_with_the_agents_commit() {
     assert!(approved.contains("claude-sonnet-5-5"), "{approved}");
     wait_for_status(&fixture.core, &job_id, "done");
 
-    let outcome = fixture.core.merge_job(&job_id).unwrap();
+    let outcome = fixture.core.merge_job(&job_id, false).unwrap();
     assert!(
         matches!(outcome, MergeOutcome::Merged { .. }),
         "{outcome:?}"
@@ -313,7 +318,7 @@ fn a_done_job_forecasts_its_merge_and_a_merged_job_is_cleaned_up_on_request() {
     assert!(!fixture.repo.join("login.txt").exists());
     assert!(fixture.core.clean_up_job(&job_id).is_err());
 
-    fixture.core.merge_job(&job_id).unwrap();
+    fixture.core.merge_job(&job_id, false).unwrap();
     assert_eq!(listed(&fixture.core, &job_id).unwrap()["cleaned_up"], false);
     fixture.core.clean_up_job(&job_id).unwrap();
 
@@ -356,7 +361,7 @@ fn job_changes_lists_the_branch_files_until_the_job_is_cleaned_up() {
     plan_ready(&fixture, &job_id, "claude-sonnet-5-5", "medium");
     fixture.core.approve_plan(&job_id).unwrap();
     wait_for_status(&fixture.core, &job_id, "done");
-    fixture.core.merge_job(&job_id).unwrap();
+    fixture.core.merge_job(&job_id, false).unwrap();
     fixture.core.clean_up_job(&job_id).unwrap();
     let refused = fixture
         .core
@@ -498,7 +503,7 @@ fn merging_a_job_stops_its_lead_process() {
         .collect();
     assert!(!leads.is_empty());
 
-    let outcome = fixture.core.merge_job(&job_id).unwrap();
+    let outcome = fixture.core.merge_job(&job_id, false).unwrap();
     assert!(
         matches!(outcome, MergeOutcome::Merged { .. }),
         "{outcome:?}"
@@ -550,7 +555,7 @@ fn an_interrupted_lead_turn_while_building_leaves_the_lead_waiting_and_the_job_b
         (results(&fixture.notices) == 2).then_some(())
     });
     assert_eq!(status_of(&fixture.core, &job_id), "building");
-    assert!(fixture.core.merge_job(&job_id).is_err());
+    assert!(fixture.core.merge_job(&job_id, false).is_err());
     assert_eq!(agents(&fixture.core, &job_id)[0]["status"], "waiting");
 
     fixture.core.send_message(&lead_id, "go on").unwrap();
@@ -670,7 +675,7 @@ fn a_team_session_runs_with_a_worker_up_to_a_branch_with_both_commits() {
     assert!(approved.contains("--resume"), "{approved}");
     wait_for_status(&fixture.core, &job_id, "done");
 
-    let outcome = fixture.core.merge_job(&job_id).unwrap();
+    let outcome = fixture.core.merge_job(&job_id, false).unwrap();
     assert!(
         matches!(outcome, MergeOutcome::Merged { .. }),
         "{outcome:?}"
@@ -829,6 +834,8 @@ fn a_session_without_a_prompt_is_refused() {
             effort: None,
             permission_mode: None,
             view: JobView::Chat,
+            require_plan_approval: true,
+            auto_merge: false,
         })
         .unwrap_err();
     assert!(error.to_string().contains("prompt"), "{error}");
@@ -860,6 +867,8 @@ fn a_new_session_gets_a_short_title_and_branch_from_a_small_model() {
             effort: None,
             permission_mode: None,
             view: JobView::Chat,
+            require_plan_approval: true,
+            auto_merge: false,
         })
         .unwrap()
         .id;
@@ -933,6 +942,8 @@ fn a_new_job_without_a_mode_runs_in_auto() {
     let job: NewJob =
         serde_json::from_value(json!({"project_path": "/p", "prompt": "Add login"})).unwrap();
     assert_eq!(job.mode, JobMode::Auto);
+    assert!(job.require_plan_approval);
+    assert!(!job.auto_merge);
 }
 
 #[test]
@@ -959,6 +970,8 @@ fn a_plain_folder_is_initialised_and_listed_newest_first() {
                 effort: None,
                 permission_mode: None,
                 view: JobView::Chat,
+                require_plan_approval: true,
+                auto_merge: false,
             })
             .unwrap()
     };
@@ -968,7 +981,7 @@ fn a_plain_folder_is_initialised_and_listed_newest_first() {
         git(plain.path(), &["log", "--format=%s"]).trim(),
         "Initial commit"
     );
-    let projects = serde_json::to_value(fixture.core.list_projects().unwrap()).unwrap();
+    let projects = serde_json::to_value(fixture.core.list_projects(&quiet_terminals()).unwrap()).unwrap();
     let paths: Vec<&str> = projects
         .as_array()
         .unwrap()
@@ -1018,7 +1031,7 @@ fn context_usage_of_a_stopped_lead_falls_back_to_its_newest_transcript_message()
     plan_ready(&fixture, &job, "claude-sonnet-5-5", "medium");
     fixture.core.approve_plan(&job).unwrap();
     wait_for_status(&fixture.core, &job, "done");
-    fixture.core.merge_job(&job).unwrap();
+    fixture.core.merge_job(&job, false).unwrap();
     assert_eq!(
         fixture.core.context_usage(id).unwrap(),
         json!({"categories": [], "totalTokens": 5010, "maxTokens": 0})
@@ -1358,6 +1371,8 @@ fn a_new_job_starts_its_lead_in_the_chosen_permission_mode() {
             effort: None,
             permission_mode: Some("plan".into()),
             view: JobView::Chat,
+            require_plan_approval: true,
+            auto_merge: false,
         })
         .unwrap()
         .id;
@@ -1423,7 +1438,7 @@ fn resume_command_names_the_newest_lead_and_refuses_a_cleaned_up_session() {
     plan_ready(&fixture, &job_id, "claude-sonnet-5-5", "medium");
     fixture.core.approve_plan(&job_id).unwrap();
     wait_for_status(&fixture.core, &job_id, "done");
-    fixture.core.merge_job(&job_id).unwrap();
+    fixture.core.merge_job(&job_id, false).unwrap();
     let builder = agents(&fixture.core, &job_id).remove(0);
 
     let resume = serde_json::to_value(fixture.core.resume_command(&job_id).unwrap()).unwrap();
@@ -1547,6 +1562,8 @@ fn a_terminal_job_records_its_lead_without_spawning_it() {
             effort: None,
             permission_mode: None,
             view: JobView::Terminal,
+            require_plan_approval: true,
+            auto_merge: false,
         })
         .unwrap()
         .id;
@@ -1601,6 +1618,8 @@ fn closing_a_job_terminal_ends_the_lead_process_of_its_terminal_session() {
             effort: None,
             permission_mode: None,
             view: JobView::Terminal,
+            require_plan_approval: true,
+            auto_merge: false,
         })
         .unwrap()
         .id;
@@ -1615,4 +1634,149 @@ fn closing_a_job_terminal_ends_the_lead_process_of_its_terminal_session() {
     assert!(terminals.write(&lead, "x").is_ok());
     fixture.core.close_job_terminal(&terminals, &job_id).unwrap();
     assert!(terminals.write(&lead, "x").is_err());
+}
+
+const LOCKED: &str = "Close active sessions in this project to switch between Chat and CLI";
+
+fn quiet_terminals() -> PtyHub {
+    PtyHub::new(Arc::new(|_| {}))
+}
+
+fn project_row(core: &Core, terminals: &PtyHub, path: &Path) -> Option<Value> {
+    let projects = serde_json::to_value(core.list_projects(terminals).unwrap()).unwrap();
+    projects
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|project| project["path"] == path.to_str().unwrap())
+        .cloned()
+}
+
+#[test]
+fn project_interface_added_folder_is_listed_and_a_removed_one_is_hidden_with_its_sessions_kept() {
+    let fixture = fixture();
+    let terminals = quiet_terminals();
+    let plain = TempDir::new().unwrap();
+    fixture.core.add_project(plain.path()).unwrap();
+    let row = project_row(&fixture.core, &terminals, plain.path()).unwrap();
+    assert_eq!(row["name"], plain.path().file_name().unwrap().to_str().unwrap());
+    assert!(row["last_used"].as_i64().unwrap() > 0);
+    assert_eq!(row["interface_mode"], Value::Null);
+    assert_eq!(row["is_git"], false);
+    assert_eq!(row["busy"], false);
+    assert!(!plain.path().join(".git").exists());
+
+    let job_id = fixture
+        .core
+        .create_job(NewJob {
+            account_id: None,
+            project_path: fixture.repo.clone(),
+            prompt: "Add login".into(),
+            mode: JobMode::Solo,
+            model: None,
+            effort: None,
+            permission_mode: None,
+            view: JobView::Chat,
+            require_plan_approval: false,
+            auto_merge: true,
+        })
+        .unwrap()
+        .id;
+    let job = listed(&fixture.core, &job_id).unwrap();
+    assert_eq!(job["workspace"], "worktree");
+    assert_eq!(job["require_plan_approval"], false);
+    assert_eq!(job["auto_merge"], true);
+    let repo = project_row(&fixture.core, &terminals, &fixture.repo).unwrap();
+    assert_eq!(repo["is_git"], true);
+    assert_eq!(repo["busy"], true);
+
+    fixture.core.remove_project(&fixture.repo).unwrap();
+    assert!(project_row(&fixture.core, &terminals, &fixture.repo).is_none());
+    assert!(listed(&fixture.core, &job_id).is_some());
+
+    fixture.core.add_project(&fixture.repo).unwrap();
+    fixture.core.add_project(&fixture.repo).unwrap();
+    let projects = serde_json::to_value(fixture.core.list_projects(&terminals).unwrap()).unwrap();
+    let repos = projects
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|project| project["path"] == fixture.repo.to_str().unwrap())
+        .count();
+    assert_eq!(repos, 1);
+}
+
+#[test]
+fn project_interface_is_refused_while_a_session_is_open_or_its_terminal_lives() {
+    let fixture = fixture();
+    let terminals = quiet_terminals();
+    let busy = |terminals: &PtyHub| project_row(&fixture.core, terminals, &fixture.repo).unwrap()["busy"].clone();
+    let job_id = new_job(&fixture, JobMode::Solo);
+    assert_eq!(busy(&terminals), true);
+    let refused = fixture
+        .core
+        .set_project_interface(&terminals, &fixture.repo, Some(InterfaceMode::Cli))
+        .unwrap_err();
+    assert_eq!(refused.to_string(), LOCKED);
+    assert_eq!(
+        project_row(&fixture.core, &terminals, &fixture.repo).unwrap()["interface_mode"],
+        Value::Null
+    );
+
+    wait_for_echo(&fixture.notices, "Add login");
+    plan_ready(&fixture, &job_id, "claude-sonnet-5-5", "medium");
+    assert_eq!(busy(&terminals), true);
+    fixture.core.approve_plan(&job_id).unwrap();
+    wait_for_status(&fixture.core, &job_id, "done");
+    assert_eq!(busy(&terminals), false);
+    fixture
+        .core
+        .set_project_interface(&terminals, &fixture.repo, Some(InterfaceMode::Cli))
+        .unwrap();
+    assert_eq!(
+        project_row(&fixture.core, &terminals, &fixture.repo).unwrap()["interface_mode"],
+        "cli"
+    );
+
+    let lead = agents(&fixture.core, &job_id)[0]["id"].as_str().unwrap().to_string();
+    terminals
+        .open(&lead, 80, 24, || {
+            let mut command = Command::new("/bin/sh");
+            command.args(["-c", "sleep 30"]);
+            Ok::<_, std::io::Error>(command)
+        })
+        .unwrap();
+    assert_eq!(busy(&terminals), true);
+    let refused = fixture
+        .core
+        .set_project_interface(&terminals, &fixture.repo, None)
+        .unwrap_err();
+    assert_eq!(refused.to_string(), LOCKED);
+
+    terminals.close(&lead).unwrap();
+    assert_eq!(busy(&terminals), false);
+    fixture.core.set_project_interface(&terminals, &fixture.repo, None).unwrap();
+    assert_eq!(
+        project_row(&fixture.core, &terminals, &fixture.repo).unwrap()["interface_mode"],
+        Value::Null
+    );
+    fixture
+        .core
+        .set_project_interface(&terminals, &fixture.repo, Some(InterfaceMode::Chat))
+        .unwrap();
+    assert_eq!(
+        project_row(&fixture.core, &terminals, &fixture.repo).unwrap()["interface_mode"],
+        "chat"
+    );
+}
+
+#[test]
+fn project_interface_of_an_unknown_folder_is_refused() {
+    let fixture = fixture();
+    let unknown = TempDir::new().unwrap();
+    assert!(fixture
+        .core
+        .set_project_interface(&quiet_terminals(), unknown.path(), Some(InterfaceMode::Cli))
+        .is_err());
+    assert!(fixture.core.remove_project(unknown.path()).is_err());
 }
