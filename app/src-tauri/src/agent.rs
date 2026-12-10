@@ -564,6 +564,16 @@ pub fn interactive_command(
     Ok(command)
 }
 
+pub fn shell_command(cwd: &Path, env: &Env) -> Command {
+    let shell = env
+        .get("SHELL")
+        .filter(|shell| !shell.is_empty())
+        .map_or("/bin/zsh", String::as_str);
+    let mut command = Command::new(shell);
+    command.arg("-l").current_dir(cwd);
+    command
+}
+
 impl Process {
     fn start(
         spec: &AgentSpec,

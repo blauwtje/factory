@@ -278,18 +278,13 @@ fn paths_compare_case_insensitively_on_windows() {
 }
 
 #[test]
-fn a_plain_folder_becomes_a_repo_with_an_empty_first_commit() {
+fn a_plain_folder_stays_without_git() {
     let _env = identity();
     let dir = TempDir::new().unwrap();
-    assert!(ensure_repo(dir.path()).unwrap());
-    assert_eq!(
-        git(dir.path(), &["log", "--format=%s"]).trim(),
-        "Initial commit"
-    );
-    assert_eq!(
-        git(dir.path(), &["rev-list", "--count", "HEAD"]).trim(),
-        "1"
-    );
+    fs::write(dir.path().join("notes.txt"), "notes\n").unwrap();
+    assert!(!ensure_repo(dir.path()).unwrap());
+    assert!(!dir.path().join(".git").exists());
+    assert_eq!(fs::read_to_string(dir.path().join("notes.txt")).unwrap(), "notes\n");
 }
 
 #[test]
@@ -317,8 +312,10 @@ fn a_repo_with_history_is_left_alone() {
 }
 
 #[test]
-fn a_plain_folder_becomes_a_repo_without_a_git_identity() {
+fn a_repo_without_commits_gets_the_first_commit_without_a_git_identity() {
     let _env = identity();
+    let dir = TempDir::new().unwrap();
+    git(dir.path(), &["init", "-q"]);
     for key in [
         "GIT_AUTHOR_NAME",
         "GIT_AUTHOR_EMAIL",
@@ -332,7 +329,6 @@ fn a_plain_folder_becomes_a_repo_without_a_git_identity() {
     std::env::set_var("GIT_CONFIG_COUNT", "1");
     std::env::set_var("GIT_CONFIG_KEY_0", "user.useConfigOnly");
     std::env::set_var("GIT_CONFIG_VALUE_0", "true");
-    let dir = TempDir::new().unwrap();
     let result = ensure_repo(dir.path());
     for key in [
         "GIT_CONFIG_GLOBAL",

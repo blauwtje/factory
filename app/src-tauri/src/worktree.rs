@@ -120,7 +120,9 @@ pub fn ensure_repo(path: &Path) -> Result<bool, WorktreeError> {
     if git(path, &["rev-parse", "--verify", "--quiet", "HEAD"]).is_ok() {
         return Ok(false);
     }
-    git(path, &["init", "-q"])?;
+    if git(path, &["rev-parse", "--git-dir"]).is_err() {
+        return Ok(false);
+    }
     let commit = git(
         path,
         &[

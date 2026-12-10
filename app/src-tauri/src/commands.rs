@@ -126,6 +126,13 @@ impl InterfaceMode {
 
 const INTERFACE_LOCKED: &str = "Close active sessions in this project to switch between Chat and CLI";
 const WORKTREE_WORKSPACE: &str = "worktree";
+const DIRECT_WORKSPACE: &str = "direct";
+const SHELL_ROLE: &str = "shell";
+const SHELL_TITLE: &str = "Terminal";
+const NO_GIT: &str = "a session in a folder without git has no branch to diff or merge";
+const NO_SANDBOX: &str = "Factory in a folder without git needs the copy-sandbox";
+const SHELL_SOLO_ONLY: &str = "a plain shell runs only in a Normal session";
+const SHELL_STAYS: &str = "a plain shell session cannot switch views";
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(tag = "kind", rename_all = "lowercase")]
@@ -642,7 +649,7 @@ impl Core {
     }
 
     fn needs_reply(&self, job: &Job, agents: &[store::Agent]) -> bool {
-        if job.archived {
+        if job.archived || job.view == JobView::Shell.as_str() {
             return false;
         }
         if job.status == JobStatus::AwaitingApproval || self.has_open_requests(&job.id, agents) {
@@ -1182,16 +1189,39 @@ impl Core {
     }
 
     pub fn create_job(self: &Arc<Self>, new: NewJob) -> Result<CreatedJob, CoreError> {
-        if new.prompt.trim().is_empty() {
+        let shell = new.view == JobView::Shell;
+        if new.prompt.trim().is_empty() && !shell {
             return invalid("a session needs a prompt");
         }
-        let title = title_from(&new.prompt);
-        let initialized = worktree::ensure_repo(&new.project_path)?;
+        if shell && new.mode != JobMode::Solo {
+            return invalid(SHELL_SOLO_ONLY);
+        }
+        if !new.project_path.is_dir() {
+            return invalid(format!("{} is not a folder", new.project_path.display()));
+        }
+        let git = is_git(&new.project_path);
+        if !git && new.mode != JobMode::Solo {
+            return invalid(NO_SANDBOX);
+        }
+        let title = match title_from(&new.prompt) {
+            title if title.is_empty() => SHELL_TITLE.into(),
+            title => title,
+        };
+        let initialized = git && worktree::ensure_repo(&new.project_path)?;
         let project = self.project(&new.project_path)?;
         let account = self.account_for(&new.project_path, new.account_id.as_deref())?;
         let id = Uuid::new_v4().to_string();
         let slug = slug(&title, &id);
-        let worktree = worktree::job_worktree(&self.paths.local, &project.path, &slug)?;
+        let (worktree, workspace) = match git {
+            true => (
+                worktree::job_worktree(&self.paths.local, &project.path, &slug)?,
+                WORKTREE_WORKSPACE,
+            ),
+            false => (
+                Worktree { path: project.path.clone(), branch: String::new() },
+                DIRECT_WORKSPACE,
+            ),
+        };
         let job = Job {
             id: id.clone(),
             project_id: project.id,
@@ -1204,7 +1234,7 @@ impl Core {
             archived: false,
             pinned: false,
             view: new.view.as_str().into(),
-            workspace: WORKTREE_WORKSPACE.into(),
+            workspace: workspace.into(),
             require_plan_approval: new.require_plan_approval,
             auto_merge: new.auto_merge,
         };
@@ -1213,7 +1243,7 @@ impl Core {
         let lead = store::Agent {
             id: Uuid::new_v4().to_string(),
             job_id: id.clone(),
-            role: new.mode.lead_role().into(),
+            role: if shell { SHELL_ROLE } else { new.mode.lead_role() }.into(),
             name: LEAD_NAME.into(),
             kind: LEAD_KIND.into(),
             model: new.model.unwrap_or_else(|| DEFAULT_MODEL.into()),
@@ -1223,9 +1253,13 @@ impl Core {
             cli_version: String::new(),
             session_id: Uuid::new_v4().to_string(),
             worktree: worktree.path.clone(),
-            status: if new.view == JobView::Terminal { "waiting" } else { "running" }.into(),
+            status: if new.view == JobView::Chat { "running" } else { "waiting" }.into(),
             permission_mode: new.permission_mode.unwrap_or_default(),
         };
+        if shell {
+            self.store().add_agent(&lead)?;
+            return Ok(CreatedJob { id, initialized });
+        }
         let lead_id = lead.id.clone();
         let started = self.start(&job, worktree, lead, false);
         let running = started.inspect_err(|error| self.fail(&job.id, &error.to_string()))?;
@@ -1254,7 +1288,8 @@ impl Core {
             let _ = self.store().set_job_title(job_id, &title);
         }
         let base = kebab(&name.branch);
-        if let (false, Ok(running)) = (base.is_empty(), self.running(job_id)) {
+        let renamable = !base.is_empty() && !job.branch.is_empty();
+        if let (true, Ok(running)) = (renamable, self.running(job_id)) {
             let suffixed = format!("factory/{base}-{}", &job_id[..SLUG_SUFFIX_CHARS]);
             let renamed = [format!("factory/{base}"), suffixed]
                 .into_iter()
@@ -1433,6 +1468,9 @@ impl Core {
         if job.mode != JobMode::Solo.as_str() {
             return invalid("the orchestrator stays in chat");
         }
+        if view == JobView::Shell || job.view == JobView::Shell.as_str() {
+            return invalid(SHELL_STAYS);
+        }
         let agents = self.store().agents(job_id)?;
         let Some(lead) = agents.iter().rfind(|agent| agent.kind == LEAD_KIND) else {
             return invalid(format!("job {job_id:?} has no lead"));
@@ -1486,6 +1524,9 @@ impl Core {
 
     fn terminal_command(self: &Arc<Self>, agent_id: &str) -> Result<std::process::Command, CoreError> {
         let (job, row) = self.agent(agent_id)?;
+        if job.view == JobView::Shell.as_str() {
+            return Ok(agent::shell_command(&row.worktree, &system_env()));
+        }
         let running = match self.running(&job.id) {
             Ok(running) => running,
             Err(_) => {
@@ -1763,7 +1804,7 @@ impl Core {
 
     /// `overwrite` applies to sandbox jobs only; a worktree job ignores it.
     pub fn merge_job(&self, job_id: &str, _overwrite: bool) -> Result<MergeOutcome, CoreError> {
-        let (project, job) = self.job(job_id)?;
+        let (project, job) = self.git_job(job_id)?;
         if job.status != JobStatus::Done {
             return invalid(format!("job {job_id:?} is not done"));
         }
@@ -1780,7 +1821,7 @@ impl Core {
     }
 
     pub fn merge_forecast(&self, job_id: &str) -> Result<MergeForecast, CoreError> {
-        let (project, job) = self.job(job_id)?;
+        let (project, job) = self.git_job(job_id)?;
         if job.status != JobStatus::Done {
             return invalid(format!("job {job_id:?} is not done"));
         }
@@ -1808,7 +1849,7 @@ impl Core {
     }
 
     pub fn job_changes(&self, job_id: &str, scope: &Scope) -> Result<Vec<FileChange>, CoreError> {
-        let (project, job) = self.job(job_id)?;
+        let (project, job) = self.git_job(job_id)?;
         let agents = self.store().agents(job_id)?;
         if cleaned_up(&job, &agents) {
             return invalid(format!("job {job_id:?} is cleaned up"));
@@ -1834,6 +1875,9 @@ impl Core {
 
     pub fn job_overlaps(&self, job_id: &str) -> Result<Vec<Overlap>, CoreError> {
         let (project, job) = self.job(job_id)?;
+        if job.workspace == DIRECT_WORKSPACE {
+            return Ok(Vec::new());
+        }
         let mut overlaps = Vec::new();
         for (_, other) in self.jobs()?.into_iter().filter(|(other_project, other)| {
             other_project.id == project.id
@@ -1855,18 +1899,26 @@ impl Core {
     }
 
     pub fn job_commits(&self, job_id: &str) -> Result<Vec<CommitRow>, CoreError> {
-        let (project, job) = self.job(job_id)?;
+        let (project, job) = self.git_job(job_id)?;
         let slug = job.branch.trim_start_matches("factory/");
         Ok(worktree::branch_commits(&project.path, slug)?)
     }
 
     pub fn clean_up_job(&self, job_id: &str) -> Result<(), CoreError> {
-        let (project, job) = self.job(job_id)?;
+        let (project, job) = self.git_job(job_id)?;
         if job.status != JobStatus::Merged {
             return invalid(format!("job {job_id:?} is not merged"));
         }
         let worktrees = self.job_worktrees(&job)?;
         Ok(worktree::clean_up(&project.path, &worktrees)?)
+    }
+
+    fn git_job(&self, job_id: &str) -> Result<(Project, Job), CoreError> {
+        let (project, job) = self.job(job_id)?;
+        if job.workspace == DIRECT_WORKSPACE {
+            return invalid(NO_GIT);
+        }
+        Ok((project, job))
     }
 
     fn job_worktrees(&self, job: &Job) -> Result<Vec<Worktree>, CoreError> {
@@ -1924,8 +1976,10 @@ impl Core {
         if let Some(lead) = running.and_then(|running| running.lead.clone()) {
             lead.lock().unwrap().agent.stop()?;
         }
-        let worktrees = self.job_worktrees(&job)?;
-        worktree::delete(&project.path, &worktrees)?;
+        if job.workspace != DIRECT_WORKSPACE {
+            let worktrees = self.job_worktrees(&job)?;
+            worktree::delete(&project.path, &worktrees)?;
+        }
         self.store().delete_job(job_id)?;
         match fs::remove_dir_all(self.paths.data.join("jobs").join(job_id)) {
             Err(error) if error.kind() != std::io::ErrorKind::NotFound => Err(error.into()),
@@ -1949,6 +2003,9 @@ impl Core {
     }
 
     fn resume_job(self: &Arc<Self>, job: &Job) -> Result<(), CoreError> {
+        if job.view == JobView::Shell.as_str() {
+            return Ok(());
+        }
         let agents = self.list_agents(&job.id)?;
         let lead = agents.into_iter().rfind(|agent| {
             agent.kind == LEAD_KIND && !matches!(agent.status.as_str(), "done" | "failed")

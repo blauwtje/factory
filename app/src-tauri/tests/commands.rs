@@ -947,7 +947,7 @@ fn a_new_job_without_a_mode_runs_in_auto() {
 }
 
 #[test]
-fn a_plain_folder_is_initialised_and_listed_newest_first() {
+fn a_plain_folder_is_not_initialised_and_is_listed_newest_first() {
     for (key, value) in [
         ("GIT_AUTHOR_NAME", "Test"),
         ("GIT_AUTHOR_EMAIL", "test@example.com"),
@@ -976,11 +976,8 @@ fn a_plain_folder_is_initialised_and_listed_newest_first() {
             .unwrap()
     };
     assert!(!start(&fixture.repo).initialized);
-    assert!(start(plain.path()).initialized);
-    assert_eq!(
-        git(plain.path(), &["log", "--format=%s"]).trim(),
-        "Initial commit"
-    );
+    assert!(!start(plain.path()).initialized);
+    assert!(!plain.path().join(".git").exists());
     let projects = serde_json::to_value(fixture.core.list_projects(&quiet_terminals()).unwrap()).unwrap();
     let paths: Vec<&str> = projects
         .as_array()
@@ -1826,4 +1823,137 @@ fn project_interface_of_an_unknown_folder_is_refused() {
         .set_project_interface(&quiet_terminals(), unknown.path(), Some(InterfaceMode::Cli))
         .is_err());
     assert!(fixture.core.remove_project(unknown.path()).is_err());
+}
+
+const NO_GIT: &str = "a session in a folder without git has no branch to diff or merge";
+
+fn plain_job(fixture: &Fixture, path: &Path, mode: JobMode, view: JobView, prompt: &str) -> Result<String, String> {
+    fixture
+        .core
+        .create_job(NewJob {
+            account_id: None,
+            project_path: path.into(),
+            prompt: prompt.into(),
+            mode,
+            model: None,
+            effort: None,
+            permission_mode: None,
+            view,
+            require_plan_approval: true,
+            auto_merge: false,
+        })
+        .map(|created| created.id)
+        .map_err(|error| error.to_string())
+}
+
+#[test]
+fn a_plain_folder_normal_session_runs_in_the_folder_without_a_branch_and_refuses_diff_and_merge() {
+    let fixture = fixture();
+    let plain = TempDir::new().unwrap();
+    fs::write(plain.path().join("notes.txt"), "notes\n").unwrap();
+    let job_id = plain_job(&fixture, plain.path(), JobMode::Solo, JobView::Chat, "Add login").unwrap();
+    let row = listed(&fixture.core, &job_id).unwrap();
+    assert_eq!(row["workspace"], "direct");
+    assert_eq!(row["branch"], "");
+    let lead = agents(&fixture.core, &job_id).remove(0);
+    assert_eq!(lead["worktree"], plain.path().to_str().unwrap());
+    wait_for("the first turn", || (results(&fixture.notices) >= 1).then_some(()));
+    assert!(!plain.path().join(".git").exists());
+
+    let refused = [
+        fixture.core.job_changes(&job_id, &Scope::Branch).map(drop),
+        fixture.core.job_changes(&job_id, &Scope::Uncommitted).map(drop),
+        fixture.core.job_commits(&job_id).map(drop),
+        fixture.core.merge_forecast(&job_id).map(drop),
+        fixture.core.merge_job(&job_id, false).map(drop),
+    ];
+    for result in refused {
+        assert_eq!(result.unwrap_err().to_string(), NO_GIT);
+    }
+    assert!(fixture.core.job_overlaps(&job_id).unwrap().is_empty());
+
+    fixture.core.delete_job(&job_id).unwrap();
+    assert!(listed(&fixture.core, &job_id).is_none());
+    assert_eq!(fs::read_to_string(plain.path().join("notes.txt")).unwrap(), "notes\n");
+    assert!(!plain.path().join(".git").exists());
+}
+
+#[test]
+fn a_plain_folder_refuses_factory_until_the_copy_sandbox_exists() {
+    let fixture = fixture();
+    let plain = TempDir::new().unwrap();
+    for mode in [JobMode::Auto, JobMode::Team] {
+        let error = plain_job(&fixture, plain.path(), mode, JobView::Chat, "Add login").unwrap_err();
+        assert_eq!(error, "Factory in a folder without git needs the copy-sandbox");
+    }
+    assert!(fixture.core.list_jobs().unwrap().is_empty());
+    assert!(!plain.path().join(".git").exists());
+}
+
+#[test]
+fn shell_session_runs_the_login_shell_in_its_workspace_and_never_claude() {
+    let fixture = fixture();
+    let terminals = quiet_terminals();
+    let bin = TempDir::new().unwrap();
+    let shell = bin.path().join("stub-shell");
+    fs::write(&shell, "#!/bin/sh\necho \"args:$*\"\necho \"cwd:$(pwd -P)\"\nexec sleep 30\n").unwrap();
+    fs::set_permissions(&shell, fs::Permissions::from_mode(0o755)).unwrap();
+    std::env::set_var("SHELL", &shell);
+
+    let job_id = plain_job(&fixture, &fixture.repo, JobMode::Solo, JobView::Shell, "").unwrap();
+    let row = listed(&fixture.core, &job_id).unwrap();
+    assert_eq!(row["view"], "shell");
+    assert_eq!(row["workspace"], "worktree");
+    assert_eq!(row["active"], false);
+    assert_eq!(row["failed"], false);
+    assert_eq!(row["needs_reply"], false);
+    let rows = agents(&fixture.core, &job_id);
+    assert_eq!(rows.len(), 1);
+    let lead = &rows[0];
+    assert_eq!(lead["kind"], "lead");
+    assert_eq!(lead["role"], "shell");
+    assert_eq!(lead["status"], "waiting");
+    assert_eq!(lead["cli_version"], "");
+    let lead_id = lead["id"].as_str().unwrap();
+    assert!(!fixture.core.resume_command(&job_id).unwrap().running);
+
+    fixture.core.terminal_open(&terminals, lead_id, 80, 24).unwrap();
+    let workspace = fs::canonicalize(lead["worktree"].as_str().unwrap()).unwrap();
+    let replay = wait_for("the shell output", || {
+        let replay = fixture.core.terminal_open(&terminals, lead_id, 80, 24).unwrap().replay;
+        replay.contains("cwd:").then_some(replay)
+    });
+    assert!(replay.contains("args:-l"), "{replay}");
+    assert!(replay.contains(&format!("cwd:{}", workspace.display())), "{replay}");
+    assert!(!fixture.core.resume_command(&job_id).unwrap().running);
+    assert!(fixture.core.send_message(lead_id, "hello").is_err());
+    let row = listed(&fixture.core, &job_id).unwrap();
+    assert_eq!((&row["failed"], &row["needs_reply"]), (&json!(false), &json!(false)));
+
+    let (emit, _) = collecting();
+    let reopened = Core::open(fixture.paths.clone(), emit).unwrap();
+    assert!(reopened.resume().is_empty());
+    assert!(!reopened.resume_command(&job_id).unwrap().running);
+    let row = listed(&reopened, &job_id).unwrap();
+    assert_eq!((&row["failed"], &row["needs_reply"]), (&json!(false), &json!(false)));
+    terminals.close(lead_id).unwrap();
+}
+
+#[test]
+fn shell_session_is_refused_for_factory_jobs_and_view_switches() {
+    let fixture = fixture();
+    let terminals = quiet_terminals();
+    for mode in [JobMode::Auto, JobMode::Team] {
+        let error = plain_job(&fixture, &fixture.repo, mode, JobView::Shell, "Run tests").unwrap_err();
+        assert_eq!(error, "a plain shell runs only in a Normal session");
+    }
+    assert!(fixture.core.list_jobs().unwrap().is_empty());
+
+    let chat = new_job(&fixture, JobMode::Solo);
+    let error = fixture.core.set_job_view(&terminals, &chat, JobView::Shell, true).unwrap_err();
+    assert_eq!(error.to_string(), "a plain shell session cannot switch views");
+    let shell = plain_job(&fixture, &fixture.repo, JobMode::Solo, JobView::Shell, "").unwrap();
+    let error = fixture.core.set_job_view(&terminals, &shell, JobView::Chat, true).unwrap_err();
+    assert_eq!(error.to_string(), "a plain shell session cannot switch views");
+    assert_eq!(listed(&fixture.core, &shell).unwrap()["view"], "shell");
 }
