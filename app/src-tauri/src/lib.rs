@@ -115,6 +115,7 @@ pub fn run() {
             commands::rename_job,
             commands::resume_command,
             commands::delete_job,
+            commands::end_session,
             commands::save_role,
             commands::reset_role,
             commands::list_tools,

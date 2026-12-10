@@ -89,6 +89,8 @@ export const setTrayStatus = (title: string, tooltip: string) =>
   invoke("set_tray_status", { title, tooltip });
 export const deleteJob =(job_id: string) => invoke("delete_job", { job_id });
 
+export const endSession = (job_id: string) => invoke<void>("end_session", { job_id });
+
 export type ClaudeInfo = { path: string; version: string };
 
 export const claudeInfo = () => invoke<ClaudeInfo>("claude_info");

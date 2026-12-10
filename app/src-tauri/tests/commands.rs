@@ -1712,6 +1712,13 @@ fn project_interface_is_refused_while_a_session_is_open_or_its_terminal_lives() 
     let terminals = quiet_terminals();
     let busy = |terminals: &PtyHub| project_row(&fixture.core, terminals, &fixture.repo).unwrap()["busy"].clone();
     let job_id = new_job(&fixture, JobMode::Solo);
+    wait_for("the first turn", || {
+        (results(&fixture.notices) >= 1).then_some(())
+    });
+    wait_for("a waiting lead", || {
+        (agents(&fixture.core, &job_id)[0]["status"] == "waiting").then_some(())
+    });
+    assert_eq!(status_of(&fixture.core, &job_id), "planning");
     assert_eq!(busy(&terminals), true);
     let refused = fixture
         .core
@@ -1723,11 +1730,8 @@ fn project_interface_is_refused_while_a_session_is_open_or_its_terminal_lives() 
         Value::Null
     );
 
-    wait_for_echo(&fixture.notices, "Add login");
-    plan_ready(&fixture, &job_id, "claude-sonnet-5-5", "medium");
-    assert_eq!(busy(&terminals), true);
-    fixture.core.approve_plan(&job_id).unwrap();
-    wait_for_status(&fixture.core, &job_id, "done");
+    fixture.core.end_session(&terminals, &job_id).unwrap();
+    assert_eq!(status_of(&fixture.core, &job_id), "done");
     assert_eq!(busy(&terminals), false);
     fixture
         .core
@@ -1736,6 +1740,15 @@ fn project_interface_is_refused_while_a_session_is_open_or_its_terminal_lives() 
     assert_eq!(
         project_row(&fixture.core, &terminals, &fixture.repo).unwrap()["interface_mode"],
         "cli"
+    );
+
+    let (emit, _notices) = collecting();
+    let reopened = Core::open(fixture.paths.clone(), emit).unwrap();
+    assert!(reopened.resume().is_empty());
+    assert!(!reopened.resume_command(&job_id).unwrap().running);
+    assert_eq!(
+        project_row(&reopened, &terminals, &fixture.repo).unwrap()["busy"],
+        false
     );
 
     let lead = agents(&fixture.core, &job_id)[0]["id"].as_str().unwrap().to_string();
@@ -1768,6 +1781,40 @@ fn project_interface_is_refused_while_a_session_is_open_or_its_terminal_lives() 
         project_row(&fixture.core, &terminals, &fixture.repo).unwrap()["interface_mode"],
         "chat"
     );
+}
+
+#[test]
+fn project_interface_unlocks_when_end_session_stops_a_factory_job_and_keeps_its_status() {
+    let fixture = fixture();
+    let terminals = quiet_terminals();
+    let busy = |terminals: &PtyHub| project_row(&fixture.core, terminals, &fixture.repo).unwrap()["busy"].clone();
+    let job_id = new_job(&fixture, JobMode::Auto);
+    wait_for("a waiting lead", || {
+        (agents(&fixture.core, &job_id)[0]["status"] == "waiting").then_some(())
+    });
+    let lead = agents(&fixture.core, &job_id)[0]["id"].as_str().unwrap().to_string();
+    terminals
+        .open(&lead, 80, 24, || {
+            let mut command = Command::new("/bin/sh");
+            command.args(["-c", "sleep 30"]);
+            Ok::<_, std::io::Error>(command)
+        })
+        .unwrap();
+    let status = status_of(&fixture.core, &job_id);
+    assert_eq!(busy(&terminals), true);
+
+    fixture.core.end_session(&terminals, &job_id).unwrap();
+    assert!(!terminals.is_open(&lead));
+    assert!(!fixture.core.resume_command(&job_id).unwrap().running);
+    assert_eq!(status_of(&fixture.core, &job_id), status);
+    assert!(agents(&fixture.core, &job_id)
+        .iter()
+        .all(|agent| agent["status"] == "waiting"));
+    assert_eq!(busy(&terminals), false);
+    fixture
+        .core
+        .set_project_interface(&terminals, &fixture.repo, Some(InterfaceMode::Cli))
+        .unwrap();
 }
 
 #[test]

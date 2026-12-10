@@ -932,7 +932,7 @@ impl Core {
     fn is_busy(&self, terminals: &PtyHub, project: &Project) -> Result<bool, CoreError> {
         let jobs = self.store().jobs(&project.id)?;
         for job in jobs {
-            if is_open(&job) {
+            if self.running.lock().unwrap().contains_key(&job.id) {
                 return Ok(true);
             }
             let agents = self.store().agents(&job.id)?;
@@ -1463,6 +1463,23 @@ impl Core {
         let agents = self.store().agents(job_id)?;
         for lead in agents.iter().filter(|agent| agent.kind == LEAD_KIND) {
             terminals.close(&lead.id)?;
+        }
+        Ok(())
+    }
+
+    pub fn end_session(&self, terminals: &PtyHub, job_id: &str) -> Result<(), CoreError> {
+        let (_, job) = self.job(job_id)?;
+        let running = self.running.lock().unwrap().remove(job_id);
+        if let Some(lead) = running.and_then(|running| running.lead.clone()) {
+            lead.lock().unwrap().agent.stop()?;
+        }
+        let agents = self.store().agents(job_id)?;
+        for agent in agents {
+            terminals.close(&agent.id)?;
+            self.mark(&agent.id, "waiting");
+        }
+        if job.mode == JobMode::Solo.as_str() && is_open(&job) {
+            self.store().set_job_status(job_id, JobStatus::Done)?;
         }
         Ok(())
     }
@@ -2497,6 +2514,15 @@ pub fn delete_job(
 ) -> Result<(), CoreError> {
     core.close_job_terminal(&terminals, &job_id)?;
     core.delete_job(&job_id)
+}
+
+#[tauri::command(async, rename_all = "snake_case")]
+pub fn end_session(
+    core: State<'_, Arc<Core>>,
+    terminals: State<'_, PtyHub>,
+    job_id: String,
+) -> Result<(), CoreError> {
+    core.end_session(&terminals, &job_id)
 }
 
 #[tauri::command(async, rename_all = "snake_case")]
