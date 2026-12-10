@@ -26,7 +26,7 @@ export function useFirstRun(hasSessions: boolean) {
   useEffect(() => {
     if (!needsCheck) return;
     listJobs().then(
-      (rows) => setStoredJobs(rows.length),
+      (rows) => setStoredJobs((rows ?? []).length),
       () => setStoredJobs(-1),
     );
   }, [needsCheck]);
