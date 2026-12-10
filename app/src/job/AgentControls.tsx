@@ -64,17 +64,22 @@ function PermissionOption({ id }: { id: string }) {
   );
 }
 
-export function PermissionMenu({ mode, title, onChange }: { mode: string; title: string; onChange: (mode: string) => void }) {
-  const heading = useId();
+export function usePermissionModes(mode: string) {
   const [modes, setModes] = useState(() => cached<string[]>(MODES));
   const [claudeMode, setClaudeMode] = useState("");
   useEffect(() => {
     fetchCached(MODES, permissionModes).then(setModes, () => undefined);
     claudePermissionMode().then((next) => setClaudeMode(next ?? ""), () => undefined);
   }, []);
-  if (!modes?.length) return null;
   const chosen = mode || claudeMode;
   const current = chosen === "" || chosen === "default" ? "manual" : chosen;
+  return { modes: [...(modes ?? [])].sort((a, b) => rank(a) - rank(b)), current, labelOf };
+}
+
+export function PermissionMenu({ mode, title, onChange }: { mode: string; title: string; onChange: (mode: string) => void }) {
+  const heading = useId();
+  const { modes, current } = usePermissionModes(mode);
+  if (!modes.length) return null;
   const Icon = KNOWN_MODES[current]?.icon ?? ShieldQuestion;
   const risky = KNOWN_MODES[current]?.risky;
   return (
@@ -89,7 +94,7 @@ export function PermissionMenu({ mode, title, onChange }: { mode: string; title:
           {title}
         </p>
         <RadioGroup aria-labelledby={heading} value={current} onValueChange={(next) => onChange(String(next))} className="flex flex-col gap-0.5">
-          {[...modes].sort((a, b) => rank(a) - rank(b)).map((id) => (
+          {modes.map((id) => (
             <PermissionOption key={id} id={id} />
           ))}
         </RadioGroup>

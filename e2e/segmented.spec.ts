@@ -30,7 +30,7 @@ async function openHome(page: Page) {
 test("the thumb matches the selected segment", async ({ page }) => {
   await openHome(page);
   const group = page.getByRole("group", { name: "Work mode" });
-  for (const name of ["Orchestrator", "Chat", "Terminal"]) {
+  for (const name of ["Factory", "Normal · Chat"]) {
     await group.getByRole("button", { name }).click();
     await expect(group.getByRole("button", { name })).toHaveAttribute("aria-pressed", "true");
     await page.waitForTimeout(400);

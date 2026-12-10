@@ -8,8 +8,8 @@ import {
   PromptInputTextarea,
   PromptInputTools,
 } from "@/components/ai/prompt-input";
+import { ComposerMenu } from "@/components/ai/composer-menu";
 import { DictateButton } from "@/voice/DictateButton";
-import { AddMenu } from "./AddMenu";
 import { parseGithubUrl, withGithubLinks, type GithubLink } from "./github";
 import { GithubChips } from "./GithubChip";
 import { SlashMenu, useSlashMenu } from "./SlashMenu";
@@ -71,7 +71,7 @@ export function Composer({ working, blocked, tools, project = null, onSend, onSt
       />
       <PromptInputFooter>
         <PromptInputTools>
-          <AddMenu entries={slash.entries} onAttach={attachments.pick} onInsert={(text) => setDraft(insertAtCursor(textarea.current, text))} />
+          <ComposerMenu entries={slash.entries} onAttach={attachments.pick} onInsert={(text) => setDraft(insertAtCursor(textarea.current, text))} />
           <DictateButton onText={(text) => setDraft(insertAtCursor(textarea.current, text))} />
         </PromptInputTools>
         <PromptInputTools className="gap-1.5">

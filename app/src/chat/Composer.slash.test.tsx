@@ -93,7 +93,7 @@ test("+ > Agents > an agent inserts @agent-name", async () => {
   mocks.items = everything();
   render(<Composer working={false} project="~/code/app" onSend={vi.fn()} />);
   await new Promise((resolve) => setTimeout(resolve, 20));
-  fireEvent.click(screen.getByRole("button", { name: "Add" }));
+  fireEvent.click(screen.getByRole("button", { name: "More options" }));
   fireEvent.click(await screen.findByRole("menuitem", { name: "Agents" }));
   fireEvent.click(await screen.findByRole("menuitem", { name: /reviewer/ }));
   expect((screen.getByRole("combobox", { name: "Message" }) as HTMLTextAreaElement).value).toBe("@agent-reviewer ");

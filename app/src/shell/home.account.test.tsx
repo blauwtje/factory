@@ -45,12 +45,15 @@ afterEach(async () => {
 
 test("Home starts the session on the project's account and on a picked account", async () => {
   render(<Home projects={[]} compose={{ key: 1 }} onCreated={() => {}} />);
-  const chip = await screen.findByRole("button", { name: "Account Work, 40% used" });
   const prompt = screen.getByRole("combobox", { name: "What should we build?" });
   fireEvent.change(prompt, { target: { value: "Add search" } });
-  fireEvent.click(chip);
-  fireEvent.click(await screen.findByRole("menuitem", { name: /Personal/ }));
-  fireEvent.click(screen.getByRole("button", { name: "Use for this project" }));
+  fireEvent.click(screen.getByRole("button", { name: "More options" }));
+  expect((await screen.findByRole("menuitem", { name: /^Account/ })).textContent).toContain("Work");
+  fireEvent.click(screen.getByRole("menuitem", { name: /^Account/ }));
+  fireEvent.click(await screen.findByRole("menuitemradio", { name: "Personal" }));
+  fireEvent.click(screen.getByRole("button", { name: "More options" }));
+  fireEvent.click(await screen.findByRole("menuitem", { name: /^Account/ }));
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Use for this project" }));
   await waitFor(() => expect(calls.find((c) => c.cmd === "set_project_account")?.args).toEqual({ project_path: "~/code/web", account_id: "default" }));
   fireEvent.click(screen.getByRole("button", { name: "Send" }));
   await waitFor(() => expect(calls.find((c) => c.cmd === "create_job")).toBeTruthy());
@@ -76,5 +79,5 @@ test("Home leaves the account to the backend while the project's account is stil
   fireEvent.change(prompt, { target: { value: "Add search" } });
   fireEvent.click(await screen.findByRole("button", { name: "Send" }));
   await waitFor(() => expect(calls.find((c) => c.cmd === "create_job")).toBeTruthy());
-  expect(calls.find((c) => c.cmd === "create_job")!.args).toEqual({ job: { project_path: "~/code/web", prompt: "Add search", mode: "auto", view: "chat" } });
+  expect(calls.find((c) => c.cmd === "create_job")!.args).toEqual({ job: { project_path: "~/code/web", prompt: "Add search", mode: "solo", view: "chat" } });
 });

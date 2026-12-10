@@ -91,17 +91,19 @@ test("Enter in the composer starts the session with the typed prompt in the last
   fireEvent.change(composer(), { target: { value: "Add search to the header" } });
   fireEvent.keyDown(composer(), { key: "Enter" });
   await waitFor(() => expect(calls.map((c) => c.cmd)).toContain("create_job"));
-  expect(createJobArgs()).toEqual({ project_path: "~/code/web", prompt: "Add search to the header", mode: "auto", view: "chat" });
+  expect(createJobArgs()).toEqual({ project_path: "~/code/web", prompt: "Add search to the header", mode: "solo", view: "chat" });
   expect(screen.queryByRole("dialog")).toBeNull();
 });
 
 test("the permission mode picked on Home is kept and starts the next session", async () => {
   await mountShell();
-  fireEvent.click(await screen.findByRole("button", { name: /^Permissions,/ }));
-  fireEvent.click(await screen.findByRole("radio", { name: /Bypass permissions/ }));
+  fireEvent.click(await screen.findByRole("button", { name: "More options" }));
+  fireEvent.click(await screen.findByRole("menuitem", { name: /^Permissions/ }));
+  fireEvent.click(await screen.findByRole("menuitemradio", { name: "Bypass permissions" }));
   cleanup();
   await mountShell();
-  expect((await screen.findByRole("button", { name: /^Permissions,/ })).getAttribute("aria-label")).toBe("Permissions, Bypass permissions");
+  fireEvent.click(await screen.findByRole("button", { name: "More options" }));
+  expect((await screen.findByRole("menuitem", { name: /^Permissions/ })).textContent).toContain("Bypass permissions");
   fireEvent.change(composer(), { target: { value: "Add search" } });
   fireEvent.keyDown(composer(), { key: "Enter" });
   await waitFor(() => expect(calls.map((c) => c.cmd)).toContain("create_job"));
@@ -126,17 +128,18 @@ test("Shift+Enter adds a line and Enter on an empty prompt starts nothing", asyn
   expect(calls.map((c) => c.cmd)).not.toContain("create_job");
 });
 
-test("Open folder chooses the folder from the system dialog as the project", async () => {
+test("Add project registers the folder from the system dialog and makes it the project", async () => {
   vi.mocked(open).mockResolvedValue("~/code/new-folder");
   await mountShell();
   fireEvent.click(screen.getByRole("button", { name: /^Start in / }));
-  fireEvent.click(await screen.findByRole("menuitem", { name: /Open folder/ }));
+  fireEvent.click(await screen.findByRole("menuitem", { name: /Add project/ }));
   await waitFor(() => expect(screen.getByRole("button", { name: /^Start in / }).textContent).toContain("new-folder"));
   fireEvent.change(composer(), { target: { value: "Start here" } });
   fireEvent.keyDown(composer(), { key: "Enter" });
   await waitFor(() => expect(calls.map((c) => c.cmd)).toContain("create_job"));
-  expect(createJobArgs()).toEqual({ project_path: "~/code/new-folder", prompt: "Start here", mode: "auto", view: "chat" });
+  expect(createJobArgs()).toEqual({ project_path: "~/code/new-folder", prompt: "Start here", mode: "solo", view: "chat" });
   expect(open).toHaveBeenCalledWith({ directory: true });
+  expect(calls.find((c) => c.cmd === "add_project")!.args).toEqual({ path: "~/code/new-folder" });
 });
 
 test("New in the sidebar focuses the composer", async () => {
@@ -162,7 +165,7 @@ test("the lead model and effort prefs seed the composer pickers", async () => {
   fireEvent.change(composer(), { target: { value: "Tidy the README" } });
   fireEvent.keyDown(composer(), { key: "Enter" });
   await waitFor(() => expect(calls.map((c) => c.cmd)).toContain("create_job"));
-  expect(createJobArgs()).toEqual({ project_path: "~/code/web", prompt: "Tidy the README", mode: "auto", view: "chat", model: "claude-haiku-5-5", effort: "low" });
+  expect(createJobArgs()).toEqual({ project_path: "~/code/web", prompt: "Tidy the README", mode: "solo", view: "chat", model: "claude-haiku-5-5", effort: "low" });
 });
 
 test("a failed session shows a visible word in the sidebar without duplicating on Home", async () => {

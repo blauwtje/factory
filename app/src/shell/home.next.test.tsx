@@ -49,7 +49,7 @@ test("Home keeps sessions in the sidebar and does not duplicate Next step, Needs
   }
 });
 
-test("Home shows onboarding steps only when there are no sessions", async () => {
+test("Home shows no How a session runs steps, even without sessions", async () => {
   await mountShell([]);
-  expect(screen.getByRole("region", { name: "How a session runs" })).not.toBeNull();
+  expect(screen.queryByRole("region", { name: "How a session runs" })).toBeNull();
 });
