@@ -42,7 +42,10 @@ async function openApp(page: Page) {
   });
 
   await page.goto("/");
-  await page.evaluate(() => localStorage.clear());
+  await page.evaluate(() => {
+    localStorage.clear();
+    localStorage.setItem("factory.onboardingDone", "true");
+  });
   await page.reload();
   const emit = (event: string, payload: unknown) =>
     page.evaluate(([name, data]) => (window as unknown as { emitEvent: (n: string, d: unknown) => Promise<void> }).emitEvent(name as string, data), [event, payload]);

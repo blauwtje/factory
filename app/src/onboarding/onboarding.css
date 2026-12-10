@@ -1,0 +1,64 @@
+.onboarding-thumb {
+  animation: onboarding-thumb 4s var(--ease-out) infinite;
+}
+
+.onboarding-card {
+  height: 4.5rem;
+  animation: onboarding-card 4s var(--ease-out) infinite;
+}
+
+.onboarding-brief {
+  animation: onboarding-brief 4s var(--ease-out) infinite;
+}
+
+.onboarding-caret {
+  animation: onboarding-caret 1.1s steps(1) infinite;
+}
+
+@keyframes onboarding-thumb {
+  0%,
+  35% {
+    transform: translateX(0);
+  }
+  50%,
+  85% {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes onboarding-card {
+  0%,
+  35% {
+    height: 4.5rem;
+  }
+  50%,
+  85% {
+    height: 7.5rem;
+  }
+}
+
+@keyframes onboarding-brief {
+  0%,
+  35% {
+    opacity: 0;
+  }
+  50%,
+  85% {
+    opacity: 1;
+  }
+}
+
+@keyframes onboarding-caret {
+  50% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .onboarding-thumb,
+  .onboarding-card,
+  .onboarding-brief,
+  .onboarding-caret {
+    animation: none;
+  }
+}

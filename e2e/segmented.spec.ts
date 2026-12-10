@@ -23,7 +23,10 @@ async function openHome(page: Page) {
     await route.fulfill({ contentType: "text/javascript", body: `import "/mock-ipc.js";\n${original}` });
   });
   await page.goto("/");
-  await page.evaluate(() => localStorage.clear());
+  await page.evaluate(() => {
+    localStorage.clear();
+    localStorage.setItem("factory.onboardingDone", "true");
+  });
   await page.reload();
 }
 

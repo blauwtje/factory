@@ -10,6 +10,7 @@ import { SlashMenu, useSlashMenu } from "@/chat/SlashMenu";
 import { createJob, listProjects, projectAccounts, setProjectAccount, type InterfaceMode, type NewJob, type RecentProject } from "@/ipc";
 import { useDefaultInterface, usePref } from "@/lib/prefs";
 import { useLeadItems } from "@/new-job/lead";
+import { OnboardingFlow, useFirstRun } from "@/onboarding/OnboardingFlow";
 import { folderAccountId } from "@/usage/folderRules";
 import { accountFor, useAccounts } from "@/usage/useAccounts";
 import { DictateButton } from "@/voice/DictateButton";
@@ -243,6 +244,18 @@ function Desk({ initialPath, onCreated }: Pick<Props, "onCreated"> & { initialPa
   );
 }
 
-export function Home({ compose, initialProject, onCreated }: Props) {
-  return <Desk key={compose.key} initialPath={initialProject ?? compose.project_path} onCreated={onCreated} />;
+export function Home({ projects, compose, initialProject, onCreated }: Props) {
+  const { firstRun, finish } = useFirstRun(projects.length > 0);
+  const [chosen, setChosen] = useState<string>();
+  if (firstRun === null) return null;
+  if (firstRun)
+    return (
+      <OnboardingFlow
+        onFinish={(projectPath) => {
+          setChosen(projectPath);
+          finish();
+        }}
+      />
+    );
+  return <Desk key={compose.key} initialPath={chosen ?? initialProject ?? compose.project_path} onCreated={onCreated} />;
 }

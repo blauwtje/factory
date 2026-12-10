@@ -20,6 +20,7 @@ const account = (id: string, label: string, isDefault: boolean): Account => ({
 let calls: { cmd: string; args: unknown }[];
 
 beforeEach(() => {
+  localStorage.setItem("factory.onboardingDone", "true");
   calls = [];
   mockIPC(
     (cmd, args) => {

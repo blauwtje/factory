@@ -42,7 +42,7 @@ async function openHome(page: Page, options: { interface_mode?: "chat" | "cli" |
   await page.evaluate((prefs) => {
     localStorage.clear();
     for (const [key, value] of Object.entries(prefs)) localStorage.setItem(`factory.${key}`, JSON.stringify(value));
-  }, options.prefs ?? {});
+  }, { onboardingDone: true, ...options.prefs });
   await page.reload();
   return calls;
 }

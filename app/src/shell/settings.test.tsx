@@ -30,6 +30,7 @@ const agentItem = ({ name, description }: (typeof roles)[number]) => ({
 const customize = { project_path: null, items: roles.map(agentItem), context_max: 200_000, measured: true };
 
 beforeEach(() => {
+  localStorage.setItem("factory.onboardingDone", "true");
   mockIPC(
     (cmd) => {
       if (cmd === "claude_stats") throw new Error("no stats in tests");
