@@ -241,6 +241,7 @@ struct Inner {
     allowed_tools: AllowedTools,
     member_mcp_config: PathBuf,
     state: Mutex<State>,
+    approve_unasked: Mutex<Option<Box<dyn Fn() + Send + Sync>>>,
 }
 
 pub type Openings = Arc<Mutex<HashMap<String, String>>>;
@@ -487,6 +488,12 @@ impl Inner {
             build_effort: args.build_effort.0,
             why: args.why.0,
         });
+        drop(state);
+        if !self.job.require_plan_approval {
+            if let Some(approve) = self.approve_unasked.lock().unwrap().as_ref() {
+                approve();
+            }
+        }
         Ok(json!({"status": "awaiting_approval"}))
     }
 
@@ -849,6 +856,7 @@ impl Bus {
                 members: Vec::new(),
                 plan: None,
             }),
+            approve_unasked: Mutex::new(None),
         });
         for row in team {
             inner.rejoin(row)?;
@@ -868,6 +876,10 @@ impl Bus {
 
     pub fn allowed_tools(&self) -> AllowedTools {
         Arc::clone(&self.inner.allowed_tools)
+    }
+
+    pub fn when_approval_is_off(&self, approve: impl Fn() + Send + Sync + 'static) {
+        *self.inner.approve_unasked.lock().unwrap() = Some(Box::new(approve));
     }
 
     pub fn plan(&self) -> Option<Plan> {

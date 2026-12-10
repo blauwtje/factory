@@ -399,6 +399,15 @@ fn is_git(path: &Path) -> bool {
     command.status().is_ok_and(|status| status.success())
 }
 
+const INACTIVE_SECS: i64 = 7 * 24 * 60 * 60;
+
+fn archives_on_its_own(job: &Job, agents: &[store::Agent]) -> bool {
+    let finished = matches!(job.status, JobStatus::Done | JobStatus::Merged);
+    let solo = job.mode == JobMode::Solo.as_str() && job.status != JobStatus::Failed;
+    let mid_turn_or_failed = agents.iter().any(|agent| matches!(agent.status.as_str(), "running" | "failed"));
+    !job.archived && (finished || solo) && !mid_turn_or_failed
+}
+
 fn is_open(job: &Job) -> bool {
     matches!(
         job.status,
@@ -1377,6 +1386,19 @@ impl Core {
             },
             lead_tx,
         )?;
+        let core = Arc::downgrade(self);
+        let job_id = job.id.clone();
+        bus.when_approval_is_off(move || {
+            let (core, job_id) = (core.clone(), job_id.clone());
+            thread::spawn(move || {
+                let Some(core) = core.upgrade() else {
+                    return;
+                };
+                if let Err(error) = core.approve_plan(&job_id) {
+                    eprintln!("approve the plan of job {job_id}: {error}");
+                }
+            });
+        });
         let lead = if job.view == JobView::Terminal.as_str() {
             if !resume {
                 self.store().add_agent(&lead)?;
@@ -1698,6 +1720,21 @@ impl Core {
         };
         if let Err(error) = self.store().set_job_status(job_id, next) {
             eprintln!("set job {job_id} status: {error}");
+            return;
+        }
+        if next == JobStatus::Done && job.auto_merge {
+            self.merge_if_clean(job_id);
+        }
+    }
+
+    fn merge_if_clean(&self, job_id: &str) {
+        let merged = match self.merge_forecast(job_id) {
+            Ok(MergeForecast::Clean) => self.merge_job(job_id, false).map(drop),
+            Ok(_) => Ok(()),
+            Err(error) => Err(error),
+        };
+        if let Err(error) = merged {
+            eprintln!("auto-merge job {job_id}: {error}");
         }
     }
 
@@ -1938,6 +1975,31 @@ impl Core {
     pub fn archive_job(&self, job_id: &str, archived: bool) -> Result<(), CoreError> {
         self.job(job_id)?;
         Ok(self.store().set_job_archived(job_id, archived)?)
+    }
+
+    pub fn archive_inactive(&self, terminals: &PtyHub, now: i64) -> Result<usize, CoreError> {
+        let accounts = self.job_accounts()?;
+        let mut inactive = Vec::new();
+        for (_, job) in self.jobs()? {
+            let agents = self.store().agents(&job.id)?;
+            let account_id = accounts.get(&job.id).map_or(DEFAULT_ID, String::as_str);
+            let idle_since = self.last_active_at(&job, &agents, account_id);
+            if archives_on_its_own(&job, &agents) && now - idle_since > INACTIVE_SECS {
+                inactive.push(job.id);
+            }
+        }
+        for job_id in &inactive {
+            self.end_session(terminals, job_id)?;
+            self.store().set_job_archived(job_id, true)?;
+        }
+        if !inactive.is_empty() {
+            (self.emit)(Notice::JobsChanged);
+        }
+        Ok(inactive.len())
+    }
+
+    pub fn archive_inactive_now(&self, terminals: &PtyHub) -> Result<usize, CoreError> {
+        self.archive_inactive(terminals, now())
     }
 
     pub fn pin_job(&self, job_id: &str, pinned: bool) -> Result<(), CoreError> {
