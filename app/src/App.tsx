@@ -4,7 +4,7 @@ import { claudeInfo, listJobs, onAgentEvent, onJobsChanged, setTrayStatus, type 
 import { cached, fetchCached } from "@/lib/cache";
 import { readPersisted, writePersisted } from "@/lib/persisted";
 import { usePref } from "@/lib/prefs";
-import { useScheme } from "@/lib/theme";
+import { knownPalette, useScheme } from "@/lib/theme";
 import type { ClaudeResult } from "@/shell/SettingsPage";
 import { Shell } from "@/shell/Shell";
 import { trayStatus } from "@/shell/tray-status";
@@ -61,7 +61,8 @@ export function App() {
     [],
   );
   const scheme = useScheme();
-  const [palette] = usePref("palette", "graphite");
+  const [storedPalette] = usePref("palette", "graphite");
+  const palette = knownPalette(storedPalette);
 
   useLayoutEffect(() => {
     document.documentElement.dataset.theme = scheme;

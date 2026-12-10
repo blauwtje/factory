@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, test } from "vitest";
+import { PALETTES as PALETTE_ROWS, type Palette } from "./lib/theme";
 
 const read = (path: string) => readFileSync(resolve(__dirname, path), "utf8");
 const css = ["index.css", "shell/shell.css"].map(read).join("\n");
@@ -8,9 +9,8 @@ const css = ["index.css", "shell/shell.css"].map(read).join("\n");
 const LIGHT = ":root, .scheme-light";
 const DARK = ':root[data-theme="dark"], .scheme-dark';
 const MODES = { light: LIGHT, dark: DARK };
-const PALETTES = ["graphite", "moss", "tide", "oxide", "mono"] as const;
+const PALETTES = PALETTE_ROWS.map(({ id }) => id);
 type Mode = keyof typeof MODES;
-type Palette = (typeof PALETTES)[number];
 
 function declarations(source: string) {
   const bySelector = new Map<string, Record<string, string>>();

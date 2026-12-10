@@ -151,8 +151,8 @@ test("picking a colour in Settings sets the palette on the root", async () => {
   expect(document.documentElement.dataset.palette).toBe("graphite");
   fireEvent.click(screen.getByRole("button", { name: "Settings" }));
   await act(async () => {});
-  fireEvent.click(within(await screen.findByRole("group", { name: "Color" })).getByRole("button", { name: "Red" }));
-  expect(document.documentElement.dataset.palette).toBe("oxide");
+  fireEvent.click(within(await screen.findByRole("group", { name: "Color" })).getByRole("button", { name: "Gray" }));
+  expect(document.documentElement.dataset.palette).toBe("mono");
 });
 
 test("dock badge shows the number of agents with an open permission request and clears at zero", async () => {

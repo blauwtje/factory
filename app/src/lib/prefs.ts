@@ -7,6 +7,8 @@ export type UsageMode = "used" | "remaining";
 
 export type Mode = "orchestrator" | "chat" | "terminal";
 
+export type Interface = "chat" | "cli";
+
 export type SessionGroup = "none" | "project" | "status";
 
 export type SessionSort = "started" | "active" | "needs_reply";
@@ -28,6 +30,12 @@ type Prefs = {
   sessionWindow: SessionWindow;
   showArchived: boolean;
   defaultMode: Mode;
+  defaultInterface: Interface;
+  requirePlanApproval: boolean;
+  autoMerge: boolean;
+  factoryModel: string;
+  factoryEffort: string;
+  onboardingDone: boolean;
 };
 
 const storageKey = (key: keyof Prefs) => `factory.${key}`;
@@ -52,4 +60,15 @@ export function usePref<K extends keyof Prefs>(key: K, fallback: Prefs[K]) {
   const stored = useSyncExternalStore(subscribe, () => localStorage.getItem(storageKey(key)));
   const value = stored === null ? fallback : (JSON.parse(stored) as Prefs[K]);
   return [value, (next: Prefs[K]) => setPref(key, next)] as const;
+}
+
+export function interfaceOf(stored: unknown, mode: unknown): Interface {
+  if (stored === "chat" || stored === "cli") return stored;
+  return mode === "terminal" ? "cli" : "chat";
+}
+
+export function useDefaultInterface() {
+  const [mode] = usePref("defaultMode", "chat");
+  const [stored, setInterface] = usePref("defaultInterface", interfaceOf(null, mode));
+  return [interfaceOf(stored, mode), setInterface] as const;
 }

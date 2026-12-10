@@ -5,13 +5,14 @@ export type Scheme = "light" | "dark";
 
 export const PALETTES = [
   { id: "graphite", label: "Blue" },
-  { id: "moss", label: "Green" },
-  { id: "tide", label: "Teal" },
-  { id: "oxide", label: "Red" },
   { id: "mono", label: "Gray" },
 ] as const;
 
 export type Palette = (typeof PALETTES)[number]["id"];
+
+export function knownPalette(stored: unknown): Palette {
+  return PALETTES.find(({ id }) => id === stored)?.id ?? "graphite";
+}
 
 const darkQuery = () => window.matchMedia("(prefers-color-scheme: dark)");
 
