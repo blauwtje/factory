@@ -7,6 +7,7 @@ import { usePref } from "@/lib/prefs";
 import { knownPalette, useScheme } from "@/lib/theme";
 import type { ClaudeResult } from "@/shell/SettingsPage";
 import { Shell } from "@/shell/Shell";
+import { ShortcutHints } from "@/shell/ShortcutHints";
 import { trayStatus } from "@/shell/tray-status";
 import type { JobStatus, ProjectSummary } from "@/shell/types";
 import { UpdateHost } from "@/update/UpdateHost";
@@ -106,6 +107,7 @@ export function App() {
     <>
       <Shell claude={claude ?? undefined} projects={projects} onSessionsChanged={reload} />
       <UpdateHost />
+      <ShortcutHints />
     </>
   );
 }
