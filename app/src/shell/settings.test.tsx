@@ -93,12 +93,14 @@ test("settings takes over the sidebar column with its own navigation and no seco
 test("Statistics is part of the Accounts section", async () => {
   await openSettings();
   fireEvent.click(within(settingsNav()!).getByRole("button", { name: "Accounts" }));
+  fireEvent.click(screen.getByRole("tab", { name: "Statistics" }));
   await waitFor(() => expect(statisticsHeading()).not.toBeNull());
 });
 
 test("choosing a section shows its page and names it in the breadcrumb", async () => {
   await openSettings();
   fireEvent.click(within(settingsNav()!).getByRole("button", { name: "About" }));
+  fireEvent.click(screen.getByRole("tab", { name: "Claude CLI" }));
   expect(screen.getByText("~/.local/bin/claude")).toBeTruthy();
   const breadcrumb = within(screen.getByRole("navigation", { name: "Breadcrumb" }));
   expect(breadcrumb.getByText("About").getAttribute("aria-current")).toBe("page");
@@ -109,6 +111,8 @@ test("choosing a section shows its page and names it in the breadcrumb", async (
 
 test("About shows the Permission log", async () => {
   await renderSettings("about");
+  fireEvent.click(screen.getByRole("tab", { name: "Permission log" }));
+  await act(async () => {});
   expect(screen.getByRole("heading", { name: "Permission log" })).toBeTruthy();
   expect(screen.getByText("Every permission you answered, per project. Kept on this computer only.")).toBeTruthy();
 });
@@ -176,8 +180,28 @@ test("the palette offers Home, Customize, Statistics and Settings, and Statistic
   expect(within(settingsNav()!).getByRole("button", { name: "Accounts" }).getAttribute("aria-current")).toBe("page");
 });
 
+test("running Statistics again after switching to the Accounts tab returns to Statistics with a matching breadcrumb", async () => {
+  render(<Shell projects={[]} claude={claude} />);
+  const runStatistics = async () => {
+    fireEvent.keyDown(document, { key: "k", metaKey: true });
+    const palette = await screen.findByRole("dialog", { name: "Command palette" });
+    fireEvent.click(within(palette).getByText("Statistics"));
+    await act(async () => {});
+  };
+  await runStatistics();
+  fireEvent.click(screen.getByRole("tab", { name: "Accounts" }));
+  await act(async () => {});
+  const breadcrumb = () => within(screen.getByRole("navigation", { name: "Breadcrumb" }));
+  expect(breadcrumb().getByText("Accounts").getAttribute("aria-current")).toBe("page");
+  await runStatistics();
+  expect(screen.getByRole("tab", { name: "Statistics" }).getAttribute("aria-selected")).toBe("true");
+  expect(breadcrumb().getByText("Statistics").getAttribute("aria-current")).toBe("page");
+  expect(statisticsHeading()).not.toBeNull();
+});
+
 test("the Claude CLI part of About shows the path and version without loading", async () => {
   await renderSettings("about");
+  fireEvent.click(screen.getByRole("tab", { name: "Claude CLI" }));
   const cli = within(screen.getByRole("region", { name: "Claude CLI" }));
   expect(cli.getByText("~/.local/bin/claude")).toBeTruthy();
   expect(cli.getByText("2.1.326")).toBeTruthy();
@@ -185,6 +209,7 @@ test("the Claude CLI part of About shows the path and version without loading", 
 
 test("a failed claude lookup shows an error line", async () => {
   await renderSettings("about", { error: "claude not found" });
+  fireEvent.click(screen.getByRole("tab", { name: "Claude CLI" }));
   expect(screen.getByText("claude not found")).toBeTruthy();
 });
 

@@ -21,9 +21,9 @@ export function TokenMix({ tokens, emptyText, className }: { tokens: Tokens; emp
       {tokens.uncached === 0 ? (
         <EmptyChart>{emptyText}</EmptyChart>
       ) : (
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-2">
           <div className="relative pt-1">
-            <div aria-hidden className="flex h-6 gap-0.5 overflow-hidden rounded-lg" onMouseLeave={() => setActive(null)}>
+            <div aria-hidden className="flex h-5 gap-0.5 overflow-hidden rounded-lg" onMouseLeave={() => setActive(null)}>
               {SERIES.map(({ key, color }) => (
                 <span
                   key={key}
@@ -49,7 +49,7 @@ export function TokenMix({ tokens, emptyText, className }: { tokens: Tokens; emp
                 onMouseEnter={() => setActive(key)}
                 onMouseLeave={() => setActive(null)}
                 className={cn(
-                  "relative flex items-baseline gap-2 py-1 transition-opacity duration-(--duration-press) before:absolute before:-inset-x-2 before:inset-y-0 before:-z-10 before:rounded-lg before:bg-active before:opacity-0 before:transition-opacity before:duration-(--duration-press)",
+                  "relative flex items-baseline gap-2 py-0.5 transition-opacity duration-(--duration-press) before:absolute before:-inset-x-2 before:inset-y-0 before:-z-10 before:rounded-lg before:bg-active before:opacity-0 before:transition-opacity before:duration-(--duration-press)",
                   dim(key) && "opacity-45",
                   active === key && "before:opacity-100",
                 )}
@@ -62,7 +62,7 @@ export function TokenMix({ tokens, emptyText, className }: { tokens: Tokens; emp
                 <span className="min-w-8 text-right font-mono text-label tabular-nums text-faint">{percent(tokens[key], tokens.uncached)}%</span>
               </li>
             ))}
-            <li className="flex items-baseline gap-2 border-t border-dashed border-edge py-1">
+            <li className="flex items-baseline gap-2 border-t border-dashed border-edge py-0.5">
               <span className="flex-1 text-label text-muted">Cache read</span>
               <span className="font-mono text-body font-medium tabular-nums text-muted">{formatTokens(tokens.cache_read)}</span>
               <span className="text-label text-faint">not counted</span>

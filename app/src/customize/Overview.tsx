@@ -164,7 +164,7 @@ export function Overview({ data, onSection }: { data: Customize; onSection: (sec
   const flagged = data.items.filter(problem);
   const open = (item: CustomizeItem) => onSection(KINDS[item.kind].section);
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-3">
       {flagged.length > 0 && <ShortList title="Needs a look" items={flagged} value={(item) => problem(item) ?? ""} onOpen={open} />}
       <ContextBar data={data} items={items} />
       <div className="@container">

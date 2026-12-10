@@ -2,13 +2,13 @@ import type { ReactNode } from "react";
 import { cardVariants } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
-export const cardClass = cardVariants({ className: "p-4" });
+export const cardClass = cardVariants({ className: "p-3" });
 export const tipClass = "rounded-lg bg-overlay px-3 py-2 text-label shadow-popover";
 
 export function Panel({ title, aside, children, className }: { title: string; aside?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <section className={cn("@container flex min-w-0 flex-col gap-3", cardClass, className)}>
-      <div className="flex min-h-5 flex-wrap items-center justify-between gap-x-3 gap-y-1">
+    <section className={cn("@container flex min-w-0 flex-col gap-2", cardClass, className)}>
+      <div className="flex min-h-5 flex-wrap items-center justify-between gap-x-3">
         <h3 className="shrink-0 text-body font-medium text-ink">{title}</h3>
         {aside && <div className="text-label text-faint">{aside}</div>}
       </div>

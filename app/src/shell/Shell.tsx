@@ -318,7 +318,7 @@ export function Shell({ projects, claude = CLAUDE_UNCHECKED, onSessionsChanged }
                 <div key={page === "session" ? split.primary : page} data-enter={isOverlay(page) ? undefined : ""} className="flex min-h-0 flex-1 flex-col">
                   {page === "settings" && (
                     <Suspense fallback={null}>
-                      <SettingsPage claude={claude} section={section} />
+                      <SettingsPage claude={claude} section={section} onSection={setSection} />
                     </Suspense>
                   )}
                   {page === "session" && split.primary && (

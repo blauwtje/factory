@@ -4,11 +4,11 @@ const out = process.env.SHOTS ?? ".exo/design/current";
 const api = `/@fs${process.cwd()}/node_modules/@tauri-apps/api`;
 
 const JOB_ROWS = [
-  { id: "solo-job", title: "Add dark mode to settings", status: "building", active: true, project_path: "~/code/web", project_name: "web", branch: "factory/session", archived: false },
-  { id: "team-job", title: "Design and build search", status: "awaiting_approval", project_path: "~/code/web", project_name: "web", branch: "factory/session", archived: false },
-  { id: "old-job", title: "Fix flaky login test", status: "merged", project_path: "~/code/web", project_name: "web", branch: "factory/session", archived: false },
-  { id: "api-job", title: "Rate limit the public API", status: "planning", active: true, project_path: "~/code/api", project_name: "api", branch: "factory/session", archived: false },
-  { id: "cli-job", title: "Port config loader to TOML", status: "failed", project_path: "~/code/cli", project_name: "cli", branch: "factory/session", archived: false },
+  { id: "solo-job", title: "Add dark mode to settings", status: "building", mode: "solo", view: "chat", active: true, project_path: "~/code/web", project_name: "web", branch: "factory/session", archived: false },
+  { id: "team-job", title: "Design and build search", status: "awaiting_approval", mode: "auto", view: "chat", active: true, project_path: "~/code/web", project_name: "web", branch: "factory/session", archived: false },
+  { id: "old-job", title: "Fix flaky login test", status: "merged", mode: "solo", view: "chat", project_path: "~/code/web", project_name: "web", branch: "factory/session", archived: false },
+  { id: "api-job", title: "Rate limit the public API", status: "planning", mode: "solo", view: "terminal", active: true, project_path: "~/code/api", project_name: "api", branch: "factory/session", archived: false },
+  { id: "cli-job", title: "Port config loader to TOML", status: "failed", mode: "solo", view: "chat", project_path: "~/code/cli", project_name: "cli", branch: "factory/session", archived: false },
 ];
 
 const NOW = Math.floor(Date.now() / 1000);
@@ -25,7 +25,7 @@ const JOB_EXTRAS: Record<string, object> = {
   "cli-job": { account_id: "default", created_at: NOW - 7_200, last_active_at: NOW - 3_000, worktree: "~/code/cli/.factory/worktrees/session", needs_reply: false, context_tokens: 9_000, failure: "API Error: 529 Overloaded. The API is busy; send a message to try again." },
 };
 
-const JOBS = JOB_ROWS.map((job) => ({ pinned: false, failed: job.status === "failed", cleaned_up: false, ...job, ...JOB_EXTRAS[job.id] }));
+const JOBS = JOB_ROWS.map((job) => ({ pinned: false, workspace: "worktree", failed: job.status === "failed", cleaned_up: false, ...job, ...JOB_EXTRAS[job.id] }));
 
 const resets = NOW + 7_200;
 const ACCOUNTS = [
@@ -71,7 +71,7 @@ const AGENTS: Record<string, unknown[]> = {
     { id: "build-1", kind: "worker", permission_mode: "default", name: "builder", role: "builder", model: "claude-sonnet-5-5", effort: "medium", why: "the build follows the plan", status: "running", worktree: "~/code/web/.factory/worktrees/session" },
   ],
   "api-job": [
-    { id: "solo-2", name: "solo", role: "solo-agent", model: "claude-sonnet-5-5", effort: "medium", why: "one middleware and its tests", status: "running", worktree: "~/code/web/.factory/worktrees/session" },
+    { id: "solo-2", kind: "lead", permission_mode: "default", name: "solo", role: "solo-agent", model: "claude-sonnet-5-5", effort: "medium", why: "one middleware and its tests", status: "running", worktree: "~/code/web/.factory/worktrees/session" },
   ],
 };
 
@@ -178,15 +178,30 @@ const STATS = {
   progress: { files_done: 70_190, files_total: 70_190 },
 };
 
-async function openApp(page: Page, jobs = JOBS) {
+
+const PROJECTS = [
+  { path: "~/code/web", name: "web", last_used: 3, interface_mode: null, is_git: true, busy: false },
+  { path: "~/code/api", name: "api", last_used: 2, interface_mode: "cli", is_git: true, busy: true },
+  { path: "~/notes", name: "notes", last_used: 1, interface_mode: null, is_git: false, busy: false },
+];
+
+type Options = { jobs?: typeof JOBS; prefs?: Record<string, unknown>; cli?: boolean; accounts?: boolean };
+
+async function openApp(page: Page, options: Options = {}) {
+  const jobs = options.jobs ?? JOBS;
+  const state = { cli: options.cli ?? true };
   await page.exposeFunction("ipc", (cmd: string, args: Record<string, unknown>) => {
     if (cmd === "list_jobs") return jobs;
-    if (cmd === "list_accounts") return ACCOUNTS;
+    if (cmd === "list_accounts") return options.accounts === false ? [] : ACCOUNTS;
     if (cmd === "project_accounts") return { "~/code/web": "default", "~/code/api": "~/profiles/work/home" };
     if (cmd === "list_agents") return AGENTS[String(args.job_id)] ?? [];
-    if (cmd === "claude_info") return { path: "~/.local/bin/claude", version: "2.1.326" };
+    if (cmd === "claude_info") {
+      if (!state.cli) throw new Error("claude not found");
+      return { path: "~/.local/bin/claude", version: "2.1.326" };
+    }
     if (cmd === "plugin:app|version") return "0.1.0";
-    if (cmd === "list_projects") return [{ path: "~/code/web", name: "web", last_used: 1 }];
+    if (cmd === "plugin:dialog|open") return "~/notes";
+    if (cmd === "list_projects") return PROJECTS;
     if (cmd === "list_roles") return ROLES.map((role) => ({ ...role, prompt: `# ${role.name}\n\nFollow the brief.`, origin: role.name === "builder" ? "edited" : "builtin" }));
     if (cmd === "list_tools") return TOOLS;
     if (cmd === "list_customize" || cmd === "measure_customize") return CUSTOMIZE;
@@ -195,8 +210,11 @@ async function openApp(page: Page, jobs = JOBS) {
     if (cmd === "agent_history") return [];
     if (cmd === "job_commits") return [];
     if (cmd === "job_changes") return CHANGES;
+    if (cmd === "terminal_open") return { replay: "\x1b[1mClaude Code\x1b[0m\r\n\r\n> Rate limit the public API\r\n\r\n  Reading src/routes/public.ts\r\n", end: 80 };
     if (cmd === "output_styles") return { current: "Concise", available: ["default", "Concise", "Explanatory", "Learning", "Proactive", "exo:adhd"] };
-    if (cmd === "search_sessions") return [];
+    if (cmd === "search_sessions" || cmd === "permission_log") return [];
+    if (cmd === "permission_modes") return ["acceptEdits", "bypassPermissions", "manual"];
+    if (cmd === "claude_permission_mode") return "";
     if (cmd === "context_usage") {
       return {
         categories: [
@@ -227,7 +245,11 @@ async function openApp(page: Page, jobs = JOBS) {
     await route.fulfill({ contentType: "text/javascript", body: bootstrap + original });
   });
   await page.goto("/");
-  await page.getByRole("combobox", { name: "What should we build?" }).waitFor();
+  await page.evaluate((prefs) => {
+    localStorage.clear();
+    for (const [key, value] of Object.entries(prefs)) localStorage.setItem(`factory.${key}`, JSON.stringify(value));
+  }, options.prefs ?? { onboardingDone: true });
+  await page.reload();
   const emit = (event: string, payload: unknown) =>
     page.evaluate(
       ([name, data]) => (window as unknown as { emitEvent: (n: string, d: unknown) => Promise<void> }).emitEvent(name as string, data),
@@ -238,10 +260,13 @@ async function openApp(page: Page, jobs = JOBS) {
       five_hour: { utilization: 0.42, resets_at: 1795222800 },
       seven_day: { utilization: 0.18, resets_at: 1795654800 },
     });
-  await usage();
-  await page.waitForTimeout(600);
-  return { emit, usage };
+  return { emit, usage, state };
 }
+
+const homeReady = async (page: Page) => {
+  await page.getByRole("combobox", { name: "What should we build?" }).waitFor();
+  await page.waitForTimeout(600);
+};
 
 const shot = async (page: Page, name: string) => {
   await page.screenshot({ path: `${out}/${name}.png` });
@@ -250,111 +275,162 @@ const shot = async (page: Page, name: string) => {
   console.log(`primary ${name}: ${primaries.join(", ") || "none"}`);
 };
 
-test("screens", async ({ page }) => {
-  const { emit, usage } = await openApp(page);
-  await page.getByRole("button", { name: /^Add dark mode/ }).waitFor();
-  await shot(page, "1-home");
+const SETTINGS = ["General", "Projects", "Factory", "Accounts", "Kit", "About"];
+const SUBTABS: Record<string, string[]> = {
+  General: [],
+  Projects: [],
+  Factory: [],
+  Accounts: ["Accounts", "Statistics"],
+  Kit: ["Overview", "Plugins", "Skills", "Agents", "MCP servers", "Hooks", "Rules", "Memory"],
+  About: ["About", "Claude CLI", "Permission log"],
+};
 
-  await page.getByRole("button", { name: "New", exact: true }).click();
-  await page.getByRole("combobox", { name: "What should we build?" }).waitFor();
-  await page.waitForTimeout(600);
-  await shot(page, "2-new-session");
+const sidebar = (page: Page) => page.getByRole("complementary");
+const row = (page: Page, title: RegExp) => sidebar(page).getByRole("button", { name: title }).first();
+const workMode = (page: Page) => page.getByRole("group", { name: "Work mode" });
 
-  await page.getByRole("button", { name: /^Add dark mode/ }).click();
-  await page.getByRole("combobox", { name: "Message" }).waitFor();
-  const solo = (event: unknown) => emit("agent-event", { job_id: "solo-job", agent_id: "solo-1", event });
-  await solo({ Assistant: { content: "I'll add a **dark mode** toggle to the settings page. First I'll look at how the theme is set today." } });
-  await solo({ ToolUse: { id: "t1", name: "Read", input: { file_path: "src/settings/Theme.tsx" } } });
-  await solo({ ToolResult: { id: "t1", output: "export function Theme() {\n  return <Toggle label=\"Light\" />;\n}", is_error: false } });
-  await solo({
-    ToolUse: {
-      id: "t2",
-      name: "Edit",
-      input: {
-        file_path: "src/settings/Theme.tsx",
-        old_string: 'export function Theme() {\n  return <Toggle label="Light" />;\n}',
-        new_string: 'export function Theme() {\n  const [dark, setDark] = useTheme();\n  return <Toggle label="Dark mode" checked={dark} onChange={setDark} />;\n}',
-      },
-    },
-  });
-  await solo({ ToolResult: { id: "t2", output: "ok", is_error: false } });
-  await solo({ TextDelta: { text: "The toggle is in place. Now I'll run the tests to check nothing else" } });
-  await solo({ ControlRequest: { request_id: "r1", tool_name: "Bash", input: { command: "npm test -- settings" } } });
-  await page.waitForTimeout(400);
-  await shot(page, "3-solo-session");
+const LOOKS = [
+  { theme: "light", palette: "graphite" },
+  { theme: "dark", palette: "graphite" },
+  { theme: "light", palette: "mono" },
+  { theme: "dark", palette: "mono" },
+];
 
-  await page.getByRole("button", { name: /^Design and build search/ }).click();
-  await page.getByRole("tab", { name: /^Orchestrator/ }).waitFor();
-  const orch = (event: unknown) => emit("agent-event", { job_id: "team-job", agent_id: "orch-1", event });
-  await orch({ ToolUse: { id: "o1", name: "mcp__factory__spawn_agent", input: { name: "designer" } } });
-  await orch({ ToolResult: { id: "o1", output: "designer started", is_error: false } });
-  await orch({ ToolUse: { id: "o2", name: "mcp__factory__plan_ready", input: { path: "docs/plans/search.md" } } });
-  await orch({ ToolResult: { id: "o2", output: "plan sent for approval", is_error: false } });
-  await orch({
-    Assistant: {
-      content:
-        "The plan is ready.\n\n1. Index titles and bodies with a trigram index\n2. Rank by recency and match quality\n3. Add a search box to the header\n\nThe designer chose the ranking; the builder starts after you approve.",
-    },
-  });
-  await page.waitForTimeout(400);
-  await shot(page, "4-team-plan");
+for (const look of LOOKS) {
+  const dir = `${look.theme}-${look.palette}`;
 
-  await page.getByRole("button", { name: /^Diff$/ }).click();
-  await page.getByText("src/search/query.ts").waitFor();
-  await page.waitForTimeout(800);
-  await shot(page, "4-team-diff");
-  await page.getByRole("button", { name: /^Diff$/ }).click();
-
-  await page.getByRole("button", { name: /^Port config loader/ }).click();
-  await page.getByRole("region", { name: "Session status" }).waitFor();
-  await page.waitForTimeout(400);
-  await shot(page, "4-failed");
-
-  await page.getByRole("button", { name: "View options" }).click();
-  await page.waitForTimeout(300);
-  await shot(page, "4-view-options");
-  await page.keyboard.press("Escape");
-
-  await page.getByRole("button", { name: "Settings", exact: true }).click();
-  const nav = page.getByRole("navigation", { name: "Settings" });
-  await nav.waitFor();
-  for (const tab of ["General", "Sessions", "Usage", "Statistics", "Claude CLI", "About"]) {
-    await nav.getByRole("button", { name: tab }).click();
+  test(`screens ${dir}`, async ({ page }) => {
+    test.setTimeout(120_000);
+    const { emit, usage } = await openApp(page, { prefs: { onboardingDone: true, ...look } });
+    await homeReady(page);
     await usage();
+    await shot(page, `${dir}/1-home-normal-chat`);
+
+    await page.evaluate(() => {
+      localStorage.setItem("factory.defaultInterface", JSON.stringify("cli"));
+      window.dispatchEvent(new StorageEvent("storage"));
+    });
+    await workMode(page).getByRole("button", { name: "Normal · CLI" }).waitFor();
     await page.waitForTimeout(400);
-    await shot(page, `5-settings-${tab.toLowerCase().replace(" ", "-")}`);
-  }
-  await page.keyboard.press("Escape");
+    await shot(page, `${dir}/2-home-normal-cli`);
 
-  await page.getByRole("button", { name: "Customize", exact: true }).click();
-  const customizeNav = page.getByRole("navigation", { name: "Customize" });
-  await customizeNav.waitFor();
-  for (const section of ["Overview", "Plugins", "Skills", "Agents", "MCP servers", "Hooks", "Rules", "Memory"]) {
-    await customizeNav.getByRole("button", { name: section }).click();
-    await page.getByRole("heading", { name: section, level: 3 }).waitFor();
+    await workMode(page).getByRole("button", { name: "Factory" }).click();
+    await page.getByRole("button", { name: "Start Factory" }).waitFor();
     await page.waitForTimeout(400);
-    await shot(page, `6-customize-${section.toLowerCase().replace(" ", "-")}`);
-  }
-  await page.keyboard.press("Escape");
+    await shot(page, `${dir}/3-home-factory`);
 
-  await page.keyboard.press("Control+k");
-  await page.getByRole("dialog", { name: "Command palette" }).waitFor();
-  await page.keyboard.type("dark");
-  await page.waitForTimeout(300);
-  await shot(page, "6-palette");
-  await page.keyboard.press("Escape");
+    await row(page, /^Add dark mode/).click();
+    await page.getByRole("combobox", { name: "Message" }).waitFor();
+    const solo = (event: unknown) => emit("agent-event", { job_id: "solo-job", agent_id: "solo-1", event });
+    await solo({ Assistant: { content: "I'll add a **dark mode** toggle to the settings page. First I'll look at how the theme is set today." } });
+    await solo({ ToolUse: { id: "t1", name: "Read", input: { file_path: "src/settings/Theme.tsx" } } });
+    await solo({ ToolResult: { id: "t1", output: "export function Theme() {\n  return <Toggle label=\"Light\" />;\n}", is_error: false } });
+    await solo({
+      ToolUse: {
+        id: "t2",
+        name: "Edit",
+        input: {
+          file_path: "src/settings/Theme.tsx",
+          old_string: 'export function Theme() {\n  return <Toggle label="Light" />;\n}',
+          new_string: 'export function Theme() {\n  const [dark, setDark] = useTheme();\n  return <Toggle label="Dark mode" checked={dark} onChange={setDark} />;\n}',
+        },
+      },
+    });
+    await solo({ ToolResult: { id: "t2", output: "ok", is_error: false } });
+    await solo({ TextDelta: { text: "The toggle is in place. Now I'll run the tests to check nothing else" } });
+    await page.waitForTimeout(400);
+    await shot(page, `${dir}/4-active-chat`);
 
-  await page.getByRole("button", { name: /^Rate limit the public API/ }).click();
-  await page.getByRole("combobox", { name: "Message" }).waitFor();
-  const working = (event: unknown) => emit("agent-event", { job_id: "api-job", agent_id: "solo-2", event });
-  await working({ Assistant: { content: "I'll add a token bucket limiter in front of the public routes." } });
-  await working({ ToolUse: { id: "w1", name: "Read", input: { file_path: "src/routes/public.ts" } } });
-  await working({ ToolResult: { id: "w1", output: "export const routes = [search, items, users];", is_error: false } });
-  await working({ TextDelta: { text: "Three routes share one handler, so one middleware covers them. Running the route tests first" } });
-  await working({ ToolUse: { id: "w2", name: "Bash", input: { command: "npm test -- routes" } } });
-  await page.waitForTimeout(400);
-  await shot(page, "7-working");
-});
+    const workspace = (await page.locator("main").boundingBox())!;
+    const source = (await row(page, /^Port config loader/).boundingBox())!;
+    await page.mouse.move(source.x + 20, source.y + source.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(workspace.x + workspace.width * 0.8, workspace.y + workspace.height / 2, { steps: 10 });
+    await page.locator("[data-drop-zone]").waitFor();
+    await page.waitForTimeout(300);
+    await shot(page, `${dir}/5-split-drag-preview`);
+    await page.mouse.up();
+    await page.getByRole("separator", { name: "Resize split" }).waitFor();
+    await page.waitForTimeout(400);
+    await shot(page, `${dir}/6-split`);
+    await page.getByRole("button", { name: "Close split" }).click();
+    await expect(page.getByRole("separator", { name: "Resize split" })).toHaveCount(0);
+
+    await page.getByRole("button", { name: "Review changes" }).click();
+    await page.getByText("src/search/query.ts").first().waitFor();
+    await page.waitForTimeout(800);
+    await shot(page, `${dir}/7-review-changes`);
+
+    await row(page, /^Rate limit the public API/).click();
+    await page.locator(".xterm-rows").waitFor();
+    await page.waitForTimeout(400);
+    await shot(page, `${dir}/8-active-cli`);
+
+    await row(page, /^Design and build search/).click();
+    const agents = page.getByRole("list", { name: "Agents" });
+    await agents.waitFor();
+    await page.waitForTimeout(400);
+    await shot(page, `${dir}/9-factory-progress`);
+
+    await agents.getByRole("button", { name: /^builder/ }).click();
+    await page.getByRole("button", { name: "Back to progress" }).waitFor();
+    await page.waitForTimeout(400);
+    await shot(page, `${dir}/10-factory-agent`);
+
+    await row(page, /^Port config loader/).click();
+    await page.getByRole("region", { name: "Session status" }).waitFor();
+    await page.waitForTimeout(400);
+    await shot(page, `${dir}/11-failed`);
+
+    await sidebar(page).getByRole("button", { name: "Search", exact: true }).click();
+    await page.getByRole("dialog").waitFor();
+    await page.keyboard.type("dark");
+    await page.waitForTimeout(300);
+    await shot(page, `${dir}/12-search`);
+    await page.keyboard.press("Escape");
+
+    await sidebar(page).getByRole("button", { name: "Settings", exact: true }).click();
+    const nav = page.getByRole("navigation", { name: "Settings" });
+    await nav.waitFor();
+    for (const [index, section] of SETTINGS.entries()) {
+      await nav.getByRole("button", { name: section, exact: true }).click();
+      await usage();
+      await page.waitForTimeout(400);
+      await shot(page, `${dir}/13-settings-${index + 1}-${section.toLowerCase()}`);
+      for (const tab of section === "Kit" ? [] : SUBTABS[section].slice(1)) {
+        await page.getByRole("tab", { name: tab, exact: true }).click();
+        await page.waitForTimeout(400);
+        await shot(page, `${dir}/13-settings-${index + 1}-${tab.toLowerCase().replace(" ", "-")}`);
+      }
+    }
+  });
+
+  test(`onboarding ${dir}`, async ({ page }) => {
+    test.setTimeout(60_000);
+    const { state } = await openApp(page, { jobs: [], cli: false, accounts: false, prefs: look });
+    const flow = page.getByRole("region", { name: "Get started" });
+    const step = async (heading: string, name: string) => {
+      await flow.getByRole("heading", { name: heading }).waitFor();
+      await page.waitForTimeout(400);
+      await shot(page, `${dir}/onboarding-${name}`);
+    };
+    await step("Install the Claude CLI", "1-cli");
+    state.cli = true;
+    await flow.getByRole("button", { name: "Re-check" }).click();
+    await step("Connect your Claude account", "2-account");
+    await flow.getByRole("button", { name: "Skip" }).click();
+    await step("Choose your look", "3-look");
+    await flow.getByRole("button", { name: "Continue" }).click();
+    await step("Add your first project", "4-project");
+    await flow.getByRole("button", { name: "Choose folder" }).click();
+    await flow.getByText("Folder without git").waitFor();
+    await shot(page, `${dir}/onboarding-4-project-added`);
+    await flow.getByRole("button", { name: "Continue" }).click();
+    await step("Chat or CLI?", "5-interface");
+    await flow.getByRole("button", { name: "Continue" }).click();
+    await step("Meet Factory", "6-factory");
+  });
+}
 
 const overflowing = (page: Page) =>
   page.evaluate(() =>
@@ -366,32 +442,29 @@ const overflowing = (page: Page) =>
 test("every page fits", async ({ page }) => {
   await page.setViewportSize({ width: 1200, height: 800 });
   const { usage } = await openApp(page);
+  await homeReady(page);
   const settle = async (name: string) => {
     await usage();
     await page.waitForTimeout(500);
-    expect(await overflowing(page), name).toEqual([]);
+    expect.soft(await overflowing(page), name).toEqual([]);
   };
   await settle("Home");
 
-  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await sidebar(page).getByRole("button", { name: "Settings", exact: true }).click();
   const nav = page.getByRole("navigation", { name: "Settings" });
   await nav.waitFor();
-  for (const section of ["General", "Sessions", "Usage", "Statistics", "Claude CLI", "About"]) {
-    await nav.getByRole("button", { name: section }).click();
-    await settle(section);
-  }
-  await page.keyboard.press("Escape");
-
-  await page.getByRole("button", { name: "Customize", exact: true }).click();
-  const customizeNav = page.getByRole("navigation", { name: "Customize" });
-  await customizeNav.waitFor();
-  for (const section of ["Overview", "Plugins", "Skills", "Agents", "MCP servers", "Hooks", "Rules", "Memory"]) {
-    await customizeNav.getByRole("button", { name: section }).click();
-    await settle(section);
+  for (const section of SETTINGS) {
+    await nav.getByRole("button", { name: section, exact: true }).click();
+    if (SUBTABS[section].length === 0) await settle(section);
+    for (const tab of SUBTABS[section]) {
+      await page.getByRole("tab", { name: tab, exact: true }).click();
+      await settle(`${section} ${tab}`);
+    }
   }
 });
 
 test("empty", async ({ page }) => {
-  await openApp(page, []);
-  await shot(page, "8-empty-home");
+  await openApp(page, { jobs: [] });
+  await homeReady(page);
+  await shot(page, "empty-home");
 });

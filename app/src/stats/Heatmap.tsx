@@ -56,7 +56,7 @@ export function Heatmap({ grid, emptyText, className }: { grid: number[][]; empt
       {max === 0 ? (
         <EmptyChart>{emptyText}</EmptyChart>
       ) : (
-        <div className="flex flex-col gap-2 [--heat-cell:1rem] [--heat-gap:3px] [--heat-label:2.25rem]">
+        <div className="flex flex-col gap-2 [--heat-cell:0.75rem] [--heat-gap:3px] [--heat-label:2.25rem]">
           <div
             role="group"
             tabIndex={0}
@@ -68,7 +68,7 @@ export function Heatmap({ grid, emptyText, className }: { grid: number[][]; empt
             className="relative grid grid-cols-[var(--heat-label)_repeat(24,minmax(0,1fr))] gap-(--heat-gap) rounded-md ui-focus"
           >
             {grid.map((hours, day) => [
-              <span key={`label-${day}`} aria-hidden className="self-center text-label text-faint">
+              <span key={`label-${day}`} aria-hidden className="self-center text-label leading-3 text-faint">
                 {WEEKDAYS[day].slice(0, 3)}
               </span>,
               ...hours.map((value, hour) => (

@@ -20,7 +20,7 @@ import { cn } from "@/lib/utils";
 import { UpdateRows } from "@/update/UpdateRows";
 import { FactorySettings } from "@/settings/FactorySettings";
 import { KitSettings } from "@/settings/KitSettings";
-import { cardClass, Panel, PrefSwitch, Row, Rows, Section, SettingRow } from "@/settings/parts";
+import { cardClass, Panel, PrefSwitch, Row, Rows, Section, SectionTabs, SettingRow } from "@/settings/parts";
 import { interfaceLock, ProjectsSettings } from "@/settings/ProjectsSettings";
 import { Mark } from "./brand";
 import { loadPermissionLog, loadStatsTab, loadUsagePage } from "./pages";
@@ -354,7 +354,17 @@ function AboutRows({ claude }: { claude: ClaudeResult }) {
   );
 }
 
-function Content({ section, claude, onResult }: { section: SettingsSection; claude: ClaudeResult; onResult: (result: ClaudeResult) => void }) {
+function Content({
+  section,
+  claude,
+  onResult,
+  onSection,
+}: {
+  section: SettingsSection;
+  claude: ClaudeResult;
+  onResult: (result: ClaudeResult) => void;
+  onSection: (section: SettingsSection) => void;
+}) {
   if (section === "general") {
     return (
       <Section title="General" description="How Factory looks and how new sessions start.">
@@ -374,41 +384,70 @@ function Content({ section, claude, onResult }: { section: SettingsSection; clau
   }
   if (section === "projects") return <ProjectsSettings />;
   if (section === "factory") return <FactorySettings />;
-  if (section === "accounts" || section === "statistics") {
-    return (
-      <Section title="Accounts" description="Your Claude accounts, their limits and which projects use which." wide>
-        <Suspense fallback={null}>
-          <UsagePage />
-        </Suspense>
-        <UsageRows />
-        <div className="border-t border-rule pt-6">
-          <StatisticsTab />
-        </div>
-      </Section>
-    );
-  }
+  if (section === "accounts" || section === "statistics") return <AccountsSettings tab={section} onTab={onSection} />;
   if (section === "kit") return <KitSettings />;
-  if (section === "about") {
-    return (
-      <Section title="About" description="Factory runs Claude Code sessions in their own git worktrees.">
-        <AboutRows claude={claude} />
-        <Part title="Claude CLI" description="The command line tool every session runs through.">
-          <ClaudeRows claude={claude} onResult={onResult} />
-        </Part>
-        <Part title="Permission log" description="Every permission you answered, per project. Kept on this computer only.">
-          <Suspense fallback={null}>
-            <PermissionLog />
-          </Suspense>
-        </Part>
-      </Section>
-    );
-  }
+  if (section === "about") return <AboutSettings claude={claude} onResult={onResult} />;
   return null;
+}
+
+const ACCOUNTS_TABS = [
+  { id: "accounts", label: "Accounts" },
+  { id: "statistics", label: "Statistics" },
+] as const;
+
+function AccountsSettings({ tab, onTab }: { tab: (typeof ACCOUNTS_TABS)[number]["id"]; onTab: (tab: (typeof ACCOUNTS_TABS)[number]["id"]) => void }) {
+  return (
+    <Section title="Accounts" description="Your Claude accounts, their limits and which projects use which." wide>
+      <SectionTabs label="Accounts" tabs={[...ACCOUNTS_TABS]} value={tab} onChange={onTab}>
+        {tab === "accounts" ? (
+          <div className="flex flex-col gap-5">
+            <Suspense fallback={null}>
+              <UsagePage />
+            </Suspense>
+            <UsageRows />
+          </div>
+        ) : (
+          <StatisticsTab />
+        )}
+      </SectionTabs>
+    </Section>
+  );
+}
+
+const ABOUT_TABS = [
+  { id: "about", label: "About" },
+  { id: "claude", label: "Claude CLI" },
+  { id: "permissions", label: "Permission log" },
+] as const;
+
+function AboutSettings({ claude, onResult }: { claude: ClaudeResult; onResult: (result: ClaudeResult) => void }) {
+  const [tab, setTab] = useState<(typeof ABOUT_TABS)[number]["id"]>("about");
+  return (
+    <Section title="About" description="Factory runs Claude Code sessions in their own git worktrees.">
+      <SectionTabs label="About" tabs={[...ABOUT_TABS]} value={tab} onChange={setTab}>
+        {tab === "about" ? (
+          <div className="flex flex-col gap-4">
+            <AboutRows claude={claude} />
+          </div>
+        ) : tab === "claude" ? (
+          <Part title="Claude CLI" description="The command line tool every session runs through.">
+            <ClaudeRows claude={claude} onResult={onResult} />
+          </Part>
+        ) : (
+          <Part title="Permission log" description="Every permission you answered, per project. Kept on this computer only.">
+            <Suspense fallback={null}>
+              <PermissionLog />
+            </Suspense>
+          </Part>
+        )}
+      </SectionTabs>
+    </Section>
+  );
 }
 
 function Part({ title, description, children }: { title: string; description: string; children: ReactNode }) {
   return (
-    <section aria-label={title} className="flex flex-col gap-4 border-t border-rule pt-6">
+    <section aria-label={title} className="flex flex-col gap-4">
       <div className="flex flex-col gap-0.5">
         <h3 className="text-title font-medium text-ink">{title}</h3>
         <p className="text-label text-pretty text-muted">{description}</p>
@@ -433,12 +472,12 @@ function StatisticsTab() {
   );
 }
 
-export function SettingsPage({ claude, section }: { claude: ClaudeResult; section: SettingsSection }) {
+export function SettingsPage({ claude, section, onSection = () => {} }: { claude: ClaudeResult; section: SettingsSection; onSection?: (section: SettingsSection) => void }) {
   const [rechecked, setRechecked] = useState<ClaudeResult | null>(null);
   return (
-    <div key={section} data-enter className={cn("relative min-h-0 min-w-0 flex-1 overflow-y-auto", section === "kit" && "flex flex-col")}>
-      <div className={cn("w-full px-8 pb-8 pt-8", section === "kit" && "flex min-h-0 flex-1 flex-col pb-6")}>
-        <Content section={section} claude={rechecked ?? claude} onResult={setRechecked} />
+    <div key={section === "statistics" ? "accounts" : section} data-enter className={cn("relative min-h-0 min-w-0 flex-1 overflow-y-auto", section === "kit" && "flex flex-col")}>
+      <div className={cn("w-full px-8 pb-5 pt-5", section === "kit" && "flex min-h-0 flex-1 flex-col pb-6")}>
+        <Content section={section} claude={rechecked ?? claude} onResult={setRechecked} onSection={onSection} />
       </div>
     </div>
   );

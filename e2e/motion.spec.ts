@@ -16,17 +16,12 @@ async function openApp(page: Page, agents: typeof SOLO) {
     if (cmd === "list_jobs") return jobs;
     if (cmd === "list_agents") return jobs.length ? agents : [];
     if (cmd === "agent_history") return [];
-    if (cmd === "set_job_view") {
-      jobs.find((job) => job.id === "job-1")!.view = (args as { view: string }).view;
-      return null;
-    }
-    if (cmd === "terminal_open") return { replay: "$ claude\r\n", end: 10 };
     if (cmd === "create_job") {
       const { project_path, prompt, mode, view } = (args as { job: { project_path: string; prompt: string; mode: string; view: string } }).job;
       jobs.push({ id: "job-1", title: prompt, status: "building", project_path, project_name: "app", mode, view });
       return { id: "job-1", initialized: false };
     }
-    if (cmd === "list_projects") return [{ path: "~/code/app", name: "app", last_used: 1 }];
+    if (cmd === "list_projects") return [{ path: "~/code/app", name: "app", last_used: 1, interface_mode: null, is_git: true, busy: false }];
     return null;
   });
   await page.route("**/mock-ipc.js", (route) =>
@@ -70,15 +65,17 @@ const fades = (entries: Seen[], zone: string) => entries.filter((entry) => entry
 async function startSession(page: Page) {
   const composer = page.getByRole("combobox", { name: "What should we build?" });
   await composer.fill("Fix the typo");
-  await page.getByRole("button", { name: "Chat" }).click();
   await start(page);
   await page.getByRole("button", { name: "Send" }).click();
   await expect(page.getByRole("navigation", { name: "Sessions" }).getByRole("button", { name: /^Fix the typo/ })).toBeVisible();
 }
 
-async function openSession(page: Page) {
+async function startFactory(page: Page) {
+  await page.getByRole("combobox", { name: "What should we build?" }).fill("Fix the typo");
+  await page.getByRole("group", { name: "Work mode" }).getByRole("button", { name: "Factory" }).click();
+  await page.getByRole("button", { name: "Start Factory" }).click();
   await page.getByRole("navigation", { name: "Sessions" }).getByRole("button", { name: /^Fix the typo/ }).click();
-  await expect(page.getByRole("combobox", { name: "Message" })).toBeVisible();
+  await expect(page.getByRole("list", { name: "Agents" })).toBeVisible();
 }
 
 async function openPalette(page: Page) {
@@ -94,18 +91,9 @@ const actions: Record<string, (page: Page) => Promise<void>> = {
   },
   "agent-panel": async (page) => {
     await openApp(page, TEAM);
-    await startSession(page);
-    await openSession(page);
+    await startFactory(page);
     await start(page);
-    await page.getByRole("tab", { name: /builder/ }).click();
-  },
-  view: async (page) => {
-    await openApp(page, SOLO);
-    await startSession(page);
-    await openSession(page);
-    await start(page);
-    await page.getByRole("group", { name: "Session view" }).getByRole("button", { name: "Terminal" }).click();
-    await expect(page.locator(".xterm-rows")).toContainText("$ claude");
+    await page.getByRole("list", { name: "Agents" }).getByRole("button", { name: /^builder/ }).click();
   },
   dialog: async (page) => {
     await openApp(page, SOLO);

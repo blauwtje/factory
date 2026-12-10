@@ -33,14 +33,14 @@ export function ModelChart({ models }: { models: [string, Tokens][] }) {
     <EmptyChart>No model usage yet</EmptyChart>
   ) : (
     <div className="flex items-center gap-3">
-      <div className="relative size-24 shrink-0" aria-hidden>
-        <PieChart width={96} height={96} accessibilityLayer={false}>
+      <div className="relative size-20 shrink-0" aria-hidden>
+        <PieChart width={80} height={80} accessibilityLayer={false}>
           <Pie
             data={rows}
             dataKey="uncached"
             nameKey="model"
-            innerRadius={34}
-            outerRadius={47}
+            innerRadius={28}
+            outerRadius={39}
             paddingAngle={rows.length > 1 ? 2 : 0}
             cornerRadius={3}
             stroke="none"

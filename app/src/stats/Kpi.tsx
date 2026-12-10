@@ -79,7 +79,7 @@ function Value({ children, detail }: { children: ReactNode; detail?: string }) {
 
 export function KpiCard({ label, value, delta, hint, detail, chart }: { label: string; value: ReactNode; delta: number | null; hint: string; detail?: string; chart: ReactNode }) {
   return (
-    <div className={cn("flex min-w-0 flex-col justify-between gap-2", cardClass)}>
+    <div className={cn("flex min-w-0 flex-col justify-between gap-1", cardClass)}>
       <div className="flex items-center justify-between gap-2">
         <p className="text-label text-muted">{label}</p>
         {delta !== null && (

@@ -22,7 +22,7 @@ import "./stats.css";
 
 type Load = { kind: "loading" } | { kind: "empty" } | { kind: "failed"; message: string } | { kind: "ready"; stats: Stats; fresh: boolean };
 
-const ROW = "grid gap-3 @2xl:grid-cols-2 @3xl:grid-cols-4";
+const ROW = "grid gap-2 @2xl:grid-cols-2 @3xl:grid-cols-4";
 
 const SNAPSHOT_INTERVAL_MS = 2000;
 
@@ -163,12 +163,12 @@ function Overview({ stats, today }: { stats: Stats; today: string }) {
   );
 
   return (
-    <div className="stats-enter flex flex-col gap-3">
-      <section className="flex flex-col gap-3">
+    <div className="stats-enter flex flex-col gap-2">
+      <section className="flex flex-col gap-2">
         <SectionHeader title={RANGE_TITLES[range]} detail={`${longDate(current.from)} to ${longDate(current.to)}`} aside={rangeControl}>
           {shortDate(current.from)} to {shortDate(current.to)}, local time
         </SectionHeader>
-        <div className="grid gap-3 @xl:grid-cols-2 @3xl:grid-cols-4">
+        <div className="grid gap-2 @xl:grid-cols-2 @3xl:grid-cols-4">
           <KpiCard
             label="New tokens"
             value={<TokenFlow value={total.uncached} />}
@@ -269,7 +269,7 @@ export function StatsTab({ project, onProject }: Props) {
   const updating = load.kind === "ready" && !load.fresh;
 
   return (
-    <div className="mx-auto flex w-full max-w-[1080px] flex-col gap-4">
+    <div className="mx-auto flex w-full max-w-[1080px] flex-col gap-3">
       <div className="flex items-center gap-3">
         <h2 className="text-heading font-semibold text-ink">Statistics</h2>
         <p className="text-body text-muted">Your Claude Code usage on this computer.</p>

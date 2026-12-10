@@ -79,6 +79,7 @@ test("Settings has six sections, each with its own page", async ({ page }) => {
 
   await open("Accounts");
   await expect(page.getByRole("button", { name: "Add account" })).toBeVisible();
+  await page.getByRole("tab", { name: "Statistics" }).click();
   await expect(page.getByRole("heading", { name: "Statistics" })).toBeVisible();
 
   await open("Kit");
@@ -87,8 +88,10 @@ test("Settings has six sections, each with its own page", async ({ page }) => {
   await expect(page.getByRole("tab", { name: "Skills" })).toHaveAttribute("aria-selected", "true");
 
   await open("About");
+  await page.getByRole("tab", { name: "Claude CLI" }).click();
   await expect(page.getByRole("heading", { name: "Claude CLI" })).toBeVisible();
   await expect(page.getByText("~/.local/bin/claude")).toBeVisible();
+  await page.getByRole("tab", { name: "Permission log" }).click();
   await expect(page.getByRole("heading", { name: "Permission log" })).toBeVisible();
 });
 

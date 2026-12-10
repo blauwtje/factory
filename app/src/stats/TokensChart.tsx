@@ -59,7 +59,7 @@ export function TokensChart({ days, emptyText, className }: { days: DayTotal[]; 
         {total.uncached === 0 ? (
           <EmptyChart>{emptyText}</EmptyChart>
         ) : (
-          <AreaChart className="stats-area" data={data} responsive style={{ width: "100%", height: 155 }} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
+          <AreaChart className="stats-area" data={data} responsive style={{ width: "100%", height: 120 }} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
             <CartesianGrid vertical={false} stroke="var(--chart-grid)" strokeDasharray="3 4" />
             <XAxis dataKey="day" tickFormatter={shortDate} tickLine={false} axisLine={false} minTickGap={28} tickMargin={8} tick={AXIS_TICK} />
             <YAxis tickFormatter={formatTokens} tickLine={false} axisLine={false} width={44} tick={AXIS_TICK} />
