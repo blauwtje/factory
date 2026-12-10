@@ -12,6 +12,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { duration, ease } from "@/lib/motion";
 import { cn } from "@/lib/utils";
+import { usePane } from "@/shell/pane";
 import type { AnswerLabel, Decision, PermissionItem } from "./types";
 
 export const SKIP_REASON = "The user skipped the question";
@@ -116,6 +117,7 @@ function Answered({ questions, answers, skipped, instant }: { questions: Questio
 
 export function QuestionCard({ item, questions, onAnswer }: { item: PermissionItem; questions: Question[]; onAnswer: (decision: Decision, answer: AnswerLabel) => void }) {
   const ref = useRef<HTMLElement>(null);
+  const { focused } = usePane();
   const open = !item.answer;
   const [picks, setPicks] = useState<Pick[]>(() => questions.map(() => ({ chosen: [], other: "" })));
   const [byKey, setByKey] = useState(false);
@@ -129,11 +131,11 @@ export function QuestionCard({ item, questions, onAnswer }: { item: PermissionIt
 
   useEffect(() => {
     const draft = document.activeElement instanceof HTMLTextAreaElement && document.activeElement.value.trim() !== "";
-    if (open && !draft) ref.current?.focus({ preventScroll: true });
-  }, [open]);
+    if (open && focused && !draft) ref.current?.focus({ preventScroll: true });
+  }, [open, focused]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || !focused) return;
     function keyDown(event: KeyboardEvent) {
       if (event.defaultPrevented || event.repeat || event.metaKey || event.ctrlKey || event.altKey) return;
       if (!(event.target instanceof Node) || !ref.current?.contains(event.target)) return;

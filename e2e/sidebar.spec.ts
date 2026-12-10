@@ -117,17 +117,17 @@ test("a project's + opens Home with that project selected", async ({ page }) => 
   await expect.poll(() => calls.find((call) => call.cmd === "create_job")?.args).toMatchObject({ job: { project_path: "~/code/beta" } });
 });
 
-test("the row menu and right-click offer Pin, Rename, Archive, Close session and Delete", async ({ page }) => {
+test("the row menu and right-click offer Open in split, Pin, Rename, Archive, Close session and Delete", async ({ page }) => {
   const calls = await openApp(page);
   const row = sidebar(page).getByTitle("Newest done");
   await row.click({ button: "right" });
-  await expect(page.getByRole("menuitem")).toHaveText(["Pin", "Rename", "Archive", "Close session", "Delete"]);
+  await expect(page.getByRole("menuitem")).toHaveText(["Open in split", "Pin", "Rename", "Archive", "Close session", "Delete"]);
   await page.getByRole("menuitem", { name: "Close session" }).click();
   await expect.poll(() => calls.find((call) => call.cmd === "end_session")?.args).toEqual({ job_id: "j-done" });
 
   await row.hover();
   await page.getByRole("button", { name: "More options for Older done" }).click();
-  await expect(page.getByRole("menuitem")).toHaveText(["Pin", "Rename", "Archive", "Close session", "Delete"]);
+  await expect(page.getByRole("menuitem")).toHaveText(["Open in split", "Pin", "Rename", "Archive", "Close session", "Delete"]);
 });
 
 test("Mod+W closes the selected session", async ({ page }) => {

@@ -43,7 +43,7 @@ function useShortcut(action: Action | undefined, run: () => void) {
   }, [action, run, focused]);
 }
 
-function ConfirmMerge({ pending, onConfirm, children }: { pending: boolean; onConfirm: () => void; children: ReactNode }) {
+function ConfirmMerge({ pending, variant, onConfirm, children }: { pending: boolean; variant: "primary" | "outline"; onConfirm: () => void; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const confirm = () => {
     setOpen(false);
@@ -51,7 +51,7 @@ function ConfirmMerge({ pending, onConfirm, children }: { pending: boolean; onCo
   };
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger render={<Button variant="primary" disabled={pending} className="shrink-0 gap-1.5" />}>{children}</PopoverTrigger>
+      <PopoverTrigger render={<Button variant={variant} disabled={pending} className="shrink-0 gap-1.5" />}>{children}</PopoverTrigger>
       <PopoverContent side="bottom" align="end">
         <PopoverTitle>Merge the changes?</PopoverTitle>
         <PopoverDescription>Every agent's finished changes go into your current branch in one merge commit.</PopoverDescription>
@@ -75,11 +75,12 @@ export function ActionButton({ action }: { action: Action }) {
     await action.run().finally(() => setPending(false));
   };
   useShortcut(action, run);
+  const variant = usePane().focused ? "primary" : "outline";
   const spinner = pending && <Loader2 aria-hidden data-loader className="animate-spin" />;
   if (action.kind !== "merge") {
     const Icon = action.kind === "review" ? GitCompare : undefined;
     return (
-      <Button data-shortcut={action.kind === "approve" ? "approve" : "diff"} variant="primary" onClick={run} disabled={pending || action.disabled} className="shrink-0 gap-1.5">
+      <Button data-shortcut={action.kind === "approve" ? "approve" : "diff"} variant={variant} onClick={run} disabled={pending || action.disabled} className="shrink-0 gap-1.5">
         {spinner || (Icon && <Icon aria-hidden />)}
         {action.kind === "approve" ? "Approve plan" : "Review changes"}
       </Button>
@@ -91,9 +92,9 @@ export function ActionButton({ action }: { action: Action }) {
       Merge
     </>
   );
-  if (confirmMerge && action.confirm !== false) return <ConfirmMerge pending={pending} onConfirm={run}>{label}</ConfirmMerge>;
+  if (confirmMerge && action.confirm !== false) return <ConfirmMerge pending={pending} variant={variant} onConfirm={run}>{label}</ConfirmMerge>;
   return (
-    <Button data-shortcut="merge" variant="primary" onClick={run} disabled={pending} className="shrink-0 gap-1.5">
+    <Button data-shortcut="merge" variant={variant} onClick={run} disabled={pending} className="shrink-0 gap-1.5">
       {label}
     </Button>
   );

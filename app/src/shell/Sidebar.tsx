@@ -1,7 +1,7 @@
 import { ContextMenu } from "@base-ui/react/context-menu";
-import { Archive, ArchiveRestore, ChevronRight, CircleAlert, Ellipsis, PanelLeftClose, Pencil, Pin, PinOff, Plus, Search, Settings, SquarePen, Trash2, X, type LucideIcon } from "lucide-react";
+import { Archive, ArchiveRestore, ChevronRight, CircleAlert, Columns2, Ellipsis, PanelLeftClose, Pencil, Pin, PinOff, Plus, Search, Settings, SquarePen, Trash2, X, type LucideIcon } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { useState, type MouseEvent } from "react";
+import { useState, type MouseEvent, type PointerEvent } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -35,20 +35,26 @@ type Props = {
   onSettings: (event: MouseEvent<HTMLButtonElement>) => void;
   onCollapse: () => void;
   onChanged: (removedId?: string) => void;
+  onOpenInSplit?: (id: string) => void;
+  onDragStart?: (id: string, title: string, event: PointerEvent<HTMLElement>) => void;
 };
 
 type RowProps = {
   session: SessionSummary;
   selected: boolean;
-  onSelect: (id: string) => void;
-  onChanged: Props["onChanged"];
-};
+} & Pick<Props, "onSelect" | "onChanged" | "onOpenInSplit" | "onDragStart">;
 
-type ActionsProps = { session: SessionSummary; onRename: () => void; onPin: () => void; onArchive: () => void; onClose: () => void; onDelete: () => void };
+type ActionsProps = { session: SessionSummary; onOpenInSplit?: () => void; onRename: () => void; onPin: () => void; onArchive: () => void; onClose: () => void; onDelete: () => void };
 
-function SessionActions({ session, onRename, onPin, onArchive, onClose, onDelete }: ActionsProps) {
+function SessionActions({ session, onOpenInSplit, onRename, onPin, onArchive, onClose, onDelete }: ActionsProps) {
   return (
     <>
+      {onOpenInSplit && (
+        <DropdownMenuItem onClick={onOpenInSplit}>
+          <Columns2 />
+          Open in split
+        </DropdownMenuItem>
+      )}
       <DropdownMenuItem onClick={onPin}>
         {session.pinned ? <PinOff /> : <Pin />}
         {session.pinned ? "Unpin" : "Pin"}
@@ -84,7 +90,7 @@ async function attempt(task: Promise<unknown>, failure: string) {
   }
 }
 
-function SessionRow({ session, selected, onSelect, onChanged }: RowProps) {
+function SessionRow({ session, selected, onSelect, onChanged, onOpenInSplit, onDragStart }: RowProps) {
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [renaming, setRenaming] = useState(false);
   const asking = needsReply(session);
@@ -92,6 +98,7 @@ function SessionRow({ session, selected, onSelect, onChanged }: RowProps) {
   const stamp = session.lastActiveAt ?? session.createdAt;
   const actions: ActionsProps = {
     session,
+    onOpenInSplit: onOpenInSplit && (() => onOpenInSplit(session.id)),
     onRename: () => setRenaming(true),
     onPin: async () => {
       if (await attempt(pinJob(session.id, !session.pinned), "Could not pin the session")) onChanged();
@@ -114,7 +121,7 @@ function SessionRow({ session, selected, onSelect, onChanged }: RowProps) {
   return (
     <>
       <ContextMenu.Root>
-        <ContextMenu.Trigger className="group/row relative">
+        <ContextMenu.Trigger className="group/row relative" onPointerDown={onDragStart && ((event) => onDragStart(session.id, session.title, event))}>
           <ListRowButton
             variant={selected ? "selected" : "interactive"}
             title={session.title}
@@ -166,18 +173,18 @@ function SessionRow({ session, selected, onSelect, onChanged }: RowProps) {
   );
 }
 
-type RowsProps = { group: Arranged } & Pick<Props, "selectedId" | "onSelect" | "onChanged">;
+type RowsProps = { group: Arranged } & Pick<Props, "selectedId" | "onSelect" | "onChanged" | "onOpenInSplit" | "onDragStart">;
 
 const LAYOUT_ROW_LIMIT = 50;
 
-function Rows({ group, selectedId, onSelect, onChanged }: RowsProps) {
+function Rows({ group, selectedId, ...row }: RowsProps) {
   const { presence } = useRise();
   return (
     <div className="flex flex-col gap-0.5 pb-2">
       <AnimatePresence initial={false}>
         {group.entries.map(({ session }) => (
           <motion.div key={session.id} layout={group.entries.length > LAYOUT_ROW_LIMIT ? false : "position"} data-motion="session-row" {...presence}>
-            <SessionRow session={session} selected={session.id === selectedId} onSelect={onSelect} onChanged={onChanged} />
+            <SessionRow session={session} selected={session.id === selectedId} {...row} />
           </motion.div>
         ))}
       </AnimatePresence>
@@ -313,13 +320,13 @@ export function SidebarFooter({ action: { label, icon: Icon, onClick, shortcut }
   );
 }
 
-export function Sidebar({ projects, page, selectedId, onSelect, onHome, onNewSession, onSearch, onSettings, onChanged }: Omit<Props, "onCollapse">) {
+export function Sidebar({ projects, page, selectedId, onSelect, onHome, onNewSession, onSearch, onSettings, onChanged, onOpenInSplit, onDragStart }: Omit<Props, "onCollapse">) {
   const { pinned, groups } = arrange(projects);
   const actions: NavAction[] = [
     { label: "New session", icon: SquarePen, onClick: onHome, active: page === "home", shortcut: "new" },
     { label: "Search", icon: Search, onClick: onSearch, shortcut: "search" },
   ];
-  const rows = { selectedId, onSelect, onChanged };
+  const rows = { selectedId, onSelect, onChanged, onOpenInSplit, onDragStart };
   return (
     <>
       <NavList actions={actions} />

@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { toast } from "sonner";
 import { archiveJob, endSession, pinJob, resumeCommand } from "@/ipc";
 import { isMac } from "@/lib/platform";
+import { usePane } from "./pane";
 import type { SessionSummary } from "./types";
 
 export type ActionId =
@@ -100,7 +101,9 @@ const SESSION_ACTION = "factory:session-action";
 export const runSessionAction = (id: ActionId) => window.dispatchEvent(new CustomEvent(SESSION_ACTION, { detail: id }));
 
 export function useSessionActions(handlers: Partial<Record<ActionId, () => void>>) {
+  const { focused } = usePane();
   useEffect(() => {
+    if (!focused) return;
     const onAction = (event: Event) => handlers[(event as CustomEvent<ActionId>).detail]?.();
     window.addEventListener(SESSION_ACTION, onAction);
     return () => window.removeEventListener(SESSION_ACTION, onAction);

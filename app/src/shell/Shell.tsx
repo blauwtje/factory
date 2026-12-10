@@ -1,6 +1,6 @@
 import { House, PanelLeftOpen } from "lucide-react";
 import { AnimatePresence, motion, useIsPresent, type Variants } from "motion/react";
-import { lazy, Suspense, useEffect, useRef, useState, type MouseEvent, type ReactNode, type Ref } from "react";
+import { Fragment, lazy, Suspense, useEffect, useRef, useState, type MouseEvent, type ReactNode, type Ref } from "react";
 import { Group, Panel, Separator, useDefaultLayout, usePanelRef } from "react-resizable-panels";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -22,6 +22,8 @@ import type { ClaudeResult } from "./SettingsPage";
 import { archiveSession, closeSession, copyResume, pinSession, runSessionAction, useShortcuts, type ActionId } from "./shortcuts";
 import { Sidebar, SidebarHeader } from "./Sidebar";
 import { PaneContext } from "./pane";
+import { activeId, closePane, openInSplit, show, shownIds, SINGLE, without, type Side, type Split } from "./split";
+import { DragGhost, DropPreview, useSplitDrag, type DropZone } from "./SplitDrag";
 import { useNotices } from "./notices";
 import { enableTranslucency } from "./translucency";
 import { withoutArchived, type Page, type ProjectSummary, type SettingsSection } from "./types";
@@ -99,8 +101,10 @@ function Breadcrumb({ page, section, onRoot }: { page: Page; section: SettingsSe
 }
 
 export function Shell({ projects, claude = CLAUDE_UNCHECKED, onSessionsChanged }: { projects: ProjectSummary[]; claude?: ClaudeResult; onSessionsChanged?: () => void }) {
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [split, setSplit] = useState<Split>(SINGLE);
+  const selectedId = activeId(split);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [pickingSplit, setPickingSplit] = useState(false);
   const [page, setPage] = useState<Page>("home");
   const [pageBefore, setPageBefore] = useState<Exclude<Page, Overlay>>("home");
   const [section, setSection] = useState<SettingsSection>("general");
@@ -113,6 +117,7 @@ export function Shell({ projects, claude = CLAUDE_UNCHECKED, onSessionsChanged }
   const [collapsed, setCollapsed] = useState(false);
   const sidebar = usePanelRef();
   const main = useRef<HTMLDivElement>(null);
+  const workspace = useRef<HTMLElement>(null);
   const mainLeft = useRef<number>(undefined);
   const aside = useRef<HTMLElement>(null);
   const showSidebar = useRef<HTMLButtonElement>(null);
@@ -122,13 +127,25 @@ export function Shell({ projects, claude = CLAUDE_UNCHECKED, onSessionsChanged }
 
   const selected = projects.flatMap((project) => project.sessions.map((session) => ({ project, session }))).find(({ session }) => session.id === selectedId);
   function select(id: string | null) {
-    setSelectedId(id);
+    setSplit((current) => (id ? show(current, id) : SINGLE));
     setFocus(undefined);
     setSlide(null);
     setPage(id ? "session" : "home");
   }
+  function openSplit(id: string, side: Side = "right") {
+    setSplit((current) => openInSplit(page === "session" ? current : SINGLE, id, side));
+    setFocus(undefined);
+    setSlide(null);
+    setPage("session");
+  }
+  function dropped(id: string, zone: DropZone) {
+    if (zone === "full") select(id);
+    else openSplit(id, zone);
+  }
+  const { drag, start: startDrag } = useSplitDrag(workspace, page === "session" && split.primary !== null, dropped);
   function openHit({ job_id, agent_id, text, seq }: SearchHit) {
-    select(job_id);
+    if (pickingSplit) openSplit(job_id);
+    else select(job_id);
     setFocus({ agentId: agent_id, text, seq, key: ++jumps.current });
   }
   function closeOverlay(direction: Slide = null) {
@@ -177,7 +194,11 @@ export function Shell({ projects, claude = CLAUDE_UNCHECKED, onSessionsChanged }
   }, [sidebar]);
   const live = withoutArchived(projects);
   function sessionsChanged(removedId?: string) {
-    if (removedId && removedId === selectedId) select(null);
+    if (removedId && shownIds(split).includes(removedId)) {
+      const next = without(split, removedId);
+      if (next.primary) setSplit(next);
+      else select(null);
+    }
     onSessionsChanged?.();
   }
   async function rename(title: string) {
@@ -275,6 +296,8 @@ export function Shell({ projects, claude = CLAUDE_UNCHECKED, onSessionsChanged }
                           onSearch={() => setPaletteOpen(true)}
                           onSettings={(event) => openOverlay("settings", "general", slideOnClick(event, "in-right"))}
                           onChanged={sessionsChanged}
+                          onOpenInSplit={(id) => openSplit(id)}
+                          onDragStart={startDrag}
                         />
                       )}
                   </NavPane>
@@ -291,29 +314,68 @@ export function Shell({ projects, claude = CLAUDE_UNCHECKED, onSessionsChanged }
                   <Breadcrumb page={page} section={section} onRoot={() => setSection("general")} />
                 </header>
               )}
-              <main className="flex min-h-0 flex-1 flex-col overflow-hidden">
-                <div key={page === "session" ? selectedId : page} data-enter={isOverlay(page) ? undefined : ""} className="flex min-h-0 flex-1 flex-col">
+              <main ref={workspace} className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
+                <div key={page === "session" ? split.primary : page} data-enter={isOverlay(page) ? undefined : ""} className="flex min-h-0 flex-1 flex-col">
                   {page === "settings" && (
                     <Suspense fallback={null}>
                       <SettingsPage claude={claude} section={section} />
                     </Suspense>
                   )}
-                  {page === "session" && selectedId && (
-                    <PaneContext.Provider value={{ focused: true, inset: collapsed && showSidebarButton }}>
-                      <JobView key={selectedId} jobId={selectedId} focus={focus} onCustomizeMcp={() => openOverlay("settings", "kit")} onNew={() => newSession(selected?.project.path)} onHome={() => select(null)} onChanged={sessionsChanged} />
-                    </PaneContext.Provider>
+                  {page === "session" && split.primary && (
+                    <Group orientation="horizontal" className="min-h-0 flex-1">
+                      {shownIds(split).map((jobId, index) => {
+                        const pane = index as 0 | 1;
+                        const splitting = split.secondary !== null;
+                        const focused = !splitting || split.focused === pane;
+                        return (
+                          <Fragment key={jobId}>
+                            {pane === 1 && <Separator aria-label="Resize split" className="relative w-px bg-rule outline-none transition-colors duration-(--duration-press) before:absolute before:inset-y-0 before:-left-1 before:-right-2 hover:bg-accent/50 focus-visible:bg-accent data-[separator=active]:bg-accent" />}
+                            <Panel id={jobId} minSize={320}>
+                              <div
+                                data-split-pane
+                                data-focused={focused}
+                                data-enter={pane === 1 ? "forward" : undefined}
+                                onPointerDownCapture={() => setSplit((current) => (current.focused === pane ? current : { ...current, focused: pane }))}
+                                className="flex h-full min-w-0 flex-col [&[data-focused=false]_[data-slot=session-header]_h1]:text-muted"
+                              >
+                                <PaneContext.Provider value={{ focused, inset: pane === 0 && collapsed && showSidebarButton }}>
+                                  <JobView
+                                    jobId={jobId}
+                                    focus={focused ? focus : undefined}
+                                    onCustomizeMcp={() => openOverlay("settings", "kit")}
+                                    onNew={() => newSession(selected?.project.path)}
+                                    onHome={() => select(null)}
+                                    onChanged={sessionsChanged}
+                                    onClose={pane === 1 ? () => setSplit((current) => closePane(current, 1)) : undefined}
+                                    onOpenInSplit={splitting ? undefined : () => {
+                                      setPickingSplit(true);
+                                      setPaletteOpen(true);
+                                    }}
+                                  />
+                                </PaneContext.Provider>
+                              </div>
+                            </Panel>
+                          </Fragment>
+                        );
+                      })}
+                    </Group>
                   )}
                   {page === "home" && <Home projects={live} compose={compose} initialProject={compose.project_path} onCreated={created} />}
                 </div>
+                {drag?.zone && <DropPreview zone={drag.zone} />}
               </main>
             </div>
           </Panel>
         </Group>
+      {drag && <DragGhost {...drag} />}
       <CommandPalette
         open={paletteOpen}
-        onOpenChange={setPaletteOpen}
+        onOpenChange={(open) => {
+          setPaletteOpen(open);
+          if (!open) setPickingSplit(false);
+        }}
         projects={projects}
-        onSelect={select}
+        onSelect={pickingSplit ? (id) => openSplit(id) : select}
         onOpenHit={openHit}
         session={page === "session" ? selected?.session : undefined}
         onRun={run}

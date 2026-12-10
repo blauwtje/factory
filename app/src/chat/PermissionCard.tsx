@@ -15,6 +15,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { duration, ease } from "@/lib/motion";
 import { cn } from "@/lib/utils";
+import { usePane } from "@/shell/pane";
 import { dangerousCommandReason, secretPathReason } from "./dangerousCommand";
 import { inputText, readableName } from "./tools";
 import type { AnswerLabel, Decision, PermissionItem, PermissionRule } from "./types";
@@ -90,8 +91,10 @@ export function PermissionCard({
   const warning = dangerousCommandReason(inputText(item.input, "command")) ?? secret;
   const choices = secret ? CHOICES.filter((choice) => choice.label !== "Always allow") : CHOICES;
 
+  const { focused } = usePane();
+
   useEffect(() => {
-    if (!open) return;
+    if (!open || !focused) return;
     function keyDown(event: KeyboardEvent) {
       if (event.defaultPrevented || event.target !== ref.current) return;
       const choice = choiceFor(event, choices);
@@ -102,7 +105,7 @@ export function PermissionCard({
     }
     window.addEventListener("keydown", keyDown);
     return () => window.removeEventListener("keydown", keyDown);
-  }, [open, onAnswer, reason, choices]);
+  }, [open, focused, onAnswer, reason, choices]);
 
   return (
     <Confirmation

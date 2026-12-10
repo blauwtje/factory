@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { Tabs } from "@base-ui/react/tabs";
 import { ChatView, sendToAgent, type Focus } from "@/chat/ChatView";
-import { ArrowLeft, Users } from "lucide-react";
+import { ArrowLeft, Users, X } from "lucide-react";
 import { Group, Panel, Separator } from "react-resizable-panels";
 import { toast } from "sonner";
 import { approvePlan, archiveJob, deleteJob, endSession, jobChanges, listAgents, listJobs, jobOverlaps, mergeForecast, mergeJob, onAgentEvent, renameJob, resolveConflicts, onTokens, sessionTokens, type JobRow, type Overlap, type SessionTokens } from "@/ipc";
@@ -86,7 +86,7 @@ async function attemptToast(task: Promise<unknown>, failure: string) {
   }
 }
 
-export function JobView({ jobId, focus, onCustomizeMcp, onNew, onHome, onChanged, onOpenInSplit }: Props) {
+export function JobView({ jobId, focus, onCustomizeMcp, onNew, onHome, onChanged, onClose, onOpenInSplit }: Props) {
   const { inset } = usePane();
   const { hidden, shown, presence } = useRise();
   const [agents, setAgents] = useState<AgentRow[] | undefined>(() => cached(`agents:${jobId}`));
@@ -295,6 +295,11 @@ export function JobView({ jobId, focus, onCustomizeMcp, onNew, onHome, onChanged
           onCloseSession={() => void closeSession()}
           onDelete={() => setDeleting(true)}
         />
+        {onClose && (
+          <Button variant="ghost" size="icon-sm" aria-label="Close split" onClick={onClose}>
+            <X />
+          </Button>
+        )}
       </SessionHeader>
       {current && <SessionStatusMenu key={current.id} agent={current} agents={roster} asking={asking} tokens={tokens} sessionTotal={sessionTotals?.total} shells={shells} onSelect={setSelected} onCustomizeMcp={onCustomizeMcp} open={statusOpen} onOpenChange={setStatusOpen} anchor={menuAnchor} />}
       <Popover open={activityOpen} onOpenChange={setActivityOpen}>
