@@ -44,7 +44,7 @@ afterEach(async () => {
 });
 
 test("Home starts the session on the project's account and on a picked account", async () => {
-  render(<Home projects={[]} compose={{ key: 1 }} onOpen={() => {}} onCreated={() => {}} />);
+  render(<Home projects={[]} compose={{ key: 1 }} onCreated={() => {}} />);
   const chip = await screen.findByRole("button", { name: "Account Work, 40% used" });
   const prompt = screen.getByRole("combobox", { name: "What should we build?" });
   fireEvent.change(prompt, { target: { value: "Add search" } });
@@ -71,7 +71,7 @@ test("Home leaves the account to the backend while the project's account is stil
     },
     { shouldMockEvents: true },
   );
-  render(<Home projects={[]} compose={{ key: 1 }} onOpen={() => {}} onCreated={() => {}} />);
+  render(<Home projects={[]} compose={{ key: 1 }} onCreated={() => {}} />);
   const prompt = await screen.findByRole("combobox", { name: "What should we build?" });
   fireEvent.change(prompt, { target: { value: "Add search" } });
   fireEvent.click(await screen.findByRole("button", { name: "Send" }));

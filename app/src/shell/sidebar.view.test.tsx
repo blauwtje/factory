@@ -35,7 +35,7 @@ const noop = () => {};
 
 function renderSidebar() {
   render(
-    <Sidebar projects={projects} page="home" selectedId={null} onSelect={noop} onHome={noop} onUsage={noop} onNewSession={noop} onSearch={noop} onCustomize={noop} onSettings={noop} onChanged={noop} />,
+    <Sidebar projects={projects} page="home" selectedId={null} onSelect={noop} onHome={noop} onNewSession={noop} onSearch={noop} onCustomize={noop} onSettings={noop} onChanged={noop} />,
   );
 }
 
@@ -77,10 +77,11 @@ test("archived sessions show in their project group only when asked", async () =
   expect(screen.queryByRole("heading", { name: /Archived/ })).toBeNull();
 });
 
-test("a row shows its stage and keeps the branch and total context in a tooltip", () => {
+test("a row shows its status and keeps the branch and total context in a tooltip", () => {
   renderSidebar();
   const row = screen.getByTitle("Beta").closest("div") as HTMLElement;
-  expect(within(row).getByRole("img", { name: /^Stage \d of 4: / })).not.toBeNull();
+  expect(within(row).getByText("Working")).not.toBeNull();
+  expect(within(row).queryByRole("img", { name: /^Stage \d of 4: / })).toBeNull();
   expect(within(row).queryByText("fix-login")).toBeNull();
   expect(within(row).queryByText("42k")).toBeNull();
   expect(screen.getByTitle("fix-login · 42k tokens")).not.toBeNull();

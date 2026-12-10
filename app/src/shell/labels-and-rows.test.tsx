@@ -22,19 +22,19 @@ const noop = () => {};
 
 function sidebarWith(sessions: ProjectSummary["sessions"], selectedId: string | null) {
   const projects: ProjectSummary[] = [{ path: "~/code/app", name: "app", sessions }];
-  render(<Sidebar projects={projects} page="home" selectedId={selectedId} onSelect={noop} onHome={noop} onUsage={noop} onNewSession={noop} onSearch={noop} onCustomize={noop} onSettings={noop} onChanged={noop} />);
+  render(<Sidebar projects={projects} page="home" selectedId={selectedId} onSelect={noop} onHome={noop} onNewSession={noop} onSearch={noop} onCustomize={noop} onSettings={noop} onChanged={noop} />);
 }
 
-test("the Default mode setting names its mode group Default mode", () => {
+test("the Default mode setting renders a single dropdown named Default mode", () => {
   render(<SettingsPage claude={{ info: { path: "~/.local/bin/claude", version: "2.1.326" } }} section="sessions" />);
-  expect(screen.getByRole("group", { name: "Default mode" })).toBeTruthy();
+  expect(screen.getByRole("combobox", { name: "Default mode" })).toBeTruthy();
 });
 
-test("each mode segment exposes its shortcut with the platform modifier", () => {
+test("the mode dropdown renders without shortcut attributes", () => {
   render(<ModeSwitch value="chat" onChange={noop} />);
-  const terminal = screen.getByRole("button", { name: "Terminal" });
-  expect(terminal.getAttribute("aria-keyshortcuts")).toBe("Control+3");
-  expect(terminal.getAttribute("title")).toBe("Terminal (Ctrl+3)");
+  const trigger = screen.getByRole("combobox", { name: "Work mode" });
+  expect(trigger.getAttribute("aria-keyshortcuts")).toBeNull();
+  expect(trigger.getAttribute("title")).toBeNull();
 });
 
 test("the selected sidebar row fills with active and has no accent stripe", () => {
@@ -56,7 +56,6 @@ test("the Approve plan status stays on one line", () => {
   render(<StatusBadge status="awaiting_approval" />);
   expect(screen.getByText("Approve plan").className).toContain("whitespace-nowrap");
 });
-
 
 test("a tool permission request is not labelled Approve plan", () => {
   sidebarWith([{ id: "a", title: "Alpha", status: "awaiting_approval", planReady: false, createdAt: 1 }], null);

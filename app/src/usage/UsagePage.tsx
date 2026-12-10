@@ -4,10 +4,10 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { addAccount, projectAccounts, refreshAccounts, removeAccount, renameAccount, setDefaultAccount, setProjectAccount, type Account } from "@/ipc";
 import { usePref } from "@/lib/prefs";
-import { cardClass } from "@/settings/parts";
 import { ConfirmDialog } from "@/settings/ConfirmDialog";
 import { resetTime, shownPercent, updatedAgo } from "./format";
 import { LimitBar } from "./LimitBar";
@@ -27,9 +27,9 @@ function AccountName({ account }: { account: Account }) {
 
   if (draft === null) {
     return (
-      <button type="button" aria-label={`Rename ${account.label}`} onClick={() => setDraft(account.label)} className="ui-focus min-w-0 truncate rounded-sm text-left text-body font-medium text-ink hover:text-accent-text">
+      <Button type="button" variant="ghost" size="xs" aria-label={`Rename ${account.label}`} onClick={() => setDraft(account.label)} className="-ml-2 h-7 min-w-0 truncate px-2 text-left text-body font-medium text-ink hover:text-accent-text">
         {account.label}
-      </button>
+      </Button>
     );
   }
   return (
@@ -76,9 +76,9 @@ function AccountFolders({ account, assigned, onChange }: FoldersProps) {
                 <span className="truncate">{path}</span>
                 <span className="text-caption text-faint">and every folder inside it</span>
               </span>
-              <button type="button" aria-label={`Remove ${basename(path)} from ${account.label}`} onClick={() => move(path, null)} className="ui-focus grid size-5 shrink-0 place-items-center rounded-full text-muted hover:text-ink">
+              <Button type="button" variant="ghost" size="icon-xs" aria-label={`Remove ${basename(path)} from ${account.label}`} onClick={() => move(path, null)} className="size-6 shrink-0 rounded-full text-muted hover:text-ink">
                 <X className="size-3" aria-hidden />
-              </button>
+              </Button>
             </li>
           ))}
         </ul>
@@ -91,7 +91,7 @@ function AccountCard({ account, now, ...projects }: { account: Account; now: num
   const [mode] = usePref("usageMode", "used");
   const remaining = mode === "remaining";
   return (
-    <section aria-label={account.label} className={`${cardClass} flex flex-col gap-4`}>
+    <Card render={<section aria-label={account.label} />} className="flex flex-col gap-4 p-4">
       <header className="flex flex-col gap-1">
         <div className="flex items-center gap-2">
           <AccountName account={account} />
@@ -107,16 +107,20 @@ function AccountCard({ account, now, ...projects }: { account: Account; now: num
         {account.email && <span className="truncate text-label text-muted">{account.email}</span>}
       </header>
       <div className="flex flex-col gap-3">
-        {account.limits.map((limit) => (
-          <div key={limit.kind} className="grid grid-cols-[1fr_auto] items-baseline gap-x-3 gap-y-1">
-            <span className="text-body text-ink">{limit.label}</span>
-            <span className={`text-body tabular-nums ${usageTone(limit.percent).text}`}>
-              {Math.round(shownPercent(limit, remaining))}% <span className="text-label text-muted">{remaining ? "left" : "used"}</span>
-            </span>
-            <LimitBar percent={limit.percent} shown={shownPercent(limit, remaining)} className="col-span-2" />
-            {limit.resets_at !== null && <span className="col-span-2 text-caption text-faint">Resets {resetTime(limit.resets_at)}</span>}
-          </div>
-        ))}
+        {account.limits.map((limit) => {
+          const shown = shownPercent(limit, remaining);
+          const tone = usageTone(limit.percent);
+          return (
+            <div key={limit.kind} className="grid grid-cols-[1fr_auto] items-baseline gap-x-3 gap-y-1">
+              <span className="text-body text-ink">{limit.label}</span>
+              <span className={`text-body tabular-nums ${tone.text}`}>
+                {Math.round(shown)}% <span className="text-label text-muted">{remaining ? "left" : "used"}</span>
+              </span>
+              <LimitBar percent={limit.percent} shown={shown} className="col-span-2" />
+              {limit.resets_at !== null && <span className="col-span-2 text-caption text-faint">Resets {resetTime(limit.resets_at)}</span>}
+            </div>
+          );
+        })}
         {account.limits.length === 0 && <p className="text-label text-faint">{account.refreshing ? "Loading limits" : "No limits reported yet."}</p>}
       </div>
       {account.error && (
@@ -143,7 +147,7 @@ function AccountCard({ account, now, ...projects }: { account: Account; now: num
           onConfirm={() => void removeAccount(account.id)}
         />
       </footer>
-    </section>
+    </Card>
   );
 }
 

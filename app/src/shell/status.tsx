@@ -1,5 +1,7 @@
-import { Check, CircleX } from "lucide-react";
+import { Check, CheckCircle2, Circle, CircleAlert, CircleX, Loader2 } from "lucide-react";
+import { Badge, badgeVariants } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import type { VariantProps } from "class-variance-authority";
 import { STATUS_LABELS, type JobStatus } from "./types";
 
 export const STATUS_TONE = {
@@ -12,46 +14,37 @@ export const STATUS_TONE = {
   failed: "failed",
 } as const satisfies Record<JobStatus, string>;
 
-function Spinner({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 12 12" aria-hidden data-loader className={cn("size-3 shrink-0 animate-spin text-muted [animation-duration:1.2s]", className)}>
-      <circle cx="6" cy="6" r="4.5" fill="none" stroke="currentColor" strokeWidth="1.6" opacity="0.3" />
-      <path d="M6 1.5a4.5 4.5 0 0 1 4.5 4.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-    </svg>
-  );
-}
+const BADGE_VARIANT: Record<JobStatus, VariantProps<typeof badgeVariants>["variant"]> = {
+  planning: "running",
+  waiting: "waiting",
+  building: "running",
+  awaiting_approval: "approval",
+  done: "done",
+  merged: "secondary",
+  failed: "failed",
+};
 
 export function StatusIcon({ status, className }: { status: JobStatus; className?: string }) {
   switch (status) {
     case "planning":
     case "building":
-      return <Spinner className={className} />;
+      return <Loader2 aria-hidden data-loader className={cn("size-3.5 shrink-0 animate-spin text-running-ink", className)} />;
     case "awaiting_approval":
-      return (
-        <span aria-hidden className={cn("flex size-3 shrink-0 items-center justify-center", className)}>
-          <span className="size-1.5 rounded-full bg-approval" />
-        </span>
-      );
+      return <CircleAlert aria-hidden className={cn("size-3.5 shrink-0 text-approval-ink", className)} />;
     case "waiting":
-      return (
-        <span aria-hidden className={cn("flex size-3 shrink-0 items-center justify-center", className)}>
-          <span className="size-2 rounded-full border-[1.5px] border-waiting" />
-        </span>
-      );
+      return <Circle aria-hidden className={cn("size-3 shrink-0 text-waiting", className)} />;
     case "done":
-      return <span aria-hidden className={cn("flex size-3 shrink-0 items-center justify-center", className)}>
-          <span className="size-1.5 rounded-full bg-done" />
-        </span>;
+      return <CheckCircle2 aria-hidden className={cn("size-3.5 shrink-0 text-done-ink", className)} />;
     case "merged":
-      return <Check aria-hidden className={cn("size-3 shrink-0 text-faint", className)} />;
+      return <Check aria-hidden className={cn("size-3.5 shrink-0 text-faint", className)} />;
     case "failed":
-      return <CircleX aria-hidden className={cn("size-3 shrink-0 text-failed", className)} />;
+      return <CircleX aria-hidden className={cn("size-3.5 shrink-0 text-failed-ink", className)} />;
   }
 }
 
 const DOT_CLASS = {
   running: "bg-running",
-  approval: "bg-approval shadow-[0_0_0_3px_var(--approval-soft)]",
+  approval: "bg-approval",
   done: "bg-done",
   waiting: "border-[1.5px] border-waiting",
   failed: "bg-failed",
@@ -70,9 +63,9 @@ export function StatusDot({ status, className }: { status: JobStatus; className?
 
 export function StatusBadge({ status }: { status: JobStatus }) {
   return (
-    <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-label text-muted">
+    <Badge variant={BADGE_VARIANT[status]} className="whitespace-nowrap">
       <StatusIcon status={status} />
       {STATUS_LABELS[status]}
-    </span>
+    </Badge>
   );
 }

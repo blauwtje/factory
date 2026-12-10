@@ -28,7 +28,7 @@ const STEP_LIST = "flex flex-col gap-2 [--plan-dot:1.25rem]";
 
 const rail = "relative pb-1 [&:not(:last-child)]:before:absolute [&:not(:last-child)]:before:-bottom-2 [&:not(:last-child)]:before:left-[calc(var(--plan-dot)/2)] [&:not(:last-child)]:before:top-[calc(var(--plan-dot)+0.25rem)] [&:not(:last-child)]:before:w-px [&:not(:last-child)]:before:-translate-x-1/2 [&:not(:last-child)]:before:bg-edge";
 
-const REVIEW_TINT = "border-[color-mix(in_oklab,var(--approval)_40%,var(--edge))] bg-[color-mix(in_oklab,var(--approval-soft)_35%,transparent)]";
+const REVIEW_TINT = "border-[color-mix(in_oklab,var(--approval)_36%,var(--edge))] bg-approval-soft/25";
 
 function commentsMessage(steps: string[], comments: string[]): string {
   const lines = steps.flatMap((step, index) => {
@@ -122,20 +122,22 @@ function Checklist({ steps, finished }: { steps: string[]; finished: boolean }) 
       <ul className={STEP_LIST}>
         {steps.map((step, index) => (
           <li key={index} className={cn("group/step flex gap-3 rounded-md", rail)}>
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="icon-xs"
               role="checkbox"
               aria-checked={isDone(index)}
               aria-labelledby={`${id}-${index}`}
               disabled={finished}
               onClick={() => toggle(index)}
               className={cn(
-                "relative mt-px flex size-(--plan-dot) shrink-0 items-center justify-center rounded-full border ui-focus transition-colors duration-(--duration-press) after:absolute after:-inset-1.5",
-                isDone(index) ? "border-done bg-done text-surface" : "border-control bg-surface text-transparent group-hover/step:border-done",
+                "relative mt-px size-(--plan-dot) shrink-0 rounded-full border p-0 after:absolute after:-inset-1.5",
+                isDone(index) ? "border-done bg-done text-surface hover:bg-done hover:text-surface" : "border-control bg-surface text-transparent hover:bg-surface group-hover/step:border-done",
               )}
             >
               <Check className={cn("size-3 transition-transform duration-(--duration-press)", isDone(index) ? "scale-100" : "scale-90")} strokeWidth={3} aria-hidden />
-            </button>
+            </Button>
             <div id={`${id}-${index}`} className="min-w-0 flex-1">
               <Markdown className={cn("text-body transition-colors duration-(--duration-panel)", isDone(index) ? "text-muted" : "text-ink")}>{step}</Markdown>
             </div>

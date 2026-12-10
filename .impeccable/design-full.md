@@ -2,35 +2,35 @@
 name: Factory
 description: A calm desktop workbench for running coding agents, from prompt to merged change.
 colors:
-  frame: "#e9eaed"
-  surface: "#f6f7f8"
-  raised: "#eff0f2"
-  active: "#e0e2e6"
-  overlay: "#fbfbfc"
-  well: "#eceef0"
-  edge: "#d3d6db"
-  rule: "#e1e3e7"
-  control: "#aeb3bc"
-  field-edge: "#848992"
-  ink: "#16191f"
-  muted: "#484e5a"
-  faint: "#5a616d"
-  accent: "#1e4a9a"
-  accent-hover: "#133e8d"
-  accent-ink: "#f6f8fc"
-  accent-soft: "#d5e0f5"
-  accent-text: "#1a468f"
-  dark-frame: "#121417"
-  dark-surface: "#1a1d21"
-  dark-raised: "#23272c"
-  dark-active: "#2c3138"
-  dark-overlay: "#242830"
-  dark-edge: "#30353c"
-  dark-ink: "#e8eaed"
-  dark-muted: "#b2b9c4"
-  dark-faint: "#9aa2ad"
-  dark-accent: "#5b8fe0"
-  dark-accent-ink: "#0a1426"
+  frame: "#f2f3f6"
+  surface: "#ffffff"
+  raised: "#f7f8fa"
+  active: "#e9ecf1"
+  overlay: "#ffffff"
+  well: "#f1f3f6"
+  edge: "#e1e4eb"
+  rule: "#eaedf2"
+  control: "#c3c9d4"
+  field-edge: "#808896"
+  ink: "#111318"
+  muted: "#49505e"
+  faint: "#5c6473"
+  accent: "#2563eb"
+  accent-hover: "#1d4ed8"
+  accent-ink: "#ffffff"
+  accent-soft: "#e6effd"
+  accent-text: "#1d4ed8"
+  dark-frame: "#1f2229"
+  dark-surface: "#171a20"
+  dark-raised: "#222630"
+  dark-active: "#2d3240"
+  dark-overlay: "#242833"
+  dark-edge: "#343a49"
+  dark-ink: "#eef0f4"
+  dark-muted: "#b0b7c6"
+  dark-faint: "#9aa3b4"
+  dark-accent: "#58a6ff"
+  dark-accent-ink: "#0a1729"
 typography:
   display:
     fontFamily: "Geist Variable, ui-sans-serif, system-ui, sans-serif"
@@ -96,18 +96,18 @@ components:
     backgroundColor: "{colors.accent}"
     textColor: "{colors.accent-ink}"
     typography: "{typography.body}"
-    rounded: "{rounded.md}"
-    padding: "0 12px"
-    height: "32px"
+    rounded: "{rounded.lg}"
+    padding: "0 14px"
+    height: "36px"
   button-primary-hover:
     backgroundColor: "{colors.accent-hover}"
   button-ghost:
     backgroundColor: "transparent"
     textColor: "{colors.muted}"
     typography: "{typography.body}"
-    rounded: "{rounded.md}"
-    padding: "0 10px"
-    height: "28px"
+    rounded: "{rounded.lg}"
+    padding: "0 14px"
+    height: "36px"
   button-ghost-hover:
     backgroundColor: "{colors.active}"
     textColor: "{colors.ink}"
@@ -115,49 +115,58 @@ components:
     backgroundColor: "{colors.raised}"
     textColor: "{colors.ink}"
     typography: "{typography.body}"
-    rounded: "{rounded.md}"
-    padding: "0 10px"
-    height: "28px"
+    rounded: "{rounded.lg}"
+    padding: "0 14px"
+    height: "36px"
   button-secondary-hover:
     backgroundColor: "{colors.active}"
   button-outline:
-    backgroundColor: "transparent"
+    backgroundColor: "{colors.surface}"
     textColor: "{colors.ink}"
     typography: "{typography.body}"
-    rounded: "{rounded.md}"
-    padding: "0 10px"
-    height: "28px"
+    rounded: "{rounded.lg}"
+    padding: "0 14px"
+    height: "36px"
   button-icon:
     backgroundColor: "transparent"
     textColor: "{colors.muted}"
-    rounded: "{rounded.md}"
-    size: "28px"
+    rounded: "{rounded.lg}"
+    size: "36px"
   chip:
     backgroundColor: "{colors.raised}"
     textColor: "{colors.ink}"
     typography: "{typography.label}"
-    rounded: "{rounded.full}"
-    padding: "0 8px"
-    height: "28px"
-  segmented:
-    backgroundColor: "{colors.well}"
-    textColor: "{colors.muted}"
-    typography: "{typography.label}"
-    rounded: "{rounded.md}"
-    padding: "2px"
-    height: "28px"
-  segmented-selected:
+    rounded: "{rounded.lg}"
+    padding: "0 10px"
+    height: "32px"
+  select:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.ink}"
+    typography: "{typography.body}"
+    rounded: "{rounded.lg}"
+    padding: "0 10px 0 12px"
+    height: "36px"
+  badge:
+    backgroundColor: "{colors.accent-soft}"
+    textColor: "{colors.accent-text}"
+    typography: "{typography.caption}"
+    rounded: "{rounded.full}"
+    padding: "0 10px"
+    height: "24px"
+  card:
+    backgroundColor: "{colors.raised}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.xl}"
+    padding: "16px"
   input:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.ink}"
     typography: "{typography.body}"
-    rounded: "{rounded.md}"
-    padding: "0 10px"
-    height: "32px"
+    rounded: "{rounded.lg}"
+    padding: "0 12px"
+    height: "36px"
   composer:
-    backgroundColor: "{colors.surface}"
+    backgroundColor: "{colors.raised}"
     textColor: "{colors.ink}"
     typography: "{typography.prose}"
     rounded: "{rounded.2xl}"
@@ -171,14 +180,12 @@ components:
   menu-item:
     rounded: "{rounded.md}"
     padding: "6px 8px"
-  sidebar-row:
+  list-row:
     textColor: "{colors.ink}"
     typography: "{typography.body}"
     rounded: "{rounded.lg}"
-    padding: "0 10px"
-    height: "52px"
-  sidebar-row-selected:
-    backgroundColor: "{colors.active}"
+    padding: "10px 14px"
+    height: "44px"
   terminal:
     backgroundColor: "{colors.dark-frame}"
     textColor: "{colors.dark-ink}"
@@ -191,164 +198,131 @@ components:
 
 ## Overview
 
-**Creative North Star: "The Quiet Workbench"**
+**Creative North Star: "Polished Studio Workbench"**
 
-Factory is a workbench, not a showroom. The agents' work is the content: transcripts, plans, diffs and terminal output. Everything around it recedes to hairlines, tonal surfaces and quiet text so the one thing that needs the user stands out. The look is dense like a code editor and calm like a notebook, in the spirit of Linear, GitHub, Notion and Vercel, without copying any of them.
+Factory is a calm, tactile desktop workbench in the lineage of Antigravity, Claude Code, and Codex. Agent output (transcripts, diffs, plans, terminal logs) carries the density while the chrome recedes into neutral layered surfaces, crisp 1px hairlines, and generous breathing room.
 
-The palette, Geist type, both themes and the component style stay as they are (PRODUCT.md: keep the current look). This system tightens how they are used: one filled button per screen, ghost controls everywhere else, compact heights, depth from tone and 1px rings instead of shadows, and short motion that moves only transform and opacity.
-
-The user may have ADHD. Every screen answers "what do I do next" with one obvious control, keeps place across navigation, and never animates for decoration.
+Instead of noisy borders, pulsing neon indicators, or crowded segmented bars, every control uses consistent `@base-ui/react` + CVA primitives with comfortable 36px touch/click targets, soft 10px to 16px corners, matte semantic icons, and zero visible keyboard shortcut chrome. Orchestrator is the default workflow; switching default mode or solo Chat/Terminal view lives in a single clean `Select` dropdown (`ModeSwitch` in `Settings -> Sessions`, `ViewSwitch` in solo session headers).
 
 **Key Characteristics:**
-- One primary (accent-filled) control per screen; everything else is ghost, secondary or outline.
-- Controls are 28px (sm) or 32px (default) high; 24px only inside dense rows.
-- Depth is tonal: frame, surface, raised, active, overlay. Shadows only on things that float.
-- Motion is 120 to 220ms, transform and opacity only, with a reduced-motion variant for every transition.
-- Three work modes share one shell: Orchestrator, Chat and Terminal.
+- Consistent reusable `@base-ui/react` + CVA primitives across every view (`Button`, `Card`, `ListRow`, `ListRowButton`, `Select`, `Input`, `Textarea`, `Badge`, `PageHeader`, `EmptyState`, `RingMeter`), with zero raw HTML form buttons or textareas outside `app/src/components/ui/`.
+- Comfortable interactive sizing: 36px (`default`) and 32px (`sm`) controls; 44px minimum height on interactive list rows.
+- Matte status hierarchy: Lucide status icons, full 1px tinted cards (`approval`, `failed`, `done`), and pill `Badge` labels replace neon glowing dots and sidebar stage tracks.
+- Two clean monochrome studio themes (Light and Dark) plus palette variants (`moss`, `tide`, `oxide`, `mono`), verified by automated WCAG contrast tests in `app/src/tokens.test.ts`.
+- Mode selection stays out of the Home composer: `ModeSwitch` is a single dropdown inside `Settings -> Sessions`.
 
 ## Colors
 
-A cool graphite neutral ramp with one blue accent; four alternative palettes (moss, tide, oxide, mono) swap the hue and keep every role. Values below are the graphite light theme, with the dark theme under the `dark-` keys; `app/src/index.css` is the source of truth for every palette.
+A clean studio neutral ramp paired with crisp blue focus/action accents (`#2563eb` light, `#58a6ff` dark), with secondary palette presets (`moss`, `tide`, `oxide`, `mono`) sharing identical semantic contracts in `app/src/index.css`.
 
 ### Primary
-- **Workbench Blue** (#1e4a9a light, #5b8fe0 dark): the one primary button, the selected mode, focus rings, links (as accent-text #1a468f / #8fb4ee), progress. Never decoration.
-- **Blue Wash** (#d5e0f5 light, #1b2c4d dark): selected rows in palettes and menus where a stronger mark than `active` is needed.
+- **Studio Blue** (`#2563eb` light, `#58a6ff` dark): the single next-step primary action button, solid focus outlines, and interactive links (`accent-text` `#1d4ed8` light / `#85c1ff` dark).
+- **Blue Wash** (`#e6effd` light, `#1c2e48` dark): subtle selected card and active badge tints (`accent-soft`).
 
 ### Neutral
-- **Frame** (#e9eaed / #121417): the window behind the sidebar.
-- **Surface** (#f6f7f8 / #1a1d21): the main pane, composer and inputs.
-- **Raised** (#eff0f2 / #23272c): cards, secondary buttons, chips.
-- **Active** (#e0e2e6 / #2c3138): hover and selected rows.
-- **Overlay** (#fbfbfc / #242830): menus, popovers, dialogs, the palette.
-- **Edge / Rule** (#d3d6db, #e1e3e7 / #30353c, #2d3238): 1px rings and dividers.
-- **Ink / Muted / Faint** (#16191f, #484e5a, #5a616d / #e8eaed, #b2b9c4, #9aa2ad): text, all at 4.5:1 or more on surface and raised.
+- **Frame** (`#f2f3f6` / `#1f2229`): outer window and sidebar chrome surrounding the inset workspace.
+- **Surface** (`#ffffff` / `#171a20`): primary inset main pane, inputs, and outline controls.
+- **Raised** (`#f7f8fa` / `#222630`): cards, secondary buttons, composer surface, and chips.
+- **Active** (`#e9ecf1` / `#2d3240`): hover, pressed, and selected list/sidebar states.
+- **Overlay** (`#ffffff` / `#242833`): popovers, selects, model menus, and command palette dialogs.
+- **Edge / Rule** (`#e1e4eb`, `#eaedf2` / `#343a49`, `#323846`): 1px structural borders and dividers.
+- **Ink / Muted / Faint** (`#111318`, `#49505e`, `#5c6473` / `#eef0f4`, `#b0b7c6`, `#9aa3b4`): text roles strictly above 4.5:1 contrast.
 
 ### Status
-Running (green), done, failed (red) and approval (amber) each have a base, `-soft` fill and `-ink` text. Status colour marks state only: a dot, a stage bar or a one-line notice. It is never a button fill except the destructive confirm.
+Semantic states (`running`, `done`, `failed`, `approval`, `waiting`) pair Lucide icons (`StatusIcon`), tint backgrounds (`-soft`), and readable label ink (`-ink`). Cards wrap the entire container with a subtle blended 1px border (`color-mix`) and light wash, never a one-sided accent bar.
 
 ### Named Rules
-**The One Voice Rule.** The accent fill appears on at most one control per screen: the next step. When a permission card, an approval bar and a send button are visible together, only the one that unblocks the session is filled.
+**The One Voice Rule.** The accent fill appears on at most one control per screen: the next step (Send, Start, Review, Approve, or Allow).
 
 **The Contrast Floor Rule.** Text roles keep 4.5:1 and control edges 3:1 on surface and raised in every palette; `app/src/tokens.test.ts` enforces it.
 
+**The Matte Clarity Rule.** Status never glows or pulses with neon halos; state reads through matte icons, compact text labels, and full-border tinted cards.
+
 ## Typography
 
-**Display Font:** Geist Variable (with ui-sans-serif, system-ui)
-**Body Font:** Geist Variable
-**Label/Mono Font:** Geist Mono Variable (with ui-monospace, SF Mono)
+**Display & UI Font:** Geist Variable (`ui-sans-serif`, system fallbacks)
+**Mono Font:** Geist Mono Variable (`ui-monospace`, `SF Mono`)
 
-**Character:** One neutral grotesk at small sizes carries the whole interface; mono marks anything the machine owns: branch names, commands, paths, token counts and the terminal.
+**Character:** Calm neutral grotesk geometry for prompts, navigation, and actions; monospace marks paths, diffs, branches, counts, and terminal output.
 
 ### Hierarchy
-- **Display** (600, 26px, 32px): the Home greeting only.
-- **Heading** (600, 18px, 26px): page titles in Settings and Customize.
-- **Title** (500, 15px, 22px): session titles, card titles.
-- **Prose** (400, 15px, 24px): agent messages and the composer; max line 52rem.
-- **Body** (400, 14px, 20px): rows, buttons, menus.
-- **Label** (500, 12px, 16px): chips, section labels, segmented controls, kbd hints.
-- **Caption** (400, 11px, 16px): timestamps, counts, helper text.
+- **Display** (600, 26px, 32px): Home workspace heading.
+- **Heading** (600, 18px, 26px): Page titles in Settings, Usage, and Customize.
+- **Title** (500, 15px, 22px): Section and card titles.
+- **Prose** (400, 15px, 24px): Agent messages and prompt composer text (max column width 52rem).
+- **Body** (400, 14px, 20px): Default UI controls, buttons, selects, and list rows.
+- **Label** (500, 12px, 16px): Small buttons (`sm`), chips, filters, and section labels.
+- **Caption** (400, 11px, 16px): Badges (`24px`), timestamps, and subtle metadata.
 
 ### Named Rules
-**The Sentence Case Rule.** Labels, buttons and headings use sentence case; no uppercase overlines.
+**The Sentence Case Rule.** Labels, buttons, and headings use sentence case; avoid noisy uppercase chrome.
 
 ## Layout
 
-A two-pane desktop shell: a resizable sidebar (sessions grouped by project, usage at the bottom) and a main pane with a 44px title bar, level with the 44px sidebar header. Content columns cap at 52rem for chat and 64rem for settings, centred. Spacing follows a 4px grid: 4 and 8 inside controls, 12 and 16 between related items, 24 and 32 between groups. Session rows in the sidebar are 52px with two lines; rows in lists and menus are 28 to 32px. Settings rows put title and a one-line muted description on the left and the control on the right, separated by hairlines.
+Two-pane desktop shell (`app/src/shell/Shell.tsx`):
+- **Sidebar:** Resizable left rail (`300px` default width) on `--frame` background holding the prominent `New` button, `Search` and `Customize` nav actions, project-grouped session rows without stage tracks, and `Settings` in the footer (account quota stays in the composer `AccountChip` and `Settings -> Usage`).
+- **Workspace:** Inset `--surface` pane with rounded top-left junction (`md:rounded-tl-xl`), 1px `edge` top/left frame border, and a 48px (`h-12`) header bar carrying breadcrumb navigation and action controls.
+- **Home:** Vertically centered narrow column (`max-w-3xl`) holding the greeting, `ProjectPicker`, elevated prompt composer, optional `ProjectNotice`, and onboarding `Steps` only when no sessions exist yet (no duplicate session queues on Home).
+- **Content containers:** Settings caps around `64rem`, and views use `PageHeader`, `Card`, `ListRow`, and `EmptyState` for consistent vertical rhythm.
 
 ## Elevation & Depth
 
-Depth is tonal first. Cards and the composer get a 1px edge ring (`--elev-card`, `--elev-composer`), never a drop shadow. Only floating layers cast a shadow.
-
-### Shadow Vocabulary
-- **Popover** (`0 0 0 1px var(--edge), 0 8px 24px -10px rgb(var(--shadow-tint) / 0.2)`): menus, popovers, tooltips, the command palette.
-- **Dialog** (`0 0 0 1px var(--edge), 0 24px 48px -16px rgb(var(--shadow-tint) / 0.28)`): modal dialogs.
-- **Lift** (`0 0 0 1px var(--control), 0 6px 14px -8px rgb(var(--shadow-tint) / 0.2)`): a dragged or pinned element.
-
-### Named Rules
-**The Float-Only Rule.** A shadow means the layer floats above the page. Buttons, cards, inputs and rows never cast one.
+Surfaces layer cleanly through subtle contrast between `--frame`, `--surface`, `--raised`, and `--active`. Only floating menus/popovers (`--elev-popover`), dialogs (`--elev-dialog`), dragged lifts (`--elev-lift`), and the elevated Home prompt composer (`--elev-composer`) cast soft shadows. Standard buttons, cards, list rows, and inputs use 1px borders and fill shifts only.
 
 ## Shapes
 
-Soft, small corners that grow with the container: 5px for kbd and tiny marks, 8px for buttons, inputs and menu items, 10px for sidebar rows and the terminal, 14px for cards, menus and popovers, 16px for the composer and dialogs, full round only for chips, avatars, status dots and the send button. Borders are 1px hairlines; a 2px accent outline is reserved for keyboard focus.
+Generous, modern radii scaled by hierarchy:
+- **8px (`rounded-md`):** `xs` controls and compact menu items.
+- **10px (`rounded-lg`):** `Button` (`default`, `sm`, `lg`), `Input`, `Textarea`, `SelectTrigger`, `ListRow`, `chipClass`, and terminal container.
+- **14px (`rounded-xl`):** `Card`, popups/menus, and the inset workspace corner.
+- **16px (`rounded-2xl`):** Composer box and ModelMenu popover (`w-80`).
+- **Full (`rounded-full`):** `Badge` status pills, circular progress (`RingMeter`), and project avatars.
 
 ## Components
 
-### Buttons
-Quiet until needed. The variant names are the code names in `app/src/components/ui/button.tsx`.
-- **Shape:** 8px corners (`rounded-md`), no border except outline, no shadow.
-- **Sizes:** default 32px (`h-8 px-3`), sm 28px (`h-7 px-2.5`), xs 24px (`h-6 px-2`); icon buttons square at the same heights.
-- **Ghost (default):** transparent, muted text; hover fills `active` and turns text ink. Used for toolbars, row actions and every action that is not the next step.
-- **Secondary:** `raised` fill, ink text; for a second action that should read as a button at rest (Cancel next to a primary).
-- **Outline:** transparent with a 1px `edge` ring; for pickers and triggers that open a menu.
-- **Primary:** accent fill, accent-ink text; once per screen, the next step.
-- **Destructive:** `failed-soft` fill, `failed-ink` text; only inside a confirm.
-- **Press:** scale 0.97 over 120ms on press (not on menu triggers). Hover changes colour only.
-- **Focus:** 2px accent outline, 2px offset (`ui-focus`).
-- **Disabled:** 50% opacity, no hover.
+### Buttons (`app/src/components/ui/button.tsx`)
+Built on `@base-ui/react/button` + CVA with `rounded-lg` (10px), crisp SVG alignment, and `--press-scale` (`0.98`):
+- **Sizes:** `default` (`h-9`, 36px), `sm` (`h-8`, 32px), `xs` (`h-7`, 28px), `lg` (`h-10`, 40px), plus matching `icon` squares (`36px`, `32px`, `28px`, `40px`).
+- **Variants:** `primary`, `secondary`, `outline`, `ghost` (default), `destructive`, `link`.
 
-### Chips
-- **Style:** 28px pill, `raised` fill at 60%, 1px edge ring, label type.
-- **State:** hover and open fill `active`. Used for account, model, permission and branch pickers.
+### Select Dropdowns (`app/src/components/ui/select.tsx`)
+Built on `@base-ui/react/select`: 36px default / 32px sm triggers (`rounded-lg`), `popupClass` floating portal, checkmark indicator.
+- **`ModeSwitch` (`app/src/shell/ModeSwitch.tsx`):** Rendered strictly inside `Settings -> Sessions` (`Default mode`: Orchestrator / Chat / Terminal), never on Home.
+- **`ViewSwitch` (`app/src/job/ViewSwitch.tsx`):** Solo session header dropdown (`Chat` / `Terminal`).
 
-### Segmented control (mode switch)
-- **Style:** a `well` track with 2px inset, 28px high; segments share one width, and the selected one is a `surface` pill of that width with an edge ring that slides between segments (transform, 180ms).
-- **Use:** Orchestrator | Chat | Terminal in the composer, and Chat | Terminal in the session title bar. Each segment shows its shortcut on hover.
+### Cards & List Rows (`card.tsx`, `list-row.tsx`)
+- **`Card`:** `rounded-xl` (14px) with variants (`default`, `interactive`, `selected`, `tinted`) and semantic tones (`neutral`, `approval`, `failed`, `done`) using full perimeter blended borders (`color-mix`) and soft `-soft/30` washes.
+- **`ListRow` / `ListRowButton`:** `min-h-11` (44px) rows (`rounded-lg`, `px-3.5 py-2.5`) used in sidebar sessions, Customize lists, and CommandPalette results.
 
-### Cards / Containers
-- **Corner Style:** 14px (`rounded-xl`, `cardClass`).
-- **Background:** `raised` on surface.
-- **Shadow Strategy:** 1px edge ring only (Float-Only Rule).
-- **Internal Padding:** 12px to 16px.
+### Composer & ModelMenu (`prompt-input.tsx`, `model-menu.tsx`)
+- Elevated `rounded-2xl` container (`bg-raised/90 border border-edge shadow-composer`) using the reusable `Textarea` primitive, toolbar chips (`h-8`), `ModelMenu` (`w-80 rounded-2xl p-2` with `Badge` Default tag and spacious options), and `size-9` primary Submit button.
 
-### Inputs / Fields
-- **Style:** `surface` fill, 1px `field-edge` ring, 8px corners, 32px high.
-- **Focus:** 2px accent outline at 2px offset; the ring does not change width.
-- **Error / Disabled:** failed-ink helper text under the field; disabled at 50% opacity.
-
-### Navigation
-- **Sidebar rows:** 52px with two lines, body type, ghost at rest, `active` fill when selected (no stripe), actions appear on hover or focus.
-- **Title bar:** 44px, breadcrumb or session title left, context chips right.
-- **Command palette (⌘K):** one input, grouped results with small muted headings, the highlighted row filled `active` with its shortcut right-aligned. Every action in the app is reachable from it.
-
-### Composer
-One rounded box (16px corners) on `surface` with an edge ring: the prompt on top, a footer with add and dictate on the left and mode, account, model and send on the right. The send button is the round primary only when it is the screen's next step.
-
-### Terminal
-A real terminal (xterm) in a `dark-frame` pane with 10px corners and 8px by 12px padding, Geist Mono at 12px, in both light and dark themes. It fills the session's chat column area and keeps the title bar above it.
+### Usage (`UsagePage`, `AccountChip`)
+- Account quota lives in the composer `AccountChip` popover/button and in `Settings -> Usage`, where `UsagePage` consolidates quota meters into horizontal `LimitBar` rows inside `Card` sections without duplicating the meter in the sidebar footer.
 
 ## Motion
 
-Motion explains a change of place or state; it never decorates.
-
-| Token | Value | Use |
-|---|---|---|
-| `--duration-press` | 120ms | press scale, hover and focus ring colour |
-| `--duration-tooltip` | 150ms | tooltips |
-| `--duration-menu` | 180ms | menus, popovers, palette, segmented thumb, list items |
-| `--duration-panel` | 200ms | panels, collapsibles, page enter, sidebar |
-| `--duration-dialog` | 220ms | dialogs |
-| `--duration-toast` | 220ms | toasts |
-| exit | 120ms | every exit is shorter than its enter |
-| `--ease-out` | cubic-bezier(0.23, 1, 0.32, 1) | every enter and state change |
-| `--ease-in-out` | cubic-bezier(0.77, 0, 0.175, 1) | on-screen movement between two places |
-
-- **Properties:** movement uses `transform` and `opacity` only. Size changes (collapsibles, list add and remove, sidebar) use a FLIP transform or a fade, never an animated height, width or flex-grow. Hover and focus rings fade colour only.
-- **Distances:** 4 to 8px for rises, 0.96 to 0.98 for scale-in; nothing travels further than 16px.
-- **Loops:** the running pulse and loaders are ambient state, not transitions; they stop under reduced motion.
-- **Reduced motion:** every transform is dropped and the transition becomes an opacity fade of at most 150ms, page switches included; colour fades stay; loops and the terminal cursor blink stop.
+Tokens in `app/src/index.css` keep interactions responsive without distraction:
+- `--duration-press`: 120ms
+- `--duration-tooltip`: 150ms
+- `--duration-menu`: 180ms
+- `--duration-panel`: 200ms
+- `--duration-dialog`: 220ms
+- `--press-scale`: 0.98
+- Easing: `--ease-out` (`cubic-bezier(0.23, 1, 0.32, 1)`). Only `transform`, `opacity`, color, and border properties animate cleanly, respecting `prefers-reduced-motion`.
 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** give each screen exactly one accent-filled control, the next step.
-- **Do** use ghost buttons for toolbars, row actions and secondary actions; 28px high by default.
-- **Do** use the duration tokens; never write a raw duration in a component.
-- **Do** keep a shortcut on every frequent action and show it in the palette.
-- **Do** keep place: switching mode, page or theme never resets scroll or the composer draft.
+- **Do** reuse the UI primitives in `app/src/components/ui/` for every interactive button, text input, textarea, select dropdown, card, list row, page header, empty state, and status badge.
+- **Do** size default action buttons and fields to 36px (`h-9`) and secondary toolbar buttons to 32px (`h-8`) so controls feel effortless to click.
+- **Do** keep Orchestrator as the natural default flow on Home and place session mode selection inside `Settings -> Sessions` via `ModeSwitch`.
+- **Do** surface running/approval/failed states with matte icons, readable labels, and full-border tinted `Card` surfaces.
+- **Do** preserve user place (scroll and draft prompt) across navigation and mode changes.
 
 ### Don't:
-- **Don't** add a shadow to a button, card or input.
-- **Don't** animate height, width, top, left or flex-grow.
-- **Don't** run any transition longer than 220ms or shorter than 120ms.
-- **Don't** use colour as the only marker of state; pair it with a label or icon.
-- **Don't** use translucent focus rings; the focus ring is a solid 2px accent outline.
+- **Don't** render raw HTML `<button>`, `<textarea>`, or `<select>` elements in feature modules outside `app/src/components/ui/`.
+- **Don't** add glowing neon status dots, pulsing rings, or sidebar `<StageTrack>` progress bars.
+- **Don't** put a 3-button mode bar on Home or render visible `<Kbd>` shortcut keys, badges, or legend footers in the UI.
+- **Don't** put one-sided vertical colored stripes (`border-l-2`) on rounded cards.
+- **Don't** animate layout geometry (`height`, `width`, `top`, `left`, `flex-grow`) or exceed 220ms transitions.

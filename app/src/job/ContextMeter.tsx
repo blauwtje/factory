@@ -61,13 +61,13 @@ export function ContextSection({ usage, tokens }: { usage: ContextUsage | null |
   return (
     <div className="flex flex-col gap-2 px-2">
       {windowed && used.length > 0 && (
-        <div aria-hidden className="flex h-1.5 gap-px overflow-hidden rounded-full bg-active">
+        <div aria-hidden className="flex h-2 gap-px overflow-hidden rounded-full bg-active">
           {used.map((category) => (
             <span key={category.name} className={swatchOf(category.id)} style={{ width: `${(category.tokens / usage.maxTokens) * 100}%` }} />
           ))}
         </div>
       )}
-      <ul className="grid grid-cols-2 gap-x-4 gap-y-1">
+      <ul className="flex flex-col gap-1.5">
         {used.map((category) => (
           <Line key={category.name} label={category.name} value={formatTokens(category.tokens)} swatch={swatchOf(category.id)} />
         ))}

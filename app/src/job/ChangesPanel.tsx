@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
 import { DiffView, lineCounts, type DiffLine } from "@/chat/DiffView";
 import { sendToAgent } from "@/chat/ChatView";
-import { jobChanges, jobCommits, type CommitRow, type FileChange, type Scope } from "@/ipc";
+import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import { jobChanges, jobCommits, type CommitRow, type FileChange, type Scope } from "@/ipc";
 
 type Kind = "question" | "change";
 type Draft = { path: string; line: DiffLine; text: string; kind: Kind };
@@ -22,34 +24,38 @@ function CommentForm({ onAdd }: { onAdd: (text: string, kind: Kind) => void }) {
   const [text, setText] = useState("");
   const [kind, setKind] = useState<Kind>("change");
   return (
-    <div className="flex flex-col gap-2 border-t border-rule px-3 py-2">
-      <textarea
+    <div className="flex flex-col gap-2.5 border-t border-rule px-3.5 py-3">
+      <Textarea
         aria-label="Comment"
         value={text}
         onChange={(event) => setText(event.target.value)}
-        className="rounded-md border border-rule bg-transparent px-2 py-1 text-label text-ink"
+        className="min-h-16"
       />
-      <div className="flex gap-1">
-        {(["change", "question"] as const).map((option) => (
-          <button
-            key={option}
-            type="button"
-            aria-pressed={kind === option}
-            onClick={() => setKind(option)}
-            className={`rounded-md border border-rule px-2 py-1 text-label ${kind === option ? "bg-rule text-ink" : "text-muted"}`}
-          >
-            {option === "change" ? "Change" : "Question"}
-          </button>
-        ))}
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex gap-1.5">
+          {(["change", "question"] as const).map((option) => (
+            <Button
+              key={option}
+              type="button"
+              variant={kind === option ? "secondary" : "outline"}
+              size="xs"
+              aria-pressed={kind === option}
+              onClick={() => setKind(option)}
+            >
+              {option === "change" ? "Change" : "Question"}
+            </Button>
+          ))}
+        </div>
+        <Button
+          type="button"
+          variant="primary"
+          size="sm"
+          disabled={!text.trim()}
+          onClick={() => onAdd(text.trim(), kind)}
+        >
+          Add comment
+        </Button>
       </div>
-      <button
-        type="button"
-        disabled={!text.trim()}
-        onClick={() => onAdd(text.trim(), kind)}
-        className="self-start rounded-md border border-rule px-2 py-1 text-label text-ink"
-      >
-        Add comment
-      </button>
     </div>
   );
 }
@@ -149,14 +155,16 @@ export function ChangesPanel({ jobId, leadId }: { jobId: string; leadId?: string
       {drafts.length > 0 && (
         <div className="flex flex-col gap-2">
           {error && <p className="text-label text-diff-remove">{error}</p>}
-          <button
+          <Button
             type="button"
+            variant="primary"
+            size="sm"
             disabled={!leadId}
             onClick={send}
-            className="self-start rounded-md border border-rule px-2 py-1 text-label text-ink"
+            className="self-start"
           >
             Send {drafts.length} {drafts.length === 1 ? "comment" : "comments"}
-          </button>
+          </Button>
         </div>
       )}
     </div>

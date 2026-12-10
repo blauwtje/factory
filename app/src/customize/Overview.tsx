@@ -1,4 +1,6 @@
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import type { Customize, CustomizeItem, CustomizeKind } from "@/ipc";
 import { cn } from "@/lib/utils";
 import { cardClass, Panel } from "@/settings/parts";
@@ -102,7 +104,11 @@ function KindCard({ kind, items, onOpen }: { kind: CustomizeKind; items: Customi
   const color = KINDS[kind].color;
   const off = items.filter((item) => !item.enabled).length;
   return (
-    <button type="button" onClick={onOpen} className={cn(cardClass, "flex flex-col gap-2 p-3 text-left ui-focus transition-[border-color,background-color] duration-(--duration-press) hover:border-control")}>
+    <Card
+      variant="interactive"
+      render={<Button type="button" variant="ghost" onClick={onOpen} />}
+      className="h-auto flex-col items-stretch gap-2 p-3.5 text-left font-normal"
+    >
       <span className="flex items-center gap-2 text-label text-muted">
         <Icon aria-hidden className="size-3.5" />
         {label}
@@ -110,14 +116,14 @@ function KindCard({ kind, items, onOpen }: { kind: CustomizeKind; items: Customi
       </span>
       <span className="flex items-center gap-1.5 text-heading font-medium tabular-nums text-ink">
         {color && <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: color }} />}
-        {unknown ? "—" : tokenText(tokens, isExact(items))}
+        {unknown ? "-" : tokenText(tokens, isExact(items))}
         <span className="text-label font-normal text-muted">tokens</span>
       </span>
       <span className="flex gap-2 text-label tabular-nums text-muted">
         {count(sum(items, (item) => item.uses))} uses in 30 days
         {off > 0 && <span className="ml-auto text-faint">{count(off)} off</span>}
       </span>
-    </button>
+    </Card>
   );
 }
 
@@ -138,11 +144,11 @@ function ShortList({ title, items, value, onOpen }: ListProps) {
         <ul aria-label={title} className="divide-y divide-rule">
           {items.map((item) => (
             <li key={item.id}>
-              <button type="button" onClick={() => onOpen(item)} className="flex h-9 w-full items-center gap-3 px-4 text-left text-body ui-focus hover:bg-active">
+              <Button type="button" variant="ghost" onClick={() => onOpen(item)} className="h-10 w-full justify-start gap-3 rounded-none px-4 text-left font-normal hover:bg-active">
                 <span className="min-w-0 truncate text-ink">{item.name}</span>
                 <span className="shrink-0 text-label text-muted">{KINDS[item.kind].noun}</span>
                 <span className="ml-auto shrink-0 tabular-nums text-ink">{value(item)}</span>
-              </button>
+              </Button>
             </li>
           ))}
         </ul>

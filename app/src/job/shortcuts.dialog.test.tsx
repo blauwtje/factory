@@ -32,7 +32,14 @@ test("Ctrl+` is ignored while a dialog is open", async () => {
       <JobView jobId="j1" />
     </TitleActionsProvider>,
   );
-  fireEvent.click(await screen.findByRole("button", { name: "Chat" }));
+  fireEvent.click(await screen.findByRole("combobox", { name: "Session view" }));
+  const option = await screen.findByRole("option", { name: "Chat" });
+  fireEvent.pointerMove(option);
+  fireEvent.pointerDown(option);
+  fireEvent.mouseDown(option);
+  fireEvent.pointerUp(option);
+  fireEvent.mouseUp(option);
+  fireEvent.click(option);
   await screen.findByRole("alertdialog");
   const event = new KeyboardEvent("keydown", { key: "`", code: "Backquote", ctrlKey: true, bubbles: true, cancelable: true });
   window.dispatchEvent(event);

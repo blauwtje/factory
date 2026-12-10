@@ -13,7 +13,6 @@ import {
   type ApprovalState,
 } from "@/components/ai/confirmation";
 import { Input } from "@/components/ui/input";
-import { Kbd } from "@/components/ui/kbd";
 import { duration, ease } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { dangerousCommandReason, secretPathReason } from "./dangerousCommand";
@@ -24,7 +23,6 @@ export const DENY_REASON = "Denied by the user";
 
 type Choice = {
   keys: string[];
-  hint: string;
   label: string;
   decision: (reason: string) => Decision;
   answer: AnswerLabel;
@@ -32,16 +30,10 @@ type Choice = {
 };
 
 const CHOICES: Choice[] = [
-  { keys: ["Enter"], hint: "↵", label: "Allow once", decision: () => "AllowOnce", answer: "Allowed once", variant: "primary" },
-  { keys: ["Shift+Enter"], hint: "⇧↵", label: "Always allow", decision: () => "AllowAlways", answer: "Always allowed", variant: "outline" },
-  { keys: ["Escape", "d", "D"], hint: "Esc", label: "Deny", decision: (reason) => ({ Deny: { reason: reason.trim() || DENY_REASON } }), answer: "Denied", variant: "ghost" },
+  { keys: ["Enter"], label: "Allow once", decision: () => "AllowOnce", answer: "Allowed once", variant: "primary" },
+  { keys: ["Shift+Enter"], label: "Always allow", decision: () => "AllowAlways", answer: "Always allowed", variant: "outline" },
+  { keys: ["Escape", "d", "D"], label: "Deny", decision: (reason) => ({ Deny: { reason: reason.trim() || DENY_REASON } }), answer: "Denied", variant: "ghost" },
 ];
-
-const KBD_TONES: Record<Choice["variant"], string> = {
-  primary: "border-transparent bg-accent-ink/15 text-accent-ink",
-  outline: "",
-  ghost: "",
-};
 
 const BUTTON_TONES: Record<Choice["variant"], string> = {
   primary: "",
@@ -56,10 +48,10 @@ function approval(answer: AnswerLabel | undefined): ApprovalState {
 
 function Request({ input }: { input: Record<string, unknown> }) {
   const command = inputText(input, "command");
-  if (command) return <CodeBlock code={command} language="bash" className="bg-raised" />;
+  if (command) return <CodeBlock code={command} language="bash" className="bg-surface" />;
   const path = inputText(input, "file_path");
-  if (path) return <p className="max-h-20 overflow-auto break-all rounded-md border border-edge bg-raised px-3 py-2 font-mono text-label text-ink">{path}</p>;
-  return <CodeBlock code={JSON.stringify(input, null, 2)} language="json" className="bg-raised" />;
+  if (path) return <p className="max-h-20 overflow-auto break-all rounded-lg border border-edge bg-surface px-3 py-2 font-mono text-label text-ink">{path}</p>;
+  return <CodeBlock code={JSON.stringify(input, null, 2)} language="json" className="bg-surface" />;
 }
 
 const ruleText = ({ toolName, ruleContent }: PermissionRule) => (ruleContent ? `${toolName}(${ruleContent})` : toolName);
@@ -92,7 +84,6 @@ export function PermissionCard({
 }) {
   const ref = useRef<HTMLElement>(null);
   const open = !item.answer;
-  const [focused, setFocused] = useState(false);
   const [byKey, setByKey] = useState(false);
   const [reason, setReason] = useState("");
   const secret = secretPathReason(item.input);
@@ -117,8 +108,6 @@ export function PermissionCard({
     <Confirmation
       ref={ref}
       tabIndex={open ? 0 : undefined}
-      onFocus={(event) => setFocused(event.target === event.currentTarget)}
-      onBlur={() => setFocused(false)}
       state={approval(item.answer)}
       aria-label={`Permission ${item.tool_name}`}
       className="gap-3 p-4 ui-focus"
@@ -151,24 +140,20 @@ export function PermissionCard({
           onChange={(event) => setReason(event.target.value)}
         />
       )}
-      <ConfirmationActions className="self-stretch justify-start gap-3">
+      <ConfirmationActions className="self-stretch justify-start gap-2.5">
         {choices.map((choice) => (
           <ConfirmationAction
             key={choice.label}
             variant={choice.variant}
-            aria-keyshortcuts={choice.keys.join(" ")}
             className={BUTTON_TONES[choice.variant]}
             onClick={() => onAnswer(choice.decision(reason), choice.answer)}
           >
             {choice.label}
-            <Kbd aria-hidden className={cn("transition-opacity duration-(--duration-press)", KBD_TONES[choice.variant], focused ? "opacity-100" : "opacity-60")}>
-              {choice.hint}
-            </Kbd>
           </ConfirmationAction>
         ))}
       </ConfirmationActions>
       {open && !secret && item.rules && item.rules.length > 0 && (
-        <p className="text-muted">Always allow adds {item.rules.map(ruleText).join(", ")} to this session.</p>
+        <p className="text-label text-muted">Always allow adds {item.rules.map(ruleText).join(", ")} to this session.</p>
       )}
     </Confirmation>
   );

@@ -37,24 +37,19 @@ async function mountShell(list: ProjectSummary[] = projects) {
   await act(async () => {});
 }
 
-test("Home shows one Next step card with the title, project and action of the session that needs you most", async () => {
+test("Home keeps sessions in the sidebar and does not duplicate Next step, Needs attention, Running, or Recent lists in main", async () => {
   await mountShell();
-  const card = screen.getByRole("region", { name: "Next step" });
-  expect(within(card).getByText("Fix login")).not.toBeNull();
-  expect(within(card).getByText("app")).not.toBeNull();
-  expect(within(card).getByText("Approve the plan")).not.toBeNull();
-  expect(card.querySelector("kbd")).toBeNull();
-  expect(screen.getByRole("region", { name: "Needs attention" })).not.toBeNull();
+  const main = screen.getByRole("main");
+  const sidebar = screen.getByRole("navigation", { name: "Sessions" });
+  expect(within(sidebar).getByText("Fix login")).not.toBeNull();
+  expect(within(sidebar).getByText("Ship the header")).not.toBeNull();
+  expect(within(sidebar).getByText("Add search")).not.toBeNull();
+  for (const title of ["Next step", "Needs attention", "Running", "Recent", "How a session runs"]) {
+    expect(within(main).queryByRole("region", { name: title })).toBeNull();
+  }
 });
 
-test("Home shows no Next step card when nothing needs you", async () => {
-  await mountShell([{ path: "~/code/app", name: "app", sessions: [{ id: "j3", title: "Add search", status: "building" }] }]);
-  expect(screen.queryByRole("region", { name: "Next step" })).toBeNull();
-});
-
-test("the Next step session is not listed again under Needs attention", async () => {
-  await mountShell();
-  const list = screen.getByRole("region", { name: "Needs attention" });
-  expect(within(list).queryByText("Fix login")).toBeNull();
-  expect(within(list).getByText("Ship the header")).not.toBeNull();
+test("Home shows onboarding steps only when there are no sessions", async () => {
+  await mountShell([]);
+  expect(screen.getByRole("region", { name: "How a session runs" })).not.toBeNull();
 });

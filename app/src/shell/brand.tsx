@@ -5,11 +5,11 @@ export function Mark({ className }: { className?: string }) {
     <span
       aria-hidden
       className={cn(
-        "flex size-6 shrink-0 items-center justify-center rounded-md bg-accent text-accent-ink",
+        "flex size-6 shrink-0 items-center justify-center rounded-lg bg-ink text-surface",
         className,
       )}
     >
-      <svg viewBox="0 0 24 24" className="size-[72%]" fill="currentColor">
+      <svg viewBox="0 0 24 24" className="size-[68%]" fill="currentColor">
         <path d="M3 19V7l6 4.5V7l6 4.5V7l6 4.5V19z" />
       </svg>
     </span>
@@ -28,9 +28,9 @@ export function ProjectAvatar({ name, className }: { name: string; className?: s
   return (
     <span
       aria-hidden
-      style={{ backgroundColor: `light-dark(oklch(0.46 0.06 ${hue(name)}), oklch(0.66 0.06 ${hue(name)}))` }}
+      style={{ backgroundColor: `light-dark(oklch(0.46 0.05 ${hue(name)}), oklch(0.58 0.06 ${hue(name)}))` }}
       className={cn(
-        "flex size-5 shrink-0 items-center justify-center rounded-md text-micro font-medium uppercase leading-none text-accent-ink",
+        "flex size-5 shrink-0 items-center justify-center rounded-md text-micro font-semibold uppercase leading-none text-white",
         className,
       )}
     >

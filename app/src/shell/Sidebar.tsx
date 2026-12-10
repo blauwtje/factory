@@ -1,11 +1,13 @@
 import { ContextMenu } from "@base-ui/react/context-menu";
-import { Archive, ArchiveRestore, ChevronRight, Copy, Ellipsis, FolderOpen, PanelLeftClose, Pencil, Pin, PinOff, Search, Settings, SlidersVertical, SquarePen, SquareTerminal, Trash2, Type, type LucideIcon } from "lucide-react";
+import { Archive, ArchiveRestore, ChevronRight, CircleAlert, Copy, Ellipsis, FolderOpen, PanelLeftClose, Pencil, Pin, PinOff, Search, Settings, SlidersVertical, SquarePen, SquareTerminal, Trash2, Type, type LucideIcon } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { useState, type MouseEvent, type ReactNode } from "react";
+import { useState, type MouseEvent } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ListRowButton } from "@/components/ui/list-row";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { popupClass } from "@/components/ui/surface";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -14,13 +16,11 @@ import { useRise } from "@/lib/motion";
 import { isMac, TRAFFIC_LIGHTS } from "@/lib/platform";
 import { usePref } from "@/lib/prefs";
 import { cn } from "@/lib/utils";
-import { UsageMeter } from "@/usage/UsageMeter";
 import { Mark, ProjectAvatar } from "./brand";
 import { DeleteSessionDialog } from "./DeleteSessionDialog";
 import { RenameSessionDialog } from "./RenameSessionDialog";
-import { StageTrack } from "./StageTrack";
 import { arrange, branchName, compactTokens, needsReply, type Arranged } from "./arrange";
-import { STATUS_WORD, StatusDot } from "./status";
+import { STATUS_WORD, StatusIcon } from "./status";
 import { relativeTime } from "./time";
 import { statusLabel, type Page, type ProjectSummary, type SessionSummary } from "./types";
 import { ViewOptions } from "./ViewOptions";
@@ -31,7 +31,6 @@ type Props = {
   selectedId: string | null;
   onSelect: (id: string) => void;
   onHome: () => void;
-  onUsage: () => void;
   onNewSession: (projectPath?: string) => void;
   onSearch: () => void;
   onCustomize: (event: MouseEvent<HTMLButtonElement>) => void;
@@ -158,14 +157,14 @@ function SessionRow({ selected, onChanged, ...rest }: RowProps) {
     <>
       <ContextMenu.Root>
         <ContextMenu.Trigger className="group/row relative">
-          <button
-            type="button"
+          <ListRowButton
+            variant={selected ? "selected" : "interactive"}
             title={session.title}
             onClick={() => onSelect(session.id)}
             aria-current={selected}
             className={cn(
-              "ui-press relative flex h-13 w-full flex-col justify-center gap-1 rounded-lg px-2.5 text-left ui-focus hover:bg-active/50",
-              selected && "bg-active hover:bg-active",
+              "min-h-12 flex-col items-stretch justify-center gap-1 rounded-lg px-2.5 py-2 font-normal",
+              selected && "hover:bg-active",
             )}
           >
             <span className="flex w-full min-w-0 items-center gap-2">
@@ -181,7 +180,7 @@ function SessionRow({ selected, onChanged, ...rest }: RowProps) {
                   <span className="sr-only">Archived</span>
                 </>
               )}
-              <span className={cn("min-w-0 flex-1 truncate text-body", dimmed ? "text-muted" : "text-ink")}>{session.title}</span>
+              <span className={cn("min-w-0 flex-1 truncate text-body font-medium", dimmed ? "text-muted" : "text-ink")}>{session.title}</span>
               {stamp !== undefined && (
                 <span
                   title={new Date(stamp * 1000).toLocaleString()}
@@ -192,11 +191,10 @@ function SessionRow({ selected, onChanged, ...rest }: RowProps) {
               )}
             </span>
             <span title={details} className="flex w-full min-w-0 items-center gap-1.5 text-caption text-muted">
-              {asking ? <span aria-hidden className="size-2 shrink-0 rounded-full bg-accent shadow-[0_0_0_3px_var(--accent-soft)]" /> : <StatusDot status={session.status} />}
-              <span className={cn("shrink-0", asking ? "font-medium text-accent-text" : STATUS_WORD[session.status]?.className)}>{word}</span>
-              <StageTrack status={session.status} className="ml-auto" />
+              {asking ? <CircleAlert aria-hidden className="size-3.5 shrink-0 text-approval-ink" /> : <StatusIcon status={session.status} />}
+              <span className={cn("shrink-0", asking ? "font-medium text-approval-ink" : STATUS_WORD[session.status]?.className)}>{word}</span>
             </span>
-          </button>
+          </ListRowButton>
           <DropdownMenu>
             <DropdownMenuTrigger
               render={
@@ -252,7 +250,16 @@ function SessionGroup({ group, ...rest }: GroupProps) {
   return (
     <Collapsible defaultOpen render={<section />} className="flex flex-col">
       <h2>
-        <CollapsibleTrigger className="ui-press group/project flex h-7 w-full items-center gap-2 rounded-md px-2.5 text-left ui-focus">
+        <CollapsibleTrigger
+          render={
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="group/project h-8 w-full justify-start gap-2 rounded-lg px-2.5 text-left font-medium text-muted hover:bg-active/50 aria-expanded:bg-transparent"
+            />
+          }
+        >
           {group.project && <ProjectAvatar name={group.project.name} className="size-4 rounded-xs" />}
           <span className="min-w-0 flex-1 truncate text-left text-label font-medium text-muted transition-colors duration-(--duration-press) group-hover/project:text-ink">{group.label}</span>
           <span aria-hidden className="text-caption tabular-nums text-faint">
@@ -260,7 +267,7 @@ function SessionGroup({ group, ...rest }: GroupProps) {
           </span>
           <ChevronRight
             aria-hidden
-            className="size-3 text-faint transition-transform duration-(--duration-menu) ease-(--ease-out) group-data-[panel-open]/project:rotate-90"
+            className="size-3.5 text-faint transition-transform duration-(--duration-menu) ease-(--ease-out) group-data-[panel-open]/project:rotate-90"
           />
         </CollapsibleTrigger>
       </h2>
@@ -277,7 +284,7 @@ export function SidebarHeader({ onCollapse }: Pick<Props, "onCollapse">) {
   return (
     <div
       data-tauri-drag-region
-      className="flex h-11 shrink-0 items-center justify-between gap-2 pl-3 pr-2"
+      className="flex h-12 shrink-0 items-center justify-between gap-2 pl-3 pr-2.5"
       style={isMac ? { paddingLeft: TRAFFIC_LIGHTS.inset } : undefined}
     >
       <h1 data-tauri-drag-region className="flex min-w-0 items-center gap-2 [&>*]:pointer-events-none">
@@ -300,49 +307,53 @@ export type NavAction = { label: string; icon: LucideIcon; onClick: (event: Mous
 
 export function NavList({ actions }: { actions: NavAction[] }) {
   return (
-    <div className="flex flex-col gap-0.5 px-2 pb-3">
-      {actions.map(({ label, icon: Icon, onClick, active }) => (
-        <button
+    <div className="flex flex-col gap-1 px-2.5 pb-3">
+      {actions.map(({ label, icon: Icon, onClick, active }, index) => (
+        <Button
           key={label}
           type="button"
+          variant={index === 0 ? "secondary" : "ghost"}
           aria-label={label}
           aria-current={current(active ?? false)}
           onClick={onClick}
-          className="ui-press flex h-8 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-body text-muted ui-focus hover:bg-active/50 hover:text-ink aria-[current=page]:bg-accent/10 aria-[current=page]:text-accent-text"
+          className={cn(
+            "h-9 w-full justify-start gap-2.5 rounded-lg px-3 text-left font-normal",
+            index === 0 ? "bg-raised/90 text-ink" : "text-muted hover:bg-active/60 hover:text-ink",
+            "aria-[current=page]:border-accent/50 aria-[current=page]:bg-active aria-[current=page]:font-medium aria-[current=page]:text-ink",
+          )}
         >
           <Icon aria-hidden className="size-4 shrink-0" />
           <span aria-hidden className="min-w-0 flex-1 truncate">
             {label}
           </span>
-        </button>
+        </Button>
       ))}
     </div>
   );
 }
 
-export function SidebarFooter({ action: { label, icon: Icon, onClick }, children }: { action: NavAction; children?: ReactNode }) {
+export function SidebarFooter({ action: { label, icon: Icon, onClick } }: { action: NavAction }) {
   return (
-    <div className="border-t border-rule px-2 pb-2 pt-1">
-      {children}
-      <button
+    <div className="border-t border-rule px-2.5 py-2">
+      <Button
         type="button"
+        variant="ghost"
         onClick={onClick}
-        className="ui-press flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-body text-muted ui-focus hover:bg-active/50 hover:text-ink"
+        className="h-9 w-full justify-start gap-2.5 rounded-lg px-2.5 text-left font-normal text-muted hover:bg-active/60 hover:text-ink"
       >
         <Icon aria-hidden className="size-4 shrink-0" />
         {label}
-      </button>
+      </Button>
     </div>
   );
 }
 
-export function Sidebar({ projects, page, selectedId, onSelect, onHome, onUsage, onNewSession, onSearch, onCustomize, onSettings, onChanged }: Omit<Props, "onCollapse">) {
+export function Sidebar({ projects, page, selectedId, onSelect, onHome, onNewSession, onSearch, onCustomize, onSettings, onChanged }: Omit<Props, "onCollapse">) {
   const [group] = usePref("sessionGroup", "project");
   const [sort] = usePref("sessionSort", "active");
   const [days] = usePref("sessionWindow", 0);
   const [archived] = usePref("showArchived", false);
   const groups = arrange(projects, { group, sort, window: days, archived });
-  const accountId = projects.flatMap((project) => project.sessions).find((session) => session.id === selectedId)?.accountId;
   const actions: NavAction[] = [
     { label: "New", icon: SquarePen, onClick: onHome, active: page === "home" },
     { label: "Search", icon: Search, onClick: onSearch },
@@ -352,17 +363,18 @@ export function Sidebar({ projects, page, selectedId, onSelect, onHome, onUsage,
     <>
       <NavList actions={actions} />
 
-      <div className="flex h-7 shrink-0 items-center justify-between pl-4 pr-2">
+      <div className="flex h-8 shrink-0 items-center justify-between pl-4 pr-2.5">
         <h2 className="text-label font-medium text-muted">Sessions</h2>
         <ViewOptions />
       </div>
       <ScrollArea className="flex-1">
-        <nav aria-label="Sessions" className="flex flex-col gap-0.5 px-2 pb-3">
+        <nav aria-label="Sessions" className="flex flex-col gap-0.5 px-2.5 pb-3">
           {groups.length === 0 && (
-            <div className="flex flex-col gap-0.5 px-2 py-2">
-              <span className="text-label font-medium text-muted">No sessions yet</span>
-              <span className="text-note text-muted">Start a session and its project appears here.</span>
-            </div>
+            <EmptyState
+              title="No sessions yet"
+              description="Start a session and its project appears here."
+              className="border-transparent bg-transparent p-2"
+            />
           )}
           {groups.map((entry) =>
             group === "none" ? (
@@ -374,9 +386,7 @@ export function Sidebar({ projects, page, selectedId, onSelect, onHome, onUsage,
         </nav>
       </ScrollArea>
 
-      <SidebarFooter action={{ label: "Settings", icon: Settings, onClick: onSettings }}>
-        <UsageMeter onOpen={onUsage} accountId={accountId} />
-      </SidebarFooter>
+      <SidebarFooter action={{ label: "Settings", icon: Settings, onClick: onSettings }} />
     </>
   );
 }

@@ -39,9 +39,9 @@ export function BranchChip({ branch, worktree, agentId, branchUrl }: Props) {
         <section className="flex flex-col gap-1">
           <p className="text-label font-medium text-ink">Branch</p>
           {branchUrl ? (
-            <button type="button" onClick={() => void openUrl(branchUrl).catch(() => undefined)} className="ui-press w-fit max-w-full break-words cursor-pointer text-left font-mono text-label text-accent-text ui-focus underline-offset-4 hover:underline">
+            <Button type="button" variant="link" size="xs" onClick={() => void openUrl(branchUrl).catch(() => undefined)} className="h-auto w-fit max-w-full justify-start break-words px-0 text-left font-mono text-label font-normal">
               <BreakablePath text={branch} />
-            </button>
+            </Button>
           ) : (
             <>
               <p className="break-words font-mono text-label text-muted">
@@ -54,17 +54,19 @@ export function BranchChip({ branch, worktree, agentId, branchUrl }: Props) {
         <section className="flex flex-col gap-1">
           <p className="text-label font-medium text-ink">Worktree</p>
           <div className="flex items-start gap-1">
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="sm"
               title={FOLDER_ACTION}
               onClick={() => void openWorktree(agentId).catch(() => undefined)}
-              className="group/folder ui-press -mx-1.5 flex min-w-0 flex-1 cursor-pointer items-start gap-1.5 rounded-md px-1.5 py-1 text-left ui-focus transition-colors duration-(--duration-press) hover:bg-active"
+              className="group/folder -mx-1.5 h-auto min-w-0 flex-1 items-start justify-start gap-1.5 px-1.5 py-1 text-left font-normal"
             >
               <FolderOpen aria-hidden className="mt-px size-3.5 shrink-0 text-muted transition-colors duration-(--duration-press) group-hover/folder:text-accent-text" />
               <span className="min-w-0 break-words font-mono text-label text-accent-text">
                 <BreakablePath text={worktree} />
               </span>
-            </button>
+            </Button>
             <CopyButton text={worktree} label="Copy worktree path" />
           </div>
         </section>

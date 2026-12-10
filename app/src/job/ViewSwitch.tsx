@@ -1,16 +1,16 @@
 import { useEffect, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
 import { AlertDialog } from "@base-ui/react/alert-dialog";
+import { Button } from "@/components/ui/button";
 import { dialogPopup } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import type { JobView } from "@/shell/types";
-import { Segmented } from "@/shell/Segmented";
 import { modalOpen, useSessionActions } from "@/shell/shortcuts";
 
-const SEGMENTS = [
-  { value: "chat", label: "Chat", title: "Chat (Ctrl+`)" },
-  { value: "terminal", label: "Terminal", title: "Terminal (Ctrl+`)" },
-] as const;
+const VIEWS: { value: JobView; label: string }[] = [
+  { value: "chat", label: "Chat" },
+  { value: "terminal", label: "Terminal" },
+];
 
 type Confirm = { target: JobView; question: string; action: string };
 
@@ -44,7 +44,7 @@ export function ViewSwitch({ view, onSwitch }: Props) {
     const onKey = (event: KeyboardEvent) => {
       if (!event.ctrlKey || event.code !== "Backquote" || modalOpen()) return;
       event.preventDefault();
-      request(view === "chat" ? "terminal" : "chat");
+      void request(view === "chat" ? "terminal" : "chat");
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -61,9 +61,24 @@ export function ViewSwitch({ view, onSwitch }: Props) {
 
   return (
     <>
-      <span className="mr-1 inline-flex">
-        <Segmented label="Session view" segments={[...SEGMENTS]} value={view} onChange={request} />
-      </span>
+      <Select
+        items={VIEWS}
+        value={view}
+        onValueChange={(next) => {
+          if (next) void request(next);
+        }}
+      >
+        <SelectTrigger aria-label="Session view" size="sm" className="mr-1 min-w-28">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent align="end">
+          {VIEWS.map((item) => (
+            <SelectItem key={item.value} value={item.value}>
+              {item.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
       <AlertDialog.Root open={confirm !== undefined} onOpenChange={(open) => !open && setConfirm(undefined)}>
         <AlertDialog.Portal>
           <AlertDialog.Backdrop className="ui-backdrop fixed inset-0 bg-ink/15 dark:bg-black/50" />

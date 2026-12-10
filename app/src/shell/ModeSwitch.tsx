@@ -1,8 +1,6 @@
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { NewJob } from "@/ipc";
 import type { Mode } from "@/lib/prefs";
-import { isMac } from "@/lib/platform";
-import { Segmented } from "./Segmented";
-import { hintOf } from "./shortcuts";
 
 export const MODES: { value: Mode; label: string }[] = [
   { value: "orchestrator", label: "Orchestrator" },
@@ -16,22 +14,27 @@ export const JOB_OF_MODE: Record<Mode, Required<Pick<NewJob, "mode" | "view">>> 
   terminal: { mode: "solo", view: "terminal" },
 };
 
-export function modeOfKey(event: { key: string; metaKey: boolean; ctrlKey: boolean }): Mode | undefined {
-  if (!event.metaKey && !event.ctrlKey) return undefined;
-  return MODES[Number(event.key) - 1]?.value;
-}
+type Props = { value: Mode; onChange: (mode: Mode) => void; label?: string; className?: string };
 
-type Props = { value: Mode; onChange: (mode: Mode) => void; label?: string; className?: string; shortcuts?: boolean };
-
-const SEGMENTS = MODES.map((mode, index) => {
-  const digit = String(index + 1);
-  return {
-    ...mode,
-    title: `${mode.label} (${hintOf({ modifier: "mod", code: `Digit${digit}`, glyph: digit }).join("+")})`,
-    keyshortcuts: `${isMac ? "Meta" : "Control"}+${digit}`,
-  };
-});
-
-export function ModeSwitch({ label = "Work mode", shortcuts = true, ...props }: Props) {
-  return <Segmented label={label} segments={shortcuts ? SEGMENTS : MODES} {...props} />;
+export function ModeSwitch({ label = "Work mode", value, onChange, className }: Props) {
+  return (
+    <Select
+      items={MODES}
+      value={value}
+      onValueChange={(next) => {
+        if (next) onChange(next);
+      }}
+    >
+      <SelectTrigger aria-label={label} size="default" className={className ?? "min-w-36"}>
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent align="end">
+        {MODES.map((mode) => (
+          <SelectItem key={mode.value} value={mode.value}>
+            {mode.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
 }

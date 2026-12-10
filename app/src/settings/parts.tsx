@@ -1,23 +1,19 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Card, cardVariants } from "@/components/ui/card";
+import { PageHeader } from "@/components/ui/page-header";
 import { duration, ease } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
-export const cardClass = "rounded-xl border border-edge bg-raised p-4";
+export const cardClass = cardVariants({ className: "p-4" });
 
 type SectionProps = { title: string; description: string; wide?: boolean; fill?: boolean; aside?: ReactNode; children: ReactNode };
 
 export function Section({ title, description, wide, fill, aside, children }: SectionProps) {
   return (
-    <section aria-label={title} className={cn("flex w-full flex-col gap-6", fill ? "min-h-0 flex-1" : wide ? "max-w-[960px]" : "max-w-[720px]")}>
-      <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
-        <div className="flex min-w-0 flex-1 basis-80 flex-col gap-1">
-          <h3 className="text-heading font-semibold text-ink">{title}</h3>
-          <p className="text-body text-pretty text-muted">{description}</p>
-        </div>
-        {aside && <div className="flex shrink-0 items-center gap-2">{aside}</div>}
-      </div>
-      <div className={cn("flex flex-col gap-6", fill && "min-h-0 flex-1")}>{children}</div>
+    <section aria-label={title} className={cn("flex w-full flex-col gap-5", fill ? "min-h-0 flex-1" : wide ? "max-w-[960px]" : "max-w-[720px]")}>
+      <PageHeader title={title} description={description} aside={aside} />
+      <div className={cn("flex flex-col gap-5", fill && "min-h-0 flex-1")}>{children}</div>
     </section>
   );
 }
@@ -29,7 +25,7 @@ export function Panel({ title, description, children, className }: { title: stri
         <h4 className="text-body font-medium text-ink">{title}</h4>
         {description && <p className="text-label text-pretty text-muted">{description}</p>}
       </div>
-      <div className={cn(cardClass, "overflow-hidden p-0")}>{children}</div>
+      <Card className="overflow-hidden p-0">{children}</Card>
     </div>
   );
 }
@@ -40,7 +36,7 @@ export function Rows({ children }: { children: ReactNode }) {
 
 export function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="flex min-h-12 items-center gap-4 px-4 py-2.5">
+    <div className="flex min-h-12 items-center gap-4 px-4 py-3">
       <dt className="min-w-0 flex-1 text-body text-ink">{label}</dt>
       <dd className="flex min-w-0 max-w-[70%] items-center justify-end gap-2 text-body text-ink">{children}</dd>
     </div>
@@ -77,7 +73,7 @@ export function SavedNote({ value }: { value: unknown }) {
 
 export function SettingRow({ label, description, value, children }: { label: ReactNode; description: string; value: unknown; children: ReactNode }) {
   return (
-    <div className="flex min-h-14 items-center gap-4 px-4 py-3">
+    <div className="flex min-h-13 items-center gap-4 px-4 py-2.5">
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="text-body text-ink">{label}</span>
         <span className="text-label text-pretty text-muted">{description}</span>

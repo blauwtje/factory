@@ -10,7 +10,6 @@ import {
   ConfirmationTitle,
 } from "@/components/ai/confirmation";
 import { Input } from "@/components/ui/input";
-import { Kbd } from "@/components/ui/kbd";
 import { duration, ease } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import type { AnswerLabel, Decision, PermissionItem } from "./types";
@@ -41,18 +40,23 @@ function answerOf(question: Question, pick: Pick): string {
 
 const isTextField = (target: EventTarget | null) => target instanceof HTMLInputElement && target.type === "text";
 
-function OptionRow({ option, index, multi, name, checked, onPick }: { option: Option; index: number; multi: boolean; name: string; checked: boolean; onPick: () => void }) {
+function OptionRow({ option, multi, name, checked, onPick }: { option: Option; multi: boolean; name: string; checked: boolean; onPick: () => void }) {
   return (
-    <label className="group/option flex cursor-pointer items-start gap-3 rounded-md px-3 py-2 transition-colors duration-(--duration-press) hover:bg-raised has-checked:bg-raised has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-accent">
+    <label className="group/option flex cursor-pointer items-start gap-3 rounded-lg px-3 py-2.5 transition-colors duration-(--duration-press) hover:bg-active/60 has-checked:bg-active has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-accent">
       <input type={multi ? "checkbox" : "radio"} name={name} checked={checked} onChange={onPick} className="sr-only" />
-      <Kbd aria-hidden className="mt-0.5 shrink-0 group-has-checked/option:border-transparent group-has-checked/option:bg-accent group-has-checked/option:text-accent-ink">
-        {index + 1}
-      </Kbd>
+      <span
+        aria-hidden
+        className={cn(
+          "mt-0.5 flex size-4 shrink-0 items-center justify-center border border-control transition-colors duration-(--duration-press) group-has-checked/option:border-accent group-has-checked/option:bg-accent group-has-checked/option:text-accent-ink",
+          multi ? "rounded-xs" : "rounded-full",
+        )}
+      >
+        <Check className="size-2.5 opacity-0 group-has-checked/option:opacity-100" strokeWidth={3} />
+      </span>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="font-medium text-ink [overflow-wrap:anywhere]">{option.label}</span>
         {option.description && <span className="text-pretty text-muted">{option.description}</span>}
       </span>
-      <Check aria-hidden className="mt-0.5 size-4 shrink-0 text-accent-text opacity-0 group-has-checked/option:opacity-100" />
     </label>
   );
 }
@@ -72,12 +76,11 @@ function QuestionBlock({ question, index, pick, onChange }: { question: Question
         <span className="text-pretty font-medium text-ink">{question.question}</span>
         {multi && <span className="text-label text-muted">Pick one or more</span>}
       </legend>
-      <div className="-mx-3 flex flex-col">
-        {question.options.map((option, optionIndex) => (
+      <div className="-mx-3 flex flex-col gap-0.5">
+        {question.options.map((option) => (
           <OptionRow
             key={option.label}
             option={option}
-            index={optionIndex}
             multi={multi}
             name={`question-${index}`}
             checked={pick.chosen.includes(option.label)}
@@ -115,7 +118,6 @@ export function QuestionCard({ item, questions, onAnswer }: { item: PermissionIt
   const ref = useRef<HTMLElement>(null);
   const open = !item.answer;
   const [picks, setPicks] = useState<Pick[]>(() => questions.map(() => ({ chosen: [], other: "" })));
-  const [focused, setFocused] = useState(false);
   const [byKey, setByKey] = useState(false);
   const answers = questions.map((question, index) => answerOf(question, picks[index]));
   const complete = answers.every(Boolean);
@@ -164,8 +166,6 @@ export function QuestionCard({ item, questions, onAnswer }: { item: PermissionIt
     <Confirmation
       ref={ref}
       tabIndex={open ? 0 : undefined}
-      onFocus={() => setFocused(true)}
-      onBlur={(event) => setFocused(ref.current?.contains(event.relatedTarget) ?? false)}
       state={!item.answer ? "requested" : item.answer === "Denied" ? "denied" : "approved"}
       aria-label="Question from the agent"
       className="gap-4 p-4 ui-focus"
@@ -180,14 +180,12 @@ export function QuestionCard({ item, questions, onAnswer }: { item: PermissionIt
       <ConfirmationRejected>
         <Answered questions={questions} answers={answers} skipped instant={byKey} />
       </ConfirmationRejected>
-      <ConfirmationActions className="self-stretch justify-start gap-3">
-        <ConfirmationAction variant="primary" disabled={!complete} aria-keyshortcuts="Enter" onClick={submit}>
+      <ConfirmationActions className="self-stretch justify-start gap-2.5">
+        <ConfirmationAction variant="primary" disabled={!complete} onClick={submit}>
           Send answer
-          <Kbd aria-hidden className={cn("border-transparent bg-accent-ink/15 text-accent-ink transition-opacity duration-(--duration-press)", focused ? "opacity-100" : "opacity-60")}>↵</Kbd>
         </ConfirmationAction>
-        <ConfirmationAction variant="ghost" aria-keyshortcuts="Escape" className="text-muted" onClick={skip}>
+        <ConfirmationAction variant="ghost" className="text-muted" onClick={skip}>
           Skip
-          <Kbd aria-hidden className={cn("transition-opacity duration-(--duration-press)", focused ? "opacity-100" : "opacity-60")}>Esc</Kbd>
         </ConfirmationAction>
       </ConfirmationActions>
     </Confirmation>

@@ -15,7 +15,7 @@ export function SelectTrigger({ className, size = "default", children, ...props 
     <BaseSelect.Trigger
       data-size={size}
       className={cn(
-        "flex w-fit select-none items-center justify-between gap-1.5 whitespace-nowrap rounded-md border border-field-edge bg-surface pl-2.5 pr-2 text-body text-ink ui-focus transition-[background-color,border-color] duration-(--duration-press) hover:border-muted hover:bg-raised data-[popup-open]:bg-raised data-[size=default]:h-8 data-[size=sm]:h-7 data-[size=sm]:text-label data-[placeholder]:text-faint disabled:opacity-50 [&_svg]:shrink-0",
+        "flex w-fit select-none items-center justify-between gap-2 whitespace-nowrap rounded-lg border border-edge bg-surface pl-3 pr-2.5 text-body text-ink ui-focus transition-[background-color,border-color] duration-(--duration-press) hover:border-control hover:bg-raised data-[popup-open]:bg-raised data-[size=default]:h-9 data-[size=sm]:h-8 data-[size=sm]:text-label data-[placeholder]:text-faint disabled:opacity-50 [&_svg]:shrink-0",
         className,
       )}
       {...props}

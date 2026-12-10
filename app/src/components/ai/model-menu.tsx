@@ -2,10 +2,11 @@ import { Radio } from "@base-ui/react/radio";
 import { RadioGroup } from "@base-ui/react/radio-group";
 import { Check, ChevronDown } from "lucide-react";
 import { useId } from "react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { chipClass } from "@/components/ui/chip";
-import { cn } from "@/lib/utils";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { cn } from "@/lib/utils";
 import { resolveChoice, storedChoice, type Choice } from "@/new-job/types";
 
 type Props = {
@@ -20,7 +21,7 @@ type Props = {
 const choiceOf = (items: readonly Choice[], value: string) => items.find((item) => item.value === value);
 
 function DefaultTag() {
-  return <span className="text-label font-normal text-faint">Default</span>;
+  return <Badge variant="secondary" className="h-5 px-2 text-caption font-normal text-muted">Default</Badge>;
 }
 
 function ModelOption({ item }: { item: Choice }) {
@@ -30,9 +31,9 @@ function ModelOption({ item }: { item: Choice }) {
       value={item.value}
       aria-labelledby={`${id}-name`}
       aria-describedby={item.hint && `${id}-hint`}
-      className="group grid cursor-default grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 rounded-md px-2 py-1.5 text-left outline-none ui-focus-inset transition-colors duration-(--duration-press) hover:bg-active data-[checked]:bg-active"
+      className="group grid cursor-default grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 rounded-lg px-3 py-2 text-left outline-none ui-focus-inset transition-colors duration-(--duration-press) hover:bg-active data-[checked]:bg-active"
     >
-      <span className="flex items-baseline gap-2">
+      <span className="flex items-center gap-2">
         <span id={`${id}-name`} className="text-body font-medium text-ink">
           {item.label}
         </span>
@@ -63,7 +64,7 @@ function EffortStep({ item, level, total }: { item: Choice; level: number; total
     <Radio.Root
       value={item.value}
       aria-label={item.label}
-      className="group flex flex-1 cursor-default flex-col items-center justify-center gap-1 rounded-md px-1 py-1.5 text-caption font-medium text-muted outline-none ui-focus-inset transition-[background-color,color,box-shadow] duration-(--duration-press) hover:text-ink data-[checked]:bg-surface data-[checked]:text-ink data-[checked]:shadow-[0_0_0_1px_var(--edge)]"
+      className="group flex flex-1 cursor-default flex-col items-center justify-center gap-1 rounded-md px-1 py-2 text-caption font-medium text-muted outline-none ui-focus-inset transition-[background-color,color,box-shadow] duration-(--duration-press) hover:text-ink data-[checked]:bg-surface data-[checked]:text-ink data-[checked]:shadow-[0_0_0_1px_var(--edge)]"
     >
       <EffortBars level={level} total={total} className="group-data-[checked]:text-accent-text" />
       <span className="whitespace-nowrap">{item.label}</span>
@@ -82,15 +83,15 @@ export function ModelMenu({ model, effort, models, efforts, header = "Model", on
   const level = efforts.findIndex((item) => item.value === effortValue) + 1;
   return (
     <Popover>
-      <PopoverTrigger render={<Button variant="ghost" size="xs" aria-label={`Model, ${choice}`} className={chipClass} />}>
+      <PopoverTrigger render={<Button variant="ghost" size="sm" aria-label={`Model, ${choice}`} className={chipClass} />}>
         <span>{modelLabel}</span>
         <span className="sr-only"> · </span>
         {level > 0 && <EffortBars level={level} total={efforts.length} className="text-accent-text" />}
         <span className="text-muted">{effortLabel}</span>
-        <ChevronDown aria-hidden className="size-3 text-faint" />
+        <ChevronDown aria-hidden className="size-3.5 text-faint" />
       </PopoverTrigger>
-      <PopoverContent align="end" side="top" className="w-80 gap-0 p-1.5">
-        <p id={`${id}-models`} className="ui-overline px-2 pb-1 pt-1 text-faint">
+      <PopoverContent align="end" side="top" className="w-80 gap-0 rounded-2xl p-2">
+        <p id={`${id}-models`} className="ui-overline px-3 pb-1.5 pt-1 text-faint">
           {header}
         </p>
         <RadioGroup aria-labelledby={`${id}-models`} value={modelValue} onValueChange={(next) => onChange({ model: storedChoice(models, String(next)), effort })} className="flex flex-col gap-0.5">
@@ -98,17 +99,17 @@ export function ModelMenu({ model, effort, models, efforts, header = "Model", on
             <ModelOption key={item.value} item={item} />
           ))}
         </RadioGroup>
-        <div role="none" className="-mx-1.5 my-1.5 h-px bg-edge" />
-        <div className="flex flex-col gap-2 px-2 pb-1.5 pt-1">
-          <p id={`${id}-effort`} className="ui-overline text-faint">
+        <div role="none" className="-mx-2 my-2 h-px bg-rule" />
+        <div className="flex flex-col gap-2 px-2 pb-1.5 pt-0.5">
+          <p id={`${id}-effort`} className="ui-overline px-1 text-faint">
             Effort
           </p>
-          <RadioGroup aria-labelledby={`${id}-effort`} value={effortValue} onValueChange={(next) => onChange({ model, effort: storedChoice(efforts, String(next)) })} className="flex gap-0.5 rounded-lg bg-active p-0.5">
+          <RadioGroup aria-labelledby={`${id}-effort`} value={effortValue} onValueChange={(next) => onChange({ model, effort: storedChoice(efforts, String(next)) })} className="flex gap-1 rounded-lg bg-well p-1">
             {efforts.map((item, index) => (
               <EffortStep key={item.value} item={item} level={index + 1} total={efforts.length} />
             ))}
           </RadioGroup>
-          <p aria-live="polite" className="flex min-h-4 items-baseline justify-between gap-3 text-label text-pretty text-muted">
+          <p aria-live="polite" className="flex min-h-4 items-baseline justify-between gap-3 px-1 text-label text-pretty text-muted">
             <span>{chosenEffort?.hint}</span>
             {chosenEffort?.isDefault && <DefaultTag />}
           </p>

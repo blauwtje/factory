@@ -145,17 +145,14 @@ test("sending a message shows it and invokes send_message", async () => {
   expect(screen.getByText("make a README")).not.toBeNull();
 });
 
-test("permission key hints stay dimmed until the card itself has focus", async () => {
+test("permission actions render without visible keyboard shortcut badges", async () => {
   await mounted();
   await send("a1", { ControlRequest: { request_id: "r1", tool_name: "Bash", input: { command: "ls" } } });
   const card = await screen.findByRole("region", { name: "Permission Bash" });
-  const dimmed = () => [...card.querySelectorAll("kbd")].every((kbd) => kbd.classList.contains("opacity-60"));
-  expect(card.querySelectorAll("kbd")).toHaveLength(3);
-  expect(dimmed()).toBe(true);
-  act(() => card.focus());
-  expect(dimmed()).toBe(false);
-  act(() => card.blur());
-  expect(dimmed()).toBe(true);
+  expect(card.querySelectorAll("kbd")).toHaveLength(0);
+  expect(within(card).getByRole("button", { name: "Allow once" })).not.toBeNull();
+  expect(within(card).getByRole("button", { name: "Always allow" })).not.toBeNull();
+  expect(within(card).getByRole("button", { name: "Deny" })).not.toBeNull();
 });
 
 test("the composer asks for an answer to an open permission request first", async () => {

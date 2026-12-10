@@ -13,7 +13,7 @@ export function Confirmation({ className, state, children, ...props }: Component
       <section
         data-state={state}
         className={cn(
-          "group/confirmation relative flex flex-col gap-3 overflow-hidden rounded-lg border border-edge bg-transparent p-3.5 text-body data-[state=requested]:border-[color-mix(in_oklab,var(--approval)_40%,var(--edge))] data-[state=requested]:bg-[color-mix(in_oklab,var(--approval-soft)_35%,transparent)]",
+          "group/confirmation relative flex flex-col gap-3 overflow-hidden rounded-xl border border-edge bg-raised/70 p-4 text-body data-[state=requested]:border-[color-mix(in_oklab,var(--approval)_36%,var(--edge))] data-[state=requested]:bg-approval-soft/30",
           className,
         )}
         {...props}
@@ -49,5 +49,5 @@ export function ConfirmationActions({ className, ...props }: ComponentProps<"div
 }
 
 export function ConfirmationAction({ className, ...props }: ComponentProps<typeof Button>) {
-  return <Button size="sm" className={cn("h-8 gap-2 pr-2 pl-3.5", className)} {...props} />;
+  return <Button size="default" className={cn("gap-2 px-4", className)} {...props} />;
 }

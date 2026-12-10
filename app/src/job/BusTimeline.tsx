@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
 import { edgeFade, useScrollEdges } from "./look";
 import { relativeTime } from "./summary";
 import type { AgentRow, BusMessage } from "./types";
@@ -25,11 +26,13 @@ function Event({ message, sender, related, now, onSelect }: { message: BusMessag
   const name = sender?.name ?? "agent";
   return (
     <li>
-      <button
+      <Button
         type="button"
+        variant="ghost"
+        size="sm"
         disabled={!jumpTo}
         onClick={() => jumpTo && onSelect(jumpTo.id)}
-        className="flex w-full cursor-pointer items-baseline gap-3 rounded-md px-2 py-1 text-left text-label ui-focus-inset transition-colors duration-(--duration-press) hover:bg-active/60 disabled:pointer-events-none"
+        className="h-auto w-full justify-start gap-3 px-2 py-1.5 text-left font-normal disabled:opacity-100"
       >
         <span title={`${name} ${message.label}`} className="min-w-0 truncate text-muted">
           <span className="text-ink">{name}</span> {message.label}
@@ -37,7 +40,7 @@ function Event({ message, sender, related, now, onSelect }: { message: BusMessag
         <time dateTime={new Date(message.at).toISOString()} className="ml-auto shrink-0 text-caption tabular-nums text-faint">
           {relativeTime(message.at, now)}
         </time>
-      </button>
+      </Button>
     </li>
   );
 }

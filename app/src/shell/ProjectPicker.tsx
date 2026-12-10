@@ -26,7 +26,7 @@ export function ProjectPicker({ value, onChange, label = "Start in", optional = 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        render={<Button type="button" variant="ghost" aria-label={`${label} ${value ? name : optional ? "all" : "project"}`} className="h-8 gap-2 rounded-lg border border-edge bg-raised/60 px-2 text-heading font-medium text-ink" />}
+        render={<Button type="button" variant="ghost" aria-label={`${label} ${value ? name : optional ? "all" : "project"}`} className="h-9 gap-2 rounded-lg border border-edge bg-raised/80 px-2.5 text-heading font-medium text-ink hover:border-control hover:bg-active" />}
       >
         {value ? <ProjectAvatar name={name} className="size-5 rounded-md" /> : <Folder className="size-4 text-muted" aria-hidden />}
         {name}

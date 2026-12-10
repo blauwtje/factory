@@ -1,552 +1,209 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-28T12:21:32.191Z",
+  "generatedAt": "2026-12-07T11:32:00.000Z",
   "title": "Design System: Factory",
   "extensions": {
     "colorMeta": {
       "frame": {
         "role": "neutral",
         "displayName": "Frame",
-        "canonical": "#e9eaed",
-        "tonalRamp": [
-          "#0b0b0c",
-          "#242526",
-          "#414244",
-          "#606163",
-          "#818285",
-          "#a4a5a7",
-          "#c8c9cb",
-          "#eeeef0"
-        ]
+        "canonical": "#f2f3f6",
+        "tonalRamp": ["#111318", "#2d323e", "#49505e", "#6a7282", "#8d95a5", "#b2b9c7", "#d6dbe4", "#f2f3f6"]
       },
       "surface": {
         "role": "neutral",
         "displayName": "Surface",
-        "canonical": "#f6f7f8",
-        "tonalRamp": [
-          "#0b0b0b",
-          "#252525",
-          "#414243",
-          "#606162",
-          "#818283",
-          "#a4a5a6",
-          "#c8c9ca",
-          "#eeeeef"
-        ]
+        "canonical": "#ffffff",
+        "tonalRamp": ["#111318", "#2f333b", "#50555f", "#737882", "#979ca6", "#bbbfc8", "#dfe2e8", "#ffffff"]
       },
       "raised": {
         "role": "neutral",
         "displayName": "Raised",
-        "canonical": "#eff0f2",
-        "tonalRamp": [
-          "#0b0b0c",
-          "#252526",
-          "#414243",
-          "#606163",
-          "#818284",
-          "#a4a5a6",
-          "#c8c9ca",
-          "#eeeeef"
-        ]
+        "canonical": "#f7f8fa",
+        "tonalRamp": ["#111318", "#2d3139", "#4c515c", "#6e7480", "#9197a3", "#b4bac4", "#d8dce3", "#f7f8fa"]
       },
       "active": {
         "role": "neutral",
         "displayName": "Active",
-        "canonical": "#e0e2e6",
-        "tonalRamp": [
-          "#0b0b0c",
-          "#242527",
-          "#414244",
-          "#606164",
-          "#818286",
-          "#a3a5a8",
-          "#c8c9cc",
-          "#edeef0"
-        ]
+        "canonical": "#e9ecf1",
+        "tonalRamp": ["#111318", "#2b303a", "#49505e", "#697181", "#8a92a3", "#acb4c2", "#cdd3de", "#e9ecf1"]
       },
       "overlay": {
         "role": "neutral",
         "displayName": "Overlay",
-        "canonical": "#fbfbfc",
-        "tonalRamp": [
-          "#0b0b0b",
-          "#252525",
-          "#424242",
-          "#616162",
-          "#828283",
-          "#a5a5a5",
-          "#c9c9c9",
-          "#eeeeef"
-        ]
+        "canonical": "#ffffff",
+        "tonalRamp": ["#111318", "#2f333b", "#50555f", "#737882", "#979ca6", "#bbbfc8", "#dfe2e8", "#ffffff"]
       },
       "well": {
         "role": "neutral",
         "displayName": "Well",
-        "canonical": "#eceef0",
-        "tonalRamp": [
-          "#0b0b0c",
-          "#242526",
-          "#414243",
-          "#606163",
-          "#818284",
-          "#a4a5a7",
-          "#c8c9ca",
-          "#edeeef"
-        ]
+        "canonical": "#f1f3f6",
+        "tonalRamp": ["#111318", "#2c313b", "#49505e", "#697180", "#8b93a2", "#aeb6c3", "#d1d7e1", "#f1f3f6"]
       },
       "edge": {
         "role": "neutral",
         "displayName": "Edge",
-        "canonical": "#d3d6db",
-        "tonalRamp": [
-          "#0a0b0d",
-          "#242527",
-          "#404245",
-          "#5f6165",
-          "#808287",
-          "#a3a5a9",
-          "#c7c9cc",
-          "#edeef1"
-        ]
+        "canonical": "#e1e4eb",
+        "tonalRamp": ["#111318", "#2b303a", "#484f5d", "#68707f", "#8891a1", "#aab2c0", "#cbd1dc", "#e1e4eb"]
       },
       "rule": {
         "role": "neutral",
         "displayName": "Rule",
-        "canonical": "#e1e3e7",
-        "tonalRamp": [
-          "#0b0b0c",
-          "#242527",
-          "#414244",
-          "#606164",
-          "#818286",
-          "#a3a5a8",
-          "#c8c9cc",
-          "#edeef0"
-        ]
+        "canonical": "#eaedf2",
+        "tonalRamp": ["#111318", "#2c313a", "#49505e", "#697180", "#8b93a1", "#aeb5c2", "#d0d6e0", "#eaedf2"]
       },
       "control": {
         "role": "neutral",
         "displayName": "Control Edge",
-        "canonical": "#aeb3bc",
-        "tonalRamp": [
-          "#0a0b0e",
-          "#232529",
-          "#3f4248",
-          "#5d6169",
-          "#7e828a",
-          "#a1a5ac",
-          "#c6c9cf",
-          "#eceff3"
-        ]
+        "canonical": "#c3c9d4",
+        "tonalRamp": ["#101318", "#292f3a", "#454d5c", "#636c7e", "#828c9f", "#a3adc0", "#c3c9d4", "#eaeef5"]
       },
       "field-edge": {
         "role": "neutral",
         "displayName": "Field Edge",
-        "canonical": "#848992",
-        "tonalRamp": [
-          "#090b0e",
-          "#23252a",
-          "#3f4248",
-          "#5d6169",
-          "#7e828b",
-          "#a1a5ac",
-          "#c6c9cf",
-          "#eceff3"
-        ]
+        "canonical": "#808896",
+        "tonalRamp": ["#101318", "#272c37", "#424959", "#60687a", "#808896", "#a2aab8", "#c5cbd6", "#e9ecf2"]
       },
       "ink": {
         "role": "neutral",
         "displayName": "Ink",
-        "canonical": "#16191f",
-        "tonalRamp": [
-          "#0a0b0e",
-          "#232529",
-          "#3f4247",
-          "#5e6168",
-          "#7f828a",
-          "#a2a5ab",
-          "#c6c9cf",
-          "#eceef3"
-        ]
+        "canonical": "#111318",
+        "tonalRamp": ["#111318", "#2a2e38", "#464c58", "#656b79", "#878d9c", "#aab0bd", "#ced3dc", "#eef0f4"]
       },
       "muted": {
         "role": "neutral",
         "displayName": "Muted",
-        "canonical": "#484e5a",
-        "tonalRamp": [
-          "#090b10",
-          "#22252c",
-          "#3d424b",
-          "#5c616d",
-          "#7c828f",
-          "#a0a5b0",
-          "#c5c9d2",
-          "#ebeff6"
-        ]
+        "canonical": "#49505e",
+        "tonalRamp": ["#10131a", "#262b38", "#404756", "#5c6475", "#7d8597", "#a1a8b7", "#c6ccd7", "#ebeff5"]
       },
       "faint": {
         "role": "neutral",
         "displayName": "Faint",
-        "canonical": "#5a616d",
-        "tonalRamp": [
-          "#090b10",
-          "#21252c",
-          "#3d424b",
-          "#5b626d",
-          "#7c838e",
-          "#9fa5b0",
-          "#c4c9d2",
-          "#ebeff6"
-        ]
+        "canonical": "#5c6473",
+        "tonalRamp": ["#10131a", "#252b38", "#3e4656", "#5c6473", "#7d8595", "#a1a8b6", "#c6ccd6", "#ebeff5"]
       },
       "accent": {
         "role": "primary",
-        "displayName": "Workbench Blue",
-        "canonical": "#1e4a9a",
-        "tonalRamp": [
-          "#000827",
-          "#09224f",
-          "#1e3f7b",
-          "#355eaa",
-          "#5581cf",
-          "#7ea5ea",
-          "#aecafb",
-          "#e6efff"
-        ]
+        "displayName": "Studio Blue",
+        "canonical": "#2563eb",
+        "tonalRamp": ["#06163a", "#0d2b6e", "#1642a5", "#1d4ed8", "#2563eb", "#588ff5", "#94b9fa", "#e6effd"]
       },
       "accent-hover": {
         "role": "primary",
-        "displayName": "Workbench Blue Hover",
-        "canonical": "#133e8d",
-        "tonalRamp": [
-          "#000827",
-          "#09224f",
-          "#1e3f7b",
-          "#355eaa",
-          "#5581cf",
-          "#7ea5ea",
-          "#aecafb",
-          "#e6efff"
-        ]
+        "displayName": "Studio Blue Hover",
+        "canonical": "#1d4ed8",
+        "tonalRamp": ["#051434", "#0c2765", "#153d9c", "#1d4ed8", "#2b63eb", "#5d92f5", "#96bbfa", "#e6effd"]
       },
       "accent-ink": {
         "role": "primary",
         "displayName": "Accent Ink",
-        "canonical": "#f6f8fc",
-        "tonalRamp": [
-          "#0b0b0c",
-          "#242527",
-          "#414244",
-          "#606164",
-          "#818286",
-          "#a3a5a8",
-          "#c8c9cb",
-          "#edeef0"
-        ]
+        "canonical": "#ffffff",
+        "tonalRamp": ["#111318", "#30333b", "#52555f", "#757882", "#999ca6", "#bdbfc8", "#dfe1e8", "#ffffff"]
       },
       "accent-soft": {
         "role": "primary",
         "displayName": "Blue Wash",
-        "canonical": "#d5e0f5",
-        "tonalRamp": [
-          "#080b12",
-          "#20252f",
-          "#3b424f",
-          "#596172",
-          "#798394",
-          "#9da5b5",
-          "#c2c9d7",
-          "#e9eff9"
-        ]
+        "canonical": "#e6effd",
+        "tonalRamp": ["#0a1426", "#1c2e48", "#2e486e", "#466796", "#6488bd", "#8eaee0", "#bcd2f3", "#e6effd"]
       },
       "accent-text": {
         "role": "primary",
         "displayName": "Accent Text",
-        "canonical": "#1a468f",
-        "tonalRamp": [
-          "#000825",
-          "#0a234d",
-          "#1f4077",
-          "#3660a5",
-          "#5682ca",
-          "#7fa6e5",
-          "#adcbfc",
-          "#e5efff"
-        ]
+        "canonical": "#1d4ed8",
+        "tonalRamp": ["#051434", "#0c2765", "#153d9c", "#1d4ed8", "#326df0", "#6898f6", "#9ec0fa", "#e6effd"]
       },
       "dark-frame": {
         "role": "neutral",
         "displayName": "Dark Frame",
-        "canonical": "#121417",
-        "tonalRamp": [
-          "#0a0b0d",
-          "#242527",
-          "#404245",
-          "#5f6165",
-          "#808286",
-          "#a3a5a8",
-          "#c7c9cc",
-          "#edeef1"
-        ]
+        "canonical": "#1f2229",
+        "tonalRamp": ["#111318", "#1f2229", "#343a46", "#4f5767", "#6f7889", "#949cae", "#bcc2cf", "#e6e9f0"]
       },
       "dark-surface": {
         "role": "neutral",
         "displayName": "Dark Surface",
-        "canonical": "#1a1d21",
-        "tonalRamp": [
-          "#0a0b0d",
-          "#232528",
-          "#404246",
-          "#5e6166",
-          "#7f8387",
-          "#a2a5a9",
-          "#c7c9cd",
-          "#eceff1"
-        ]
+        "canonical": "#171a20",
+        "tonalRamp": ["#0e1014", "#171a20", "#292e39", "#424a59", "#626b7c", "#8790a1", "#b3bac7", "#e2e6ee"]
       },
       "dark-raised": {
         "role": "neutral",
         "displayName": "Dark Raised",
-        "canonical": "#23272c",
-        "tonalRamp": [
-          "#0a0b0d",
-          "#232528",
-          "#3f4247",
-          "#5d6267",
-          "#7e8388",
-          "#a1a5aa",
-          "#c6c9ce",
-          "#eceff2"
-        ]
+        "canonical": "#222630",
+        "tonalRamp": ["#12141a", "#222630", "#373d4c", "#525a6d", "#727b8f", "#979fb0", "#bfc5d1", "#e8ebf2"]
       },
       "dark-active": {
         "role": "neutral",
         "displayName": "Dark Active",
-        "canonical": "#2c3138",
-        "tonalRamp": [
-          "#090b0e",
-          "#22252a",
-          "#3e4248",
-          "#5c6269",
-          "#7d838a",
-          "#a1a5ac",
-          "#c5c9cf",
-          "#ebeff3"
-        ]
+        "canonical": "#2d3240",
+        "tonalRamp": ["#13161d", "#2d3240", "#424a5e", "#5c667d", "#7c869d", "#9fa7ba", "#c5cbd8", "#eaedf4"]
       },
       "dark-overlay": {
         "role": "neutral",
         "displayName": "Dark Overlay",
-        "canonical": "#242830",
-        "tonalRamp": [
-          "#090b0f",
-          "#23252a",
-          "#3f4249",
-          "#5d616a",
-          "#7e828b",
-          "#a1a5ad",
-          "#c6c9d0",
-          "#eceef4"
-        ]
+        "canonical": "#242833",
+        "tonalRamp": ["#12141b", "#242833", "#393f50", "#545c70", "#747d91", "#98a0b2", "#c0c6d3", "#e8ebf2"]
       },
       "dark-edge": {
         "role": "neutral",
         "displayName": "Dark Edge",
-        "canonical": "#30353c",
-        "tonalRamp": [
-          "#090b0e",
-          "#22252a",
-          "#3e4248",
-          "#5c6269",
-          "#7d838a",
-          "#a1a5ac",
-          "#c5c9cf",
-          "#ebeff3"
-        ]
+        "canonical": "#343a49",
+        "tonalRamp": ["#151820", "#242833", "#343a49", "#4f586d", "#707a90", "#959eb0", "#bec4d1", "#e7eaf1"]
       },
       "dark-ink": {
         "role": "neutral",
         "displayName": "Dark Ink",
-        "canonical": "#e8eaed",
-        "tonalRamp": [
-          "#0b0b0c",
-          "#242526",
-          "#414244",
-          "#606164",
-          "#818285",
-          "#a4a5a7",
-          "#c8c9cb",
-          "#edeef0"
-        ]
+        "canonical": "#eef0f4",
+        "tonalRamp": ["#171a20", "#2f343f", "#4c5261", "#6d7484", "#9097a6", "#b3b9c5", "#d3d7e0", "#eef0f4"]
       },
       "dark-muted": {
         "role": "neutral",
         "displayName": "Dark Muted",
-        "canonical": "#b2b9c4",
-        "tonalRamp": [
-          "#090b0f",
-          "#22252b",
-          "#3e4249",
-          "#5c626b",
-          "#7d838c",
-          "#a0a5ae",
-          "#c5c9d1",
-          "#ebeff4"
-        ]
+        "canonical": "#b0b7c6",
+        "tonalRamp": ["#161920", "#2c313f", "#464d60", "#666e83", "#8891a5", "#b0b7c6", "#cfd4df", "#eceff4"]
       },
       "dark-faint": {
         "role": "neutral",
         "displayName": "Dark Faint",
-        "canonical": "#9aa2ad",
-        "tonalRamp": [
-          "#090b0f",
-          "#21252b",
-          "#3d424a",
-          "#5b626b",
-          "#7c838d",
-          "#9fa6ae",
-          "#c4cad1",
-          "#ebeff5"
-        ]
+        "canonical": "#9aa3b4",
+        "tonalRamp": ["#161920", "#2a303d", "#434b5d", "#606a7f", "#7f899f", "#9aa3b4", "#c3c9d6", "#e9ecf2"]
       },
       "dark-accent": {
         "role": "primary",
-        "displayName": "Dark Workbench Blue",
-        "canonical": "#5b8fe0",
-        "tonalRamp": [
-          "#000924",
-          "#07234d",
-          "#1c4079",
-          "#3260a7",
-          "#5382cc",
-          "#7da6e7",
-          "#abcbfd",
-          "#e6effe"
-        ]
+        "displayName": "Dark Studio Blue",
+        "canonical": "#58a6ff",
+        "tonalRamp": ["#0a1729", "#132e52", "#1f4a82", "#316bb8", "#58a6ff", "#85c1ff", "#b5dbff", "#e8f3ff"]
       },
       "dark-accent-ink": {
         "role": "primary",
         "displayName": "Dark Accent Ink",
-        "canonical": "#0a1426",
-        "tonalRamp": [
-          "#070b13",
-          "#1e2531",
-          "#394253",
-          "#566277",
-          "#768399",
-          "#9aa6b9",
-          "#c0cada",
-          "#e7effc"
-        ]
+        "canonical": "#0a1729",
+        "tonalRamp": ["#0a1729", "#1c2c44", "#334766", "#50678a", "#7289ab", "#9aaec9", "#c4d2e4", "#ebf1f8"]
       }
     },
     "typographyMeta": {
-      "display": {
-        "displayName": "Display",
-        "purpose": "The Home greeting only."
-      },
-      "heading": {
-        "displayName": "Heading",
-        "purpose": "Page titles in Settings and Customize."
-      },
-      "title": {
-        "displayName": "Title",
-        "purpose": "Session titles, card titles."
-      },
-      "prose": {
-        "displayName": "Prose",
-        "purpose": "Agent messages and the composer; max line 52rem."
-      },
-      "body": {
-        "displayName": "Body",
-        "purpose": "Rows, buttons, menus."
-      },
-      "label": {
-        "displayName": "Label",
-        "purpose": "Chips, section labels, segmented controls, kbd hints."
-      },
-      "caption": {
-        "displayName": "Caption",
-        "purpose": "Timestamps, counts, helper text."
-      },
-      "mono": {
-        "displayName": "Mono",
-        "purpose": "Branch names, commands, paths, token counts and the terminal."
-      }
+      "display": { "displayName": "Display", "purpose": "Home workspace heading." },
+      "heading": { "displayName": "Heading", "purpose": "Page titles in Settings, Usage, and Customize." },
+      "title": { "displayName": "Title", "purpose": "Session titles and card headings." },
+      "prose": { "displayName": "Prose", "purpose": "Agent messages and prompt composer; max line 52rem." },
+      "body": { "displayName": "Body", "purpose": "Buttons, selects, list rows, and menus." },
+      "label": { "displayName": "Label", "purpose": "Small controls, chips, filters, and section labels." },
+      "caption": { "displayName": "Caption", "purpose": "Badges, timestamps, and metadata." },
+      "mono": { "displayName": "Mono", "purpose": "Branch names, diffs, paths, commands, and terminal." }
     },
     "shadows": [
-      {
-        "name": "popover",
-        "value": "0 0 0 1px var(--edge), 0 8px 24px -10px rgb(var(--shadow-tint) / 0.2)",
-        "purpose": "Menus, popovers, tooltips, the command palette."
-      },
-      {
-        "name": "dialog",
-        "value": "0 0 0 1px var(--edge), 0 24px 48px -16px rgb(var(--shadow-tint) / 0.28)",
-        "purpose": "Modal dialogs."
-      },
-      {
-        "name": "card",
-        "value": "0 0 0 1px var(--edge)",
-        "purpose": "Cards and the composer: edge ring only."
-      },
-      {
-        "name": "lift",
-        "value": "0 0 0 1px var(--control), 0 6px 14px -8px rgb(var(--shadow-tint) / 0.2)",
-        "purpose": "A dragged or pinned element."
-      }
+      { "name": "popover", "value": "0 0 0 1px var(--edge), 0 12px 30px -10px rgb(var(--shadow-tint) / 0.14)", "purpose": "Menus, select popups, model menus, and command palette." },
+      { "name": "dialog", "value": "0 0 0 1px var(--edge), 0 24px 48px -16px rgb(var(--shadow-tint) / 0.22)", "purpose": "Modal dialogs." },
+      { "name": "composer", "value": "0 0 0 1px var(--edge), 0 4px 16px -8px rgb(var(--shadow-tint) / 0.08)", "purpose": "Elevated prompt composer container." },
+      { "name": "lift", "value": "0 0 0 1px var(--control), 0 6px 14px -8px rgb(var(--shadow-tint) / 0.16)", "purpose": "Dragged or pinned overlays." }
     ],
     "motion": [
-      {
-        "name": "duration-press",
-        "value": "120ms",
-        "purpose": "Press scale, hover and focus ring colour."
-      },
-      {
-        "name": "duration-tooltip",
-        "value": "150ms",
-        "purpose": "Tooltips."
-      },
-      {
-        "name": "duration-menu",
-        "value": "180ms",
-        "purpose": "Menus, popovers, palette, segmented thumb, list items."
-      },
-      {
-        "name": "duration-panel",
-        "value": "200ms",
-        "purpose": "Panels, collapsibles, page enter, sidebar."
-      },
-      {
-        "name": "duration-dialog",
-        "value": "220ms",
-        "purpose": "Dialogs."
-      },
-      {
-        "name": "duration-toast",
-        "value": "220ms",
-        "purpose": "Toasts."
-      },
-      {
-        "name": "duration-exit",
-        "value": "120ms",
-        "purpose": "Every exit is shorter than its enter."
-      },
-      {
-        "name": "ease-out",
-        "value": "cubic-bezier(0.23, 1, 0.32, 1)",
-        "purpose": "Every enter and state change."
-      },
-      {
-        "name": "ease-in-out",
-        "value": "cubic-bezier(0.77, 0, 0.175, 1)",
-        "purpose": "On-screen movement between two places."
-      },
-      {
-        "name": "press-scale",
-        "value": "0.97",
-        "purpose": "Button press."
-      }
+      { "name": "duration-press", "value": "120ms", "purpose": "Button press scale, hover, and focus transitions." },
+      { "name": "duration-tooltip", "value": "150ms", "purpose": "Tooltips." },
+      { "name": "duration-menu", "value": "180ms", "purpose": "Popovers, select dropdowns, and menus." },
+      { "name": "duration-panel", "value": "200ms", "purpose": "Collapsibles, drawers, and RingMeter progress." },
+      { "name": "duration-dialog", "value": "220ms", "purpose": "Dialogs." },
+      { "name": "duration-toast", "value": "220ms", "purpose": "Toasts." },
+      { "name": "ease-out", "value": "cubic-bezier(0.23, 1, 0.32, 1)", "purpose": "Standard ease for enter and state transitions." },
+      { "name": "press-scale", "value": "0.98", "purpose": "Tactile button active press." }
     ]
   },
   "components": [
@@ -554,89 +211,81 @@
       "name": "Primary Button",
       "kind": "button",
       "refersTo": "button-primary",
-      "description": "Once per screen, the next step.",
+      "description": "36px comfortable primary action button.",
       "html": "<button class=\"ds-btn-primary\">Start session</button>",
-      "css": ".ds-btn-primary{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border:0;border-radius:8px;font-family:\"Geist Variable\",ui-sans-serif,system-ui,sans-serif;font-size:14px;line-height:20px;font-weight:500;cursor:pointer;transition:background-color var(--duration-press) var(--ease-out),color var(--duration-press) var(--ease-out),transform var(--duration-press) var(--ease-out);background:var(--accent);color:var(--accent-ink);}.ds-btn-primary:hover{background:var(--accent-hover)}.ds-btn-primary:active{transform:scale(var(--press-scale))}.ds-btn-primary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}"
-    },
-    {
-      "name": "Ghost Button",
-      "kind": "button",
-      "refersTo": "button-ghost",
-      "description": "Default for toolbars, row actions and every action that is not the next step.",
-      "html": "<button class=\"ds-btn-ghost\">Diff</button>",
-      "css": ".ds-btn-ghost{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border:0;border-radius:8px;font-family:\"Geist Variable\",ui-sans-serif,system-ui,sans-serif;font-size:14px;line-height:20px;font-weight:500;cursor:pointer;transition:background-color var(--duration-press) var(--ease-out),color var(--duration-press) var(--ease-out),transform var(--duration-press) var(--ease-out);height:28px;padding:0 10px;font-size:12px;line-height:16px;background:transparent;color:var(--muted);}.ds-btn-ghost:hover{background:var(--active);color:var(--ink)}.ds-btn-ghost:active{transform:scale(var(--press-scale))}.ds-btn-ghost:focus-visible{outline:2px solid var(--accent);outline-offset:2px}"
+      "css": ".ds-btn-primary{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 14px;border:0;border-radius:10px;font-family:\"Geist Variable\",ui-sans-serif,system-ui,sans-serif;font-size:14px;line-height:20px;font-weight:500;cursor:pointer;background:var(--accent);color:var(--accent-ink);transition:background-color 120ms ease-out,transform 120ms ease-out}.ds-btn-primary:hover{background:var(--accent-hover)}.ds-btn-primary:active{transform:scale(0.98)}.ds-btn-primary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}"
     },
     {
       "name": "Secondary Button",
       "kind": "button",
       "refersTo": "button-secondary",
-      "description": "A second action that reads as a button at rest, such as Cancel next to a primary.",
-      "html": "<button class=\"ds-btn-secondary\">Cancel</button>",
-      "css": ".ds-btn-secondary{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border:0;border-radius:8px;font-family:\"Geist Variable\",ui-sans-serif,system-ui,sans-serif;font-size:14px;line-height:20px;font-weight:500;cursor:pointer;transition:background-color var(--duration-press) var(--ease-out),color var(--duration-press) var(--ease-out),transform var(--duration-press) var(--ease-out);height:28px;padding:0 10px;font-size:12px;line-height:16px;background:var(--raised);color:var(--ink);}.ds-btn-secondary:hover{background:var(--active)}.ds-btn-secondary:active{transform:scale(var(--press-scale))}.ds-btn-secondary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}"
+      "description": "36px raised button with subtle edge border for resting actions like Sidebar New.",
+      "html": "<button class=\"ds-btn-secondary\">New session</button>",
+      "css": ".ds-btn-secondary{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 14px;border:1px solid var(--edge);border-radius:10px;font-family:\"Geist Variable\",ui-sans-serif,system-ui,sans-serif;font-size:14px;line-height:20px;font-weight:500;cursor:pointer;background:var(--raised);color:var(--ink);transition:background-color 120ms ease-out,border-color 120ms ease-out,transform 120ms ease-out}.ds-btn-secondary:hover{background:var(--active);border-color:var(--control)}.ds-btn-secondary:active{transform:scale(0.98)}.ds-btn-secondary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}"
     },
     {
-      "name": "Outline Button",
+      "name": "Ghost Button",
       "kind": "button",
-      "refersTo": "button-outline",
-      "description": "Pickers and triggers that open a menu.",
-      "html": "<button class=\"ds-btn-outline\" aria-haspopup=\"menu\">main</button>",
-      "css": ".ds-btn-outline{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border:0;border-radius:8px;font-family:\"Geist Variable\",ui-sans-serif,system-ui,sans-serif;font-size:14px;line-height:20px;font-weight:500;cursor:pointer;transition:background-color var(--duration-press) var(--ease-out),color var(--duration-press) var(--ease-out),transform var(--duration-press) var(--ease-out);height:28px;padding:0 10px;font-size:12px;line-height:16px;background:var(--surface);color:var(--ink);box-shadow:inset 0 0 0 1px var(--edge);}.ds-btn-outline:hover{background:var(--raised);box-shadow:inset 0 0 0 1px var(--control)}.ds-btn-outline:focus-visible{outline:2px solid var(--accent);outline-offset:2px}"
+      "refersTo": "button-ghost",
+      "description": "36px transparent navigation and toolbar button.",
+      "html": "<button class=\"ds-btn-ghost\">Customize</button>",
+      "css": ".ds-btn-ghost{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 14px;border:0;border-radius:10px;font-family:\"Geist Variable\",ui-sans-serif,system-ui,sans-serif;font-size:14px;line-height:20px;font-weight:500;cursor:pointer;background:transparent;color:var(--muted);transition:background-color 120ms ease-out,color 120ms ease-out}.ds-btn-ghost:hover{background:var(--active);color:var(--ink)}.ds-btn-ghost:focus-visible{outline:2px solid var(--accent);outline-offset:2px}"
     },
     {
-      "name": "Chip",
-      "kind": "chip",
-      "refersTo": "chip",
-      "description": "Account, model, permission and branch pickers.",
-      "html": "<button class=\"ds-chip\">Opus</button>",
-      "css": ".ds-chip{display:inline-flex;align-items:center;height:28px;padding:0 8px;border:0;border-radius:9999px;background:color-mix(in srgb,var(--raised) 60%,transparent);box-shadow:inset 0 0 0 1px var(--edge);color:var(--ink);font-family:\"Geist Variable\",ui-sans-serif,system-ui,sans-serif;font-size:12px;line-height:16px;font-weight:500;cursor:pointer;transition:background-color var(--duration-press) var(--ease-out)}.ds-chip:hover{background:var(--active)}.ds-chip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}"
+      "name": "Select Trigger",
+      "kind": "input",
+      "refersTo": "select",
+      "description": "Single dropdown used for Settings default mode and solo session view.",
+      "html": "<button class=\"ds-select\" role=\"combobox\" aria-expanded=\"false\"><span>Orchestrator</span><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"m6 9 6 6 6-6\"/></svg></button>",
+      "css": ".ds-select{display:inline-flex;align-items:center;justify-content:space-between;gap:8px;height:36px;padding:0 10px 0 12px;border:1px solid var(--edge);border-radius:10px;background:var(--surface);color:var(--ink);font-family:\"Geist Variable\",ui-sans-serif,system-ui,sans-serif;font-size:14px;line-height:20px;cursor:pointer;transition:background-color 120ms ease-out,border-color 120ms ease-out}.ds-select:hover{background:var(--raised);border-color:var(--control)}.ds-select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}"
     },
     {
-      "name": "Mode Switch",
-      "kind": "custom",
-      "refersTo": "segmented",
-      "description": "Orchestrator | Chat | Terminal; the selected pill slides between equal-width segments.",
-      "html": "<div class=\"ds-seg\" role=\"group\"><button aria-pressed=\"true\">Orchestrator</button><button aria-pressed=\"false\">Chat</button><button aria-pressed=\"false\">Terminal</button></div>",
-      "css": ".ds-seg{display:inline-grid;grid-auto-flow:column;grid-auto-columns:1fr;height:28px;padding:2px;border-radius:8px;background:var(--well);font-family:\"Geist Variable\",ui-sans-serif,system-ui,sans-serif;font-size:12px;line-height:16px;font-weight:500}.ds-seg button{padding:0 10px;border:0;border-radius:6px;background:transparent;color:var(--muted);cursor:pointer;font:inherit;transition:color var(--duration-press) var(--ease-out)}.ds-seg button:hover{color:var(--ink)}.ds-seg button[aria-pressed=true]{background:var(--surface);color:var(--ink);box-shadow:0 0 0 1px var(--edge)}.ds-seg button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}"
-    },
-    {
-      "name": "Text Field",
+      "name": "Text Input",
       "kind": "input",
       "refersTo": "input",
-      "description": "Surface fill, field-edge ring, solid accent focus outline.",
-      "html": "<input class=\"ds-input\" placeholder=\"Search sessions\">",
-      "css": ".ds-input{height:32px;padding:0 10px;border:0;border-radius:8px;background:var(--surface);color:var(--ink);box-shadow:inset 0 0 0 1px var(--field-edge);font-family:\"Geist Variable\",ui-sans-serif,system-ui,sans-serif;font-size:14px;line-height:20px}.ds-input::placeholder{color:var(--faint)}.ds-input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}"
+      "description": "36px form input with crisp field border.",
+      "html": "<input class=\"ds-input\" placeholder=\"Search items...\">",
+      "css": ".ds-input{height:36px;padding:0 12px;border:1px solid var(--field-edge);border-radius:10px;background:var(--surface);color:var(--ink);font-family:\"Geist Variable\",ui-sans-serif,system-ui,sans-serif;font-size:14px;line-height:20px}.ds-input::placeholder{color:var(--faint)}.ds-input:hover{border-color:var(--muted)}.ds-input:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-color:var(--accent)}"
     },
     {
-      "name": "Sidebar Row",
+      "name": "Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Rounded 14px surface container with full 1px border and optional semantic wash.",
+      "html": "<div class=\"ds-card\">Needs attention</div>",
+      "css": ".ds-card{padding:16px;border:1px solid var(--edge);border-radius:14px;background:var(--raised);color:var(--ink);font-family:\"Geist Variable\",ui-sans-serif,system-ui,sans-serif;font-size:14px;line-height:20px}"
+    },
+    {
+      "name": "List Row",
       "kind": "nav",
-      "refersTo": "sidebar-row",
-      "description": "52px two-line session row; active fill when selected, no stripe.",
-      "html": "<a class=\"ds-row\" href=\"#\" aria-current=\"page\"><span class=\"ds-row-title\">Fix login redirect</span><span class=\"ds-row-meta\">factory · 4m ago</span></a>",
-      "css": ".ds-row{display:flex;flex-direction:column;justify-content:center;height:52px;padding:0 10px;border-radius:10px;color:var(--ink);text-decoration:none;font-family:\"Geist Variable\",ui-sans-serif,system-ui,sans-serif;font-size:14px;line-height:20px;transition:background-color var(--duration-press) var(--ease-out)}.ds-row:hover{background:var(--raised)}.ds-row[aria-current=page]{background:var(--active)}.ds-row-meta{color:var(--muted);font-size:11px;line-height:16px}.ds-row:focus-visible{outline:2px solid var(--accent);outline-offset:2px}"
+      "refersTo": "list-row",
+      "description": "Minimum 44px row item used in sidebar sessions and lists.",
+      "html": "<button class=\"ds-list-row\">Fix login redirect</button>",
+      "css": ".ds-list-row{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:10px 14px;border:0;border-radius:10px;background:transparent;color:var(--ink);text-align:left;font-family:\"Geist Variable\",ui-sans-serif,system-ui,sans-serif;font-size:14px;line-height:20px;cursor:pointer;transition:background-color 120ms ease-out}.ds-list-row:hover{background:var(--active)}.ds-list-row:focus-visible{outline:2px solid var(--accent);outline-offset:2px}"
     },
     {
-      "name": "Terminal",
-      "kind": "custom",
-      "refersTo": "terminal",
-      "description": "Dark pane in both themes for the real terminal.",
-      "html": "<pre class=\"ds-term\">$ npm test\n  12 passing</pre>",
-      "css": ".ds-term{margin:0;padding:8px 12px;border-radius:10px;background:#121417;color:#e8eaed;font:400 12px/18px \"Geist Mono Variable\",ui-monospace,\"SF Mono\",monospace}"
+      "name": "Status Badge",
+      "kind": "chip",
+      "refersTo": "badge",
+      "description": "24px matte semantic pill for session and queue status.",
+      "html": "<span class=\"ds-badge\">Approval</span>",
+      "css": ".ds-badge{display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:9999px;background:var(--accent-soft);color:var(--accent-text);font-family:\"Geist Variable\",ui-sans-serif,system-ui,sans-serif;font-size:11px;line-height:16px;font-weight:500}"
     }
   ],
   "narrative": {
-    "northStar": "The Quiet Workbench",
-    "overview": "Factory is a workbench, not a showroom. The agents' work is the content: transcripts, plans, diffs and terminal output. Everything around it recedes to hairlines, tonal surfaces and quiet text so the one thing that needs the user stands out. The look is dense like a code editor and calm like a notebook, in the spirit of Linear, GitHub, Notion and Vercel, without copying any of them.\n\nThe palette, Geist type, both themes and the component style stay as they are (PRODUCT.md: keep the current look). This system tightens how they are used: one filled button per screen, ghost controls everywhere else, compact heights, depth from tone and 1px rings instead of shadows, and short motion that moves only transform and opacity.\n\nThe user may have ADHD. Every screen answers \"what do I do next\" with one obvious control, keeps place across navigation, and never animates for decoration.",
+    "northStar": "Polished Studio Workbench",
+    "overview": "Factory is a calm, tactile desktop workbench in the lineage of Antigravity, Claude Code, and Codex. Agent output carries the density while chrome recedes into layered neutral surfaces, crisp hairlines, and generous breathing room.\n\nEvery control uses consistent `@base-ui/react` + CVA primitives with comfortable 36px touch/click targets, soft 10px to 16px corners, matte semantic icons, and zero visible keyboard shortcut chrome.",
     "keyCharacteristics": [
-      "One primary (accent-filled) control per screen; everything else is ghost, secondary or outline.",
-      "Controls are 28px (sm) or 32px (default) high; 24px only inside dense rows.",
-      "Depth is tonal: frame, surface, raised, active, overlay. Shadows only on things that float.",
-      "Motion is 120 to 220ms, transform and opacity only, with a reduced-motion variant for every transition.",
-      "Three work modes share one shell: Orchestrator, Chat and Terminal."
+      "Consistent reusable `@base-ui/react` + CVA primitives everywhere with zero raw form buttons or textareas outside `app/src/components/ui/`.",
+      "Comfortable 36px default / 32px sm controls and 44px minimum list rows.",
+      "Matte Lucide status icons and full 1px tinted cards with zero neon glows.",
+      "Single Select dropdown (`ModeSwitch`) inside `Settings -> Sessions`; no Home mode segmented bar.",
+      "Clean Light and Dark studio neutral themes backed by automated WCAG contrast tests."
     ],
     "rules": [
       {
         "name": "The One Voice Rule",
-        "body": "The accent fill appears on at most one control per screen: the next step. When a permission card, an approval bar and a send button are visible together, only the one that unblocks the session is filled.",
+        "body": "The accent fill appears on at most one control per screen: the next step.",
         "section": "colors"
       },
       {
@@ -650,24 +299,24 @@
         "section": "typography"
       },
       {
-        "name": "The Float-Only Rule",
-        "body": "A shadow means the layer floats above the page. Buttons, cards, inputs and rows never cast one.",
-        "section": "elevation"
+        "name": "The Matte Clarity Rule",
+        "body": "Status never glows or pulses with neon halos; state reads through matte icons, compact text labels, and full-border tinted cards.",
+        "section": "colors"
       }
     ],
     "dos": [
-      "Do give each screen exactly one accent-filled control, the next step.",
-      "Do use ghost buttons for toolbars, row actions and secondary actions; 28px high by default.",
-      "Do use the duration tokens; never write a raw duration in a component.",
-      "Do keep a shortcut on every frequent action and show it in the palette.",
-      "Do keep place: switching mode, page or theme never resets scroll or the composer draft."
+      "Do reuse the UI primitives in `app/src/components/ui/` for every interactive button, text input, textarea, select dropdown, card, list row, page header, empty state, and status badge.",
+      "Do size default action buttons and fields to 36px (`h-9`) and secondary toolbar buttons to 32px (`h-8`) so controls feel effortless to click.",
+      "Do keep Orchestrator as the natural default flow on Home and place session mode selection inside `Settings -> Sessions` via `ModeSwitch`.",
+      "Do surface running/approval/failed states with matte icons, readable labels, and full-border tinted `Card` surfaces.",
+      "Do preserve user place across navigation and mode changes."
     ],
     "donts": [
-      "Don't add a shadow to a button, card or input.",
-      "Don't animate height, width, top, left or flex-grow.",
-      "Don't run any transition longer than 220ms or shorter than 120ms.",
-      "Don't use colour as the only marker of state; pair it with a label or icon.",
-      "Don't use translucent focus rings; the focus ring is a solid 2px accent outline."
+      "Don't render raw HTML `<button>`, `<textarea>`, or `<select>` elements outside `app/src/components/ui/`.",
+      "Don't add glowing neon status dots, pulsing rings, or sidebar `<StageTrack>` progress bars.",
+      "Don't put a 3-button mode bar on Home or render visible `<Kbd>` shortcut keys, badges, or legend footers in the UI.",
+      "Don't put one-sided vertical colored stripes (`border-l-2`) on rounded cards.",
+      "Don't animate layout geometry (`height`, `width`, `top`, `left`, `flex-grow`) or exceed 220ms transitions."
     ]
   }
 }

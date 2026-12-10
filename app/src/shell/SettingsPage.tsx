@@ -60,10 +60,10 @@ function ThemeChoice() {
       className="grid grid-cols-5 gap-3"
     >
       {THEMES.map(({ id, label }) => (
-        <Toggle key={id} value={id} className="group flex w-full flex-col items-start gap-2 rounded-md text-left ui-focus">
+        <Toggle key={id} value={id} className="group flex w-full flex-col items-start gap-2 rounded-lg text-left ui-focus">
           <span
             aria-hidden
-            className="relative aspect-[8/5] w-full overflow-hidden rounded-md shadow-card outline-2 outline-offset-0 outline-transparent transition-[outline-color,outline-offset] duration-(--duration-press) ease-(--ease-out) group-data-[pressed]:outline-offset-2 group-data-[pressed]:outline-accent"
+            className="relative aspect-[8/5] w-full overflow-hidden rounded-lg shadow-card outline-2 outline-offset-0 outline-transparent transition-[outline-color,outline-offset] duration-(--duration-press) ease-(--ease-out) group-data-[pressed]:outline-offset-2 group-data-[pressed]:outline-accent"
           >
             <SchemePreview scheme={id === "dark" ? "dark" : "light"} palette={palette} />
             {id === "system" && <SchemePreview scheme="dark" palette={palette} className="[clip-path:inset(0_0_0_50%)]" />}
@@ -86,10 +86,10 @@ function PaletteChoice() {
       className="grid grid-cols-5 gap-3"
     >
       {PALETTES.map(({ id, label }) => (
-        <Toggle key={id} value={id} className="group flex w-full flex-col items-start gap-2 rounded-md text-left ui-focus">
+        <Toggle key={id} value={id} className="group flex w-full flex-col items-start gap-2 rounded-lg text-left ui-focus">
           <span
             aria-hidden
-            className="relative aspect-[8/5] w-full overflow-hidden rounded-md shadow-card outline-2 outline-offset-0 outline-transparent transition-[outline-color,outline-offset] duration-(--duration-press) ease-(--ease-out) group-data-[pressed]:outline-offset-2 group-data-[pressed]:outline-accent"
+            className="relative aspect-[8/5] w-full overflow-hidden rounded-lg shadow-card outline-2 outline-offset-0 outline-transparent transition-[outline-color,outline-offset] duration-(--duration-press) ease-(--ease-out) group-data-[pressed]:outline-offset-2 group-data-[pressed]:outline-accent"
           >
             <SchemePreview scheme={scheme} palette={id} />
           </span>
@@ -154,7 +154,7 @@ function SessionsRows() {
     <>
       <Panel title="New sessions">
         <SettingRow label="Default mode" description="Claude Code starts new sessions in this mode." value={defaultMode}>
-          <ModeSwitch label="Default mode" shortcuts={false} value={defaultMode} onChange={setDefaultMode} />
+          <ModeSwitch label="Default mode" value={defaultMode} onChange={setDefaultMode} />
         </SettingRow>
         <div className="border-t border-rule">
           <SettingRow label="Default model" description="The model and effort the Orchestrator of a new session starts on." value={`${model} ${effort}`}>
@@ -412,7 +412,7 @@ export function SettingsPage({ claude, section }: { claude: ClaudeResult; sectio
   const [rechecked, setRechecked] = useState<ClaudeResult | null>(null);
   return (
     <div key={section} data-enter className="relative min-h-0 min-w-0 flex-1 overflow-y-auto">
-      <div className={cn("w-full px-8", section === "statistics" ? "pb-6 pt-6" : "pb-12 pt-10")}>
+      <div className={cn("w-full px-8", section === "statistics" ? "pb-4 pt-4" : "pb-8 pt-8")}>
         <Content section={section} claude={rechecked ?? claude} onResult={setRechecked} />
       </div>
     </div>

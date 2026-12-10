@@ -165,24 +165,23 @@ test("the lead model and effort prefs seed the composer pickers", async () => {
   expect(createJobArgs()).toEqual({ project_path: "~/code/web", prompt: "Tidy the README", mode: "auto", view: "chat", model: "claude-haiku-5-5", effort: "low" });
 });
 
-test("a failed session is the Next step and shows a visible word in the sidebar", async () => {
+test("a failed session shows a visible word in the sidebar without duplicating on Home", async () => {
   const failed: ProjectSummary[] = [{ path: "~/code/app", name: "app", sessions: [{ id: "j2", title: "Broken build", status: "failed" }] }];
   render(<Shell projects={failed} />);
   await act(async () => {});
-  const next = screen.getByRole("region", { name: "Next step" });
-  expect(within(next).getByText("Broken build")).not.toBeNull();
   const sidebar = screen.getByRole("navigation", { name: "Sessions" });
+  expect(within(sidebar).getByText("Broken build")).not.toBeNull();
   expect(within(sidebar).getByText("Failed")).not.toBeNull();
+  expect(within(screen.getByRole("main")).queryByText("Broken build")).toBeNull();
 });
 
-test("Needs attention lists a finished session as ready to merge and leaves out merged and running ones", async () => {
+test("the sidebar shows finished, merged, and working status labels cleanly", async () => {
   const mixed: ProjectSummary[] = [
     {
       path: "~/code/app",
       name: "app",
       sessions: [
         { id: "j3", title: "Finished search", status: "done", lastActiveAt: 9 },
-        { id: "j6", title: "Earlier finish", status: "done", lastActiveAt: 1 },
         { id: "j4", title: "Old header work", status: "merged" },
         { id: "j5", title: "Busy refactor", status: "building" },
       ],
@@ -190,11 +189,11 @@ test("Needs attention lists a finished session as ready to merge and leaves out 
   ];
   render(<Shell projects={mixed} />);
   await act(async () => {});
-  const needsYou = screen.getByRole("region", { name: "Needs attention" });
-  expect(within(needsYou).getByText("Finished search")).not.toBeNull();
-  expect(within(needsYou).getByText("Ready to merge")).not.toBeNull();
-  expect(within(needsYou).queryByText("Old header work")).toBeNull();
-  expect(within(needsYou).queryByText("Busy refactor")).toBeNull();
+  const sidebar = screen.getByRole("navigation", { name: "Sessions" });
+  expect(within(sidebar).getByText("Finished search")).not.toBeNull();
+  expect(within(sidebar).getByText("Busy refactor")).not.toBeNull();
+  expect(within(sidebar).getByText("Merged")).not.toBeNull();
+  expect(within(screen.getByRole("main")).queryByRole("region", { name: "Needs attention" })).toBeNull();
 });
 
 test("the session title bar shows the project path on hover", async () => {
@@ -212,7 +211,7 @@ test("the sidebar title drags the window", async () => {
   expect(screen.getByRole("heading", { name: "Factory" }).hasAttribute("data-tauri-drag-region")).toBe(true);
 });
 
-test("Home lists only the sessions the sidebar filter shows and leaves merged ones out", async () => {
+test("the sidebar filter controls visible sessions without duplicating them on Home", async () => {
   const now = Date.now() / 1000;
   localStorage.setItem("factory.sessionWindow", "3");
   render(
@@ -231,8 +230,10 @@ test("Home lists only the sessions the sidebar filter shows and leaves merged on
     />,
   );
   await act(async () => {});
-  const main = screen.getByRole("main");
-  expect(within(main).queryByText("Old failure")).toBeNull();
-  expect(within(main).queryByText("Shipped work")).toBeNull();
-  expect(within(main).getByText("Fresh idea")).not.toBeNull();
+  const sidebar = screen.getByRole("navigation", { name: "Sessions" });
+  expect(within(sidebar).queryByText("Old failure")).toBeNull();
+  expect(within(sidebar).getByText("Shipped work")).not.toBeNull();
+  expect(within(sidebar).getByText("Fresh idea")).not.toBeNull();
+  expect(within(screen.getByRole("main")).queryByText("Fresh idea")).toBeNull();
+  expect(within(screen.getByRole("main")).queryByText("Shipped work")).toBeNull();
 });

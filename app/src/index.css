@@ -5,43 +5,43 @@
 :root,
 .scheme-light {
   color-scheme: light;
-  --frame: #e9eaed;
-  --surface: #f6f7f8;
-  --raised: #eff0f2;
-  --active: #e0e2e6;
-  --overlay: #fbfbfc;
-  --well: #eceef0;
-  --edge: #d3d6db;
-  --rule: #e1e3e7;
-  --control: #aeb3bc;
-  --field-edge: #848992;
-  --ink: #16191f;
-  --muted: #484e5a;
-  --faint: #5a616d;
-  --accent: #1e4a9a;
-  --accent-hover: #133e8d;
-  --accent-ink: #f6f8fc;
-  --accent-soft: #d5e0f5;
-  --accent-text: #1a468f;
-  --shadow-tint: 20 24 32;
-  --positive: #357430;
-  --negative: #ba2b28;
-  --warning: #b9570e;
+  --frame: #f2f3f6;
+  --surface: #ffffff;
+  --raised: #f7f8fa;
+  --active: #e9ecf1;
+  --overlay: #ffffff;
+  --well: #f1f3f6;
+  --edge: #e1e4eb;
+  --rule: #eaedf2;
+  --control: #c3c9d4;
+  --field-edge: #808896;
+  --ink: #111318;
+  --muted: #49505e;
+  --faint: #5c6473;
+  --accent: #2563eb;
+  --accent-hover: #1d4ed8;
+  --accent-ink: #ffffff;
+  --accent-soft: #e6effd;
+  --accent-text: #1d4ed8;
+  --shadow-tint: 17 19 24;
+  --positive: #15803d;
+  --negative: #dc2626;
+  --warning: #b45309;
 
-  --running: #357430;
-  --running-soft: #ddf3da;
+  --running: #15803d;
+  --running-soft: #e7f6ec;
   --waiting: var(--faint);
   --waiting-soft: var(--active);
-  --done: #067396;
-  --done-soft: #d7f0fb;
-  --failed: #ba2b28;
-  --failed-soft: #ffe6e3;
-  --approval: #b9570e;
-  --approval-soft: #fde3cf;
-  --running-ink: #295a24;
-  --approval-ink: #8a3f0a;
-  --failed-ink: #9e2320;
-  --done-ink: #0b5872;
+  --done: #0369a1;
+  --done-soft: #e6f4fb;
+  --failed: #dc2626;
+  --failed-soft: #feeceb;
+  --approval: #b45309;
+  --approval-soft: #fef3e2;
+  --running-ink: #14532d;
+  --approval-ink: #7c2d12;
+  --failed-ink: #991b1b;
+  --done-ink: #0c4a6e;
 
   --pill-positive-bg: var(--running-soft);
   --pill-positive-ink: var(--running-ink);
@@ -54,22 +54,22 @@
   --pill-info-bg: var(--done-soft);
   --pill-info-ink: var(--done-ink);
 
-  --diff-add: #357430;
-  --diff-add-bg: #e4f4e1;
-  --diff-add-strong: #bbe1b6;
-  --diff-remove: #ba2b28;
-  --diff-remove-bg: #ffe9e6;
-  --diff-remove-strong: #fcc0b8;
+  --diff-add: #15803d;
+  --diff-add-bg: #e7f6ec;
+  --diff-add-strong: #bce3c8;
+  --diff-remove: #dc2626;
+  --diff-remove-bg: #feeceb;
+  --diff-remove-strong: #f9c2bf;
 
   --chart-1: var(--accent);
   --chart-input: oklch(from var(--accent) 0.45 c h);
-  --chart-cache-write: oklch(from var(--accent) 0.6 calc(c * 0.65) h);
+  --chart-cache-write: oklch(from var(--accent) 0.54 calc(c * 0.65) h);
   --chart-output: var(--chart-3);
   --chart-2: oklch(0.56 0.1 200);
   --chart-3: oklch(0.57 0.15 50);
   --chart-4: oklch(0.55 0.13 300);
   --chart-5: oklch(0.58 0.12 85);
-  --chart-other: oklch(0.62 0.02 260);
+  --chart-other: oklch(0.58 0.02 260);
   --chart-grid: var(--edge);
   --chart-area: 0.16;
   --chart-heat-0: var(--active);
@@ -78,11 +78,11 @@
   --chart-heat-3: oklch(from var(--accent) 0.53 calc(c * 0.85) h);
   --chart-heat-4: oklch(from var(--accent) 0.43 c h);
 
-  --elev-popover: 0 0 0 1px var(--edge), 0 8px 24px -10px rgb(var(--shadow-tint) / 0.2);
-  --elev-dialog: 0 0 0 1px var(--edge), 0 24px 48px -16px rgb(var(--shadow-tint) / 0.28);
-  --elev-composer: 0 0 0 1px var(--edge);
+  --elev-popover: 0 0 0 1px var(--edge), 0 12px 30px -10px rgb(var(--shadow-tint) / 0.14);
+  --elev-dialog: 0 0 0 1px var(--edge), 0 24px 48px -16px rgb(var(--shadow-tint) / 0.22);
+  --elev-composer: 0 0 0 1px var(--edge), 0 4px 16px -8px rgb(var(--shadow-tint) / 0.08);
   --elev-card: 0 0 0 1px var(--edge);
-  --elev-lift: 0 0 0 1px var(--control), 0 6px 14px -8px rgb(var(--shadow-tint) / 0.2);
+  --elev-lift: 0 0 0 1px var(--control), 0 6px 14px -8px rgb(var(--shadow-tint) / 0.16);
 
   --duration-press: 120ms;
   --duration-tooltip: 150ms;
@@ -93,56 +93,56 @@
   --duration-toast: 220ms;
   --duration-loop: 2.4s;
 
-  --press-scale: 0.97;
+  --press-scale: 0.98;
 }
 
 :root[data-theme="dark"],
 .scheme-dark {
   color-scheme: dark;
-  --frame: #121417;
-  --surface: #1a1d21;
-  --raised: #23272c;
-  --active: #2c3138;
-  --overlay: #242830;
-  --well: #16191c;
-  --edge: #30353c;
-  --rule: #2d3238;
-  --control: #4a515b;
-  --field-edge: #6b737e;
-  --ink: #e8eaed;
-  --muted: #b2b9c4;
-  --faint: #9aa2ad;
-  --accent: #5b8fe0;
-  --accent-hover: #679cee;
-  --accent-ink: #0a1426;
-  --accent-soft: #1b2c4d;
-  --accent-text: #8fb4ee;
-  --shadow-tint: 4 5 8;
-  --positive: #79c77c;
-  --negative: #f2716a;
-  --warning: #f0904a;
+  --frame: #1f2229;
+  --surface: #171a20;
+  --raised: #222630;
+  --active: #2d3240;
+  --overlay: #242833;
+  --well: #14171c;
+  --edge: #343a49;
+  --rule: #323846;
+  --control: #4a5266;
+  --field-edge: #757f94;
+  --ink: #eef0f4;
+  --muted: #b0b7c6;
+  --faint: #9aa3b4;
+  --accent: #58a6ff;
+  --accent-hover: #73b5ff;
+  --accent-ink: #0a1729;
+  --accent-soft: #1c2e48;
+  --accent-text: #85c1ff;
+  --shadow-tint: 8 10 14;
+  --positive: #4ade80;
+  --negative: #f87171;
+  --warning: #f59e0b;
 
-  --running: #79c77c;
-  --running-soft: #182c18;
+  --running: #4ade80;
+  --running-soft: #12281b;
   --waiting: var(--faint);
   --waiting-soft: var(--active);
-  --done: #76c3e5;
-  --done-soft: #112d38;
-  --failed: #f2716a;
-  --failed-soft: #3b1c1a;
-  --approval: #f0904a;
-  --approval-soft: #3a2414;
-  --running-ink: #80cd82;
-  --approval-ink: #f59a55;
-  --failed-ink: #fb817a;
-  --done-ink: #7dcaeb;
+  --done: #38bdf8;
+  --done-soft: #102534;
+  --failed: #f87171;
+  --failed-soft: #2d1517;
+  --approval: #f59e0b;
+  --approval-soft: #2a1f10;
+  --running-ink: #86efac;
+  --approval-ink: #fcd34d;
+  --failed-ink: #fca5a5;
+  --done-ink: #7dd3fc;
 
-  --diff-add: #79c77c;
-  --diff-add-bg: #152715;
-  --diff-add-strong: #244d26;
-  --diff-remove: #f47b74;
-  --diff-remove-bg: #321a18;
-  --diff-remove-strong: #6a2c29;
+  --diff-add: #4ade80;
+  --diff-add-bg: #112418;
+  --diff-add-strong: #1e422b;
+  --diff-remove: #f87171;
+  --diff-remove-bg: #2a1517;
+  --diff-remove-strong: #5c2528;
 
   --chart-1: var(--accent);
   --chart-input: oklch(from var(--accent) 0.64 c h);
@@ -161,9 +161,9 @@
   --chart-heat-3: oklch(from var(--accent) 0.66 calc(c * 0.8) h);
   --chart-heat-4: oklch(from var(--accent) 0.8 c h);
 
-  --elev-popover: 0 0 0 1px var(--edge), 0 10px 28px -8px rgb(var(--shadow-tint) / 0.55);
-  --elev-dialog: 0 0 0 1px var(--control), 0 28px 56px -16px rgb(var(--shadow-tint) / 0.7);
-  --elev-composer: 0 0 0 1px var(--edge);
+  --elev-popover: 0 0 0 1px var(--edge), 0 14px 36px -8px rgb(var(--shadow-tint) / 0.6);
+  --elev-dialog: 0 0 0 1px var(--control), 0 28px 56px -16px rgb(var(--shadow-tint) / 0.72);
+  --elev-composer: 0 0 0 1px var(--edge), inset 0 1px 0 0 rgb(255 255 255 / 0.04);
   --elev-card: 0 0 0 1px var(--edge);
   --elev-lift: 0 0 0 1px var(--control), 0 8px 16px -10px rgb(var(--shadow-tint) / 0.6);
 }

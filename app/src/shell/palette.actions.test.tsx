@@ -48,10 +48,10 @@ const option = (label: string) => screen.getAllByRole("option").find((node) => n
 
 const keysOf = (label: string) => [...(option(label)?.querySelectorAll("kbd") ?? [])].map((node) => node.textContent);
 
-test.each(GLOBAL)("without a session %s is listed with its shortcut", (label, keys) => {
+test.each(GLOBAL)("without a session %s is listed without shortcut badges", (label) => {
   setup();
   expect(option(label)).toBeTruthy();
-  expect(keysOf(label)).toEqual(keys);
+  expect(keysOf(label)).toEqual([]);
 });
 
 test("without a session the session actions are absent", () => {
@@ -60,9 +60,10 @@ test("without a session the session actions are absent", () => {
   expect(option("Approve plan")).toBeUndefined();
 });
 
-test.each(SESSION)("with a session %s is listed with its shortcut", (label, keys) => {
+test.each(SESSION)("with a session %s is listed without shortcut badges", (label) => {
   setup({ id: "j1", title: "Fix login", status: "waiting", view: "chat", solo: true });
-  expect(keysOf(label)).toEqual(keys);
+  expect(option(label)).toBeTruthy();
+  expect(keysOf(label)).toEqual([]);
 });
 
 test("a chat session offers Terminal and a terminal session offers Chat", () => {
@@ -85,7 +86,8 @@ test("a pinned and archived session offers the reverse", () => {
 
 test("Approve plan, Merge and Stop agent appear for the status that allows them", () => {
   setup({ id: "j1", title: "Fix login", status: "awaiting_approval", planReady: true });
-  expect(keysOf("Approve plan")).toEqual(["Ctrl", "↵"]);
+  expect(option("Approve plan")).toBeTruthy();
+  expect(keysOf("Approve plan")).toEqual([]);
   expect(option("Merge")).toBeUndefined();
   expect(option("Stop agent")).toBeUndefined();
   cleanup();

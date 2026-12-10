@@ -2,8 +2,8 @@ import { ChevronLeft, ChevronRight, Lock, Search } from "lucide-react";
 import { useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
-import { Kbd } from "@/components/ui/kbd";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import type { CustomizeItem, CustomizeSource } from "@/ipc";
 import { readPersisted, writePersisted } from "@/lib/persisted";
@@ -139,13 +139,14 @@ function ItemRow({ item, max, projectPath, end, endWidth, onSelect }: RowProps) 
   const badgesId = useId();
   return (
     <li className="group/row relative flex items-center gap-3 px-4 py-2.5 transition-colors duration-(--duration-press) hover:bg-active/40">
-      <button
+      <Button
         type="button"
+        variant="ghost"
         data-item={item.id}
         aria-labelledby={nameId}
         aria-describedby={item.description ? `${badgesId} ${descriptionId}` : badgesId}
         onClick={() => onSelect(item.id)}
-        className="flex min-w-0 flex-1 items-center gap-4 rounded-sm text-left ui-focus after:absolute after:inset-0"
+        className="h-auto min-w-0 flex-1 items-center justify-start gap-4 rounded-sm px-0 py-0 text-left font-normal hover:bg-transparent after:absolute after:inset-0"
       >
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="flex min-w-0 items-center gap-2">
@@ -165,7 +166,7 @@ function ItemRow({ item, max, projectPath, end, endWidth, onSelect }: RowProps) 
         </span>
         <Weight item={item} max={max} />
         <ChevronRight aria-hidden className="size-4 shrink-0 text-faint transition-colors duration-(--duration-press) group-hover/row:text-muted" />
-      </button>
+      </Button>
       {endWidth && <div className="relative z-10 flex w-16 shrink-0 items-center justify-end gap-0.5">{end}</div>}
     </li>
   );
@@ -276,20 +277,19 @@ export function ItemBrowser({ items, selected, onSelect, detail, empty, viewKey 
 
   const list = () => {
     if (items.length === 0) {
-      return (
-        <div className={cn(cardClass, "flex flex-col items-start gap-3 px-5 py-6")}>
-          <p className="text-body text-pretty text-muted">{empty}</p>
-        </div>
-      );
+      return <EmptyState title={empty} className="px-5 py-6" />;
     }
     if (shown.length === 0) {
       return (
-        <div className={cn(cardClass, "flex flex-col items-start gap-3 px-5 py-6")}>
-          <p className="text-body text-pretty text-muted">{query.trim() ? `Nothing matches “${query.trim()}”.` : "Nothing to show with this filter."}</p>
-          <Button variant="outline" size="sm" onClick={clear}>
-            Show all
-          </Button>
-        </div>
+        <EmptyState
+          title={query.trim() ? `Nothing matches “${query.trim()}”.` : "Nothing to show with this filter."}
+          action={
+            <Button variant="outline" size="sm" onClick={clear}>
+              Show all
+            </Button>
+          }
+          className="px-5 py-6"
+        />
       );
     }
     return groups.map((group) => (
@@ -319,7 +319,7 @@ export function ItemBrowser({ items, selected, onSelect, detail, empty, viewKey 
           {items.length > 0 && (
             <>
               <div className="relative w-64 max-w-full">
-                <Search aria-hidden className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-faint" />
+                <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-faint" />
                 <Input
                   id={searchId}
                   type="search"
@@ -328,9 +328,8 @@ export function ItemBrowser({ items, selected, onSelect, detail, empty, viewKey 
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
                   onKeyDown={(event) => event.key === "Escape" && query && (event.preventDefault(), setQuery(""))}
-                  className="pr-8 pl-8"
+                  className="pl-9"
                 />
-                {!query && <Kbd className="absolute top-1/2 right-2 -translate-y-1/2">/</Kbd>}
               </div>
               {filters.length > 1 && (
                 <ToggleGroup aria-label="Show" value={[filter.value]} onValueChange={([next]) => next && setView({ filter: next as Filter })}>
@@ -362,9 +361,9 @@ export function ItemBrowser({ items, selected, onSelect, detail, empty, viewKey 
           {narrowed && shown.length > 0 && (
             <p className="px-4 text-label text-faint">
               {count(shown.length)} of {count(items.length)} shown.{" "}
-              <button type="button" onClick={clear} className="rounded-sm text-accent-text ui-focus hover:underline">
+              <Button type="button" variant="link" size="xs" onClick={clear} className="h-auto px-0 font-normal">
                 Show all
-              </button>
+              </Button>
             </p>
           )}
         </div>

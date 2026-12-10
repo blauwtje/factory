@@ -235,14 +235,15 @@ export function JobView({ jobId, focus, onCustomizeMcp, onNew, onHome }: { jobId
           )}
           <div className="ml-auto flex shrink-0 items-center gap-1">
             {job && !job.cleaned_up && (
-              <button
+              <Button
                 type="button"
+                variant={changesOpen ? "secondary" : "ghost"}
+                size="sm"
                 aria-pressed={changesOpen}
                 onClick={() => setChangesOpen((open) => !open)}
-                className={cn("ui-press flex h-7 cursor-pointer items-center rounded-md px-2 text-label font-medium ui-focus hover:text-ink", changesOpen ? "text-ink" : "text-muted")}
               >
                 Diff
-              </button>
+              </Button>
             )}
             {busMessages.length > 0 && (
               <CollapsibleTrigger className="ui-press flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-md px-2 text-label font-medium text-muted ui-focus hover:text-ink">

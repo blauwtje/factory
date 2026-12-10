@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
+import { cardVariants } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
-export const cardClass = "rounded-xl border border-edge bg-raised p-4";
+export const cardClass = cardVariants({ className: "p-4" });
 export const tipClass = "rounded-lg bg-overlay px-3 py-2 text-label shadow-popover";
 
 export function Panel({ title, aside, children, className }: { title: string; aside?: ReactNode; children: ReactNode; className?: string }) {

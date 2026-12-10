@@ -35,7 +35,7 @@ export const sourceLabel = (item: CustomizeItem) => (item.source === "plugin" &&
 export const inContext = (items: CustomizeItem[]) => items.filter((item) => item.kind !== "plugin");
 
 export function tokenText(value: number | null, exact: boolean) {
-  if (value === null) return "—";
+  if (value === null) return "-";
   if (value === 0 || exact) return formatTokens(value);
   return `~${formatTokens(value)}`;
 }

@@ -125,7 +125,7 @@ test("a second turn leaves Idle at its Init event and returns to Idle at its Res
   expect(sidebar.getByText("Idle")).not.toBeNull();
 });
 
-test("a session with an open permission request is offered as the Next step", async () => {
+test("a session with an open permission request updates its sidebar status to Needs approval", async () => {
   mockIPC(
     (cmd) =>
       cmd === "list_jobs"
@@ -137,10 +137,12 @@ test("a session with an open permission request is offered as the Next step", as
   );
   mockWindows("main");
   render(<App />);
-  await within(await screen.findByRole("navigation", { name: "Sessions" })).findByText("Fix login");
+  const sidebar = within(await screen.findByRole("navigation", { name: "Sessions" }));
+  await sidebar.findByText("Fix login");
   expect(screen.queryByRole("region", { name: "Needs attention" })).toBeNull();
   await act(() => emit("agent-event", { job_id: "j1", agent_id: "a1", event: { ControlRequest: { request_id: "r1", tool_name: "Bash", input: { command: "npm test" } } } }));
-  expect(within(screen.getByRole("region", { name: "Next step" })).getByText("Fix login")).not.toBeNull();
+  expect(sidebar.getByText("Needs approval")).not.toBeNull();
+  expect(screen.queryByRole("region", { name: "Next step" })).toBeNull();
 });
 
 test("picking a colour in Settings sets the palette on the root", async () => {

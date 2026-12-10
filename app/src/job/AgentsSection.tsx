@@ -1,7 +1,8 @@
 import { SquareTerminal } from "lucide-react";
 import type { BackgroundTask } from "@/chat/types";
+import { Button } from "@/components/ui/button";
 import type { Tokens } from "@/ipc";
-import { STATUS_WORD, StatusDot } from "@/shell/status";
+import { STATUS_WORD, StatusIcon } from "@/shell/status";
 import type { JobStatus } from "@/shell/types";
 import { formatTokens } from "@/stats/format";
 import { cn } from "@/lib/utils";
@@ -33,7 +34,7 @@ type Props = {
   onSelect: (id: string) => void;
 };
 
-const rowClass = "ui-press flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left ui-focus-inset transition-colors duration-(--duration-press) hover:bg-active";
+const rowClass = "h-auto w-full justify-start gap-2 rounded-lg px-2.5 py-2 text-left font-normal hover:bg-active";
 
 export function AgentsSection({ subagents, shellRows, current, asking, tokens, onSelect }: Props) {
   if (subagents.length === 0 && shellRows.length === 0) return <p className="px-2 text-label text-muted">No subagents yet. The Orchestrator starts them once the plan takes shape.</p>;
@@ -45,10 +46,10 @@ export function AgentsSection({ subagents, shellRows, current, asking, tokens, o
         const word = asked ? { word: "Needs permission", className: STATUS_WORD.awaiting_approval?.className } : { word: AGENT_STATUS_LABELS[status], className: WORD_CLASS[status] };
         const used = tokens.get(agent.id);
         return (
-          <button key={agent.id} type="button" aria-current={agent.id === current.id || undefined} onClick={() => onSelect(agent.id)} className={cn(rowClass, "aria-current:bg-active")}>
+          <Button key={agent.id} type="button" variant="ghost" aria-current={agent.id === current.id || undefined} onClick={() => onSelect(agent.id)} className={cn(rowClass, "aria-current:bg-active")}>
             <AgentGlyph name={agent.name} role={agent.role} className="size-5 rounded [&>svg]:size-3" />
             <span className="min-w-0 flex-1 truncate text-label text-ink">{agent.name}</span>
-            <StatusDot status={asked ? "awaiting_approval" : DOT_STATUS[status]} />
+            <StatusIcon status={asked ? "awaiting_approval" : DOT_STATUS[status]} />
             <span className={cn("text-label", word.className)}>{word.word}</span>
             {used && (
               <span className="font-mono text-caption tabular-nums text-faint">
@@ -56,18 +57,18 @@ export function AgentsSection({ subagents, shellRows, current, asking, tokens, o
                 <span className="sr-only"> tokens</span>
               </span>
             )}
-          </button>
+          </Button>
         );
       })}
       {shellRows.length > 0 && (
         <>
           <p className="px-2 pt-2 pb-1 text-caption text-faint">Background shells</p>
           {shellRows.map(({ agent, task }) => (
-            <button key={`${agent.id}-${task.task_id}`} type="button" onClick={() => onSelect(agent.id)} className={rowClass}>
+            <Button key={`${agent.id}-${task.task_id}`} type="button" variant="ghost" onClick={() => onSelect(agent.id)} className={rowClass}>
               <SquareTerminal aria-hidden className="size-4 shrink-0 text-faint" />
               <span className="min-w-0 flex-1 truncate font-mono text-label text-ink">{task.description}</span>
               <span className="text-caption text-muted">{agent.name}</span>
-            </button>
+            </Button>
           ))}
         </>
       )}

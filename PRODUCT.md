@@ -30,7 +30,7 @@ The app sits next to an editor and a terminal on macOS. Sessions run for minutes
 
 ## Brand Commitments
 
-- Keep the current look: the existing palette, type (Geist), dark and light themes and component style stay. Changes go to layout, flow, copy, feedback, motion and speed.
+- Polished Antigravity / Claude Code / Codex minimalist Light and Dark studio look: layered neutral obsidian and alabaster surfaces, Geist Variable and Geist Mono typography, strict `@base-ui/react` + Tailwind v4 component consistency, comfortable 36px tactile controls, matte status legibility without neon glow, and no visible keyboard shortcuts.
 - Playful, not gamified: small moments of delight and a friendly voice are welcome; streaks, points, levels and badges are out.
 
 ## Product Principles

@@ -2,7 +2,6 @@ import { useEffect, useState, type ReactNode } from "react";
 import { motion } from "motion/react";
 import { CircleCheck, CircleX, GitMerge, Hand, Loader2, Sparkles, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Kbd, KbdGroup } from "@/components/ui/kbd";
 import { Popover, PopoverClose, PopoverContent, PopoverDescription, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
 import { duration, ease } from "@/lib/motion";
 import { isMac } from "@/lib/platform";
@@ -16,10 +15,10 @@ export type Action = { kind: "approve" | "merge"; run: () => Promise<void> };
 type Look = { icon: LucideIcon; ink: string; title: string; band?: string };
 
 const TONES: Record<Tone, Look> = {
-  approval: { icon: Hand, ink: "text-approval-ink", title: "text-approval-ink", band: "bg-approval-soft" },
+  approval: { icon: Hand, ink: "text-approval-ink", title: "text-approval-ink", band: "border border-[color-mix(in_oklab,var(--approval)_36%,var(--edge))] bg-approval-soft/40" },
   running: { icon: Sparkles, ink: "text-running", title: "text-ink" },
   done: { icon: CircleCheck, ink: "text-done", title: "text-ink" },
-  failed: { icon: CircleX, ink: "text-failed-ink", title: "text-failed-ink", band: "bg-failed-soft" },
+  failed: { icon: CircleX, ink: "text-failed-ink", title: "text-failed-ink", band: "border border-[color-mix(in_oklab,var(--failed)_36%,var(--edge))] bg-failed-soft/40" },
 };
 
 function isTyping(target: EventTarget | null) {
@@ -38,8 +37,6 @@ function useShortcut(action: Action | undefined, run: () => void) {
     return () => window.removeEventListener("keydown", onKey);
   }, [action, run]);
 }
-
-const onAccent = "border-transparent bg-accent-ink/15 text-accent-ink";
 
 function ConfirmMerge({ pending, onConfirm, children }: { pending: boolean; onConfirm: () => void; children: ReactNode }) {
   const [open, setOpen] = useState(false);
@@ -76,14 +73,9 @@ export function ActionButton({ action }: { action: Action }) {
   const spinner = pending && <Loader2 aria-hidden data-loader className="animate-spin" />;
   if (action.kind === "approve") {
     return (
-      <Button variant="primary" onClick={run} disabled={pending} aria-keyshortcuts={isMac ? "Meta+Enter" : "Control+Enter"} className="shrink-0 gap-2 pr-2">
+      <Button variant="primary" onClick={run} disabled={pending} className="shrink-0 gap-2">
+        {spinner}
         Approve
-        {spinner || (
-          <KbdGroup aria-hidden>
-            <Kbd className={onAccent}>{isMac ? "⌘" : "Ctrl"}</Kbd>
-            <Kbd className={onAccent}>↵</Kbd>
-          </KbdGroup>
-        )}
       </Button>
     );
   }
@@ -111,9 +103,9 @@ export function SessionStatus({ summary, onRetry, retryLabel = "Retry" }: { summ
         initial={{ opacity: 0, y: -4 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: duration.panel, ease: ease.out }}
-        className={cn("flex items-start gap-2.5 text-label", look.band && ["-mx-3 rounded-lg px-3 py-2", look.band])}
+        className={cn("flex items-center gap-2.5 text-label", look.band && ["rounded-xl px-4 py-3", look.band])}
       >
-        <Icon aria-hidden className={cn("mt-px size-3.5 shrink-0", look.ink)} />
+        <Icon aria-hidden className={cn("size-4 shrink-0", look.ink)} />
         <p className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
           <span className={cn("min-w-0 font-medium [overflow-wrap:anywhere]", look.title)}>{summary.title}</span>
           <span className="text-pretty text-muted">{summary.detail}</span>

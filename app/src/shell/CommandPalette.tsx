@@ -3,12 +3,11 @@ import { Archive, Bot, ChartColumn, Check, CornerDownLeft, Copy, GitCompare, Git
 import { useEffect, useState, type ReactNode } from "react";
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
-import { Kbd, KbdGroup } from "@/components/ui/kbd";
 import { searchSessions, type SearchHit } from "@/ipc";
 import { ProjectAvatar } from "./brand";
 import { cn } from "@/lib/utils";
-import { actionsFor, hintOf, type ActionId } from "./shortcuts";
-import { STATUS_TONE, STATUS_WORD, StatusDot } from "./status";
+import { actionsFor, type ActionId } from "./shortcuts";
+import { STATUS_TONE, STATUS_WORD, StatusIcon } from "./status";
 import { STATUS_LABELS, type JobStatus, type ProjectSummary, type SessionSummary } from "./types";
 
 type Props = {
@@ -21,7 +20,7 @@ type Props = {
   onRun: (id: ActionId) => void;
 };
 
-type Entry = { id: string; label: string; icon: ReactNode; status?: JobStatus; keys?: string[]; project?: string; hit?: SearchHit; run: () => void };
+type Entry = { id: string; label: string; icon: ReactNode; status?: JobStatus; project?: string; hit?: SearchHit; run: () => void };
 type Group = { value: string; icon?: ReactNode; items: Entry[] };
 
 const RECENT = 4;
@@ -122,7 +121,7 @@ export function CommandPalette({ open, onOpenChange, projects, onSelect, onOpenH
   const sessionEntry = (session: SessionSummary, project?: ProjectSummary): Entry => ({
     id: session.id,
     label: session.title,
-    icon: <StatusDot status={session.status} className="mx-1" />,
+    icon: <StatusIcon status={session.status} />,
     status: session.status,
     project: project?.name,
     run: () => onSelect(session.id),
@@ -137,7 +136,7 @@ export function CommandPalette({ open, onOpenChange, projects, onSelect, onOpenH
   const actionEntries = (forSession: boolean): Entry[] =>
     actionsFor(session)
       .filter((action) => (action.session ?? false) === forSession)
-      .map(({ id, label, keys }) => ({ id, label, icon: icon(ACTION_ICONS[id]), keys: keys && hintOf(keys), run: () => onRun(id) }));
+      .map(({ id, label }) => ({ id, label, icon: icon(ACTION_ICONS[id]), run: () => onRun(id) }));
 
   const groups: Group[] = [
     { value: "Recent", items: recent.map(({ project, session }) => sessionEntry(session, project)) },
@@ -193,9 +192,8 @@ export function CommandPalette({ open, onOpenChange, projects, onSelect, onOpenH
                         onOpenChange(false);
                         entry.run();
                       }}
-                      className={cn("group min-h-9 gap-3 rounded-lg px-3", entry.hit && "items-start py-2.5")}
+                      className={cn("group min-h-10 gap-3 rounded-lg px-3", entry.hit && "items-start py-2.5")}
                     >
-                      <span aria-hidden className="absolute inset-y-1.5 left-0 hidden w-0.5 rounded-full bg-accent group-data-[highlighted]:block" />
                       <span className={cn("flex size-4 shrink-0 items-center justify-center", entry.hit && "mt-0.5")}>{entry.icon}</span>
                       {entry.hit ? (
                         <span className="flex min-w-0 flex-1 flex-col gap-1">
@@ -211,13 +209,6 @@ export function CommandPalette({ open, onOpenChange, projects, onSelect, onOpenH
                           <span className="min-w-0 flex-1 truncate">{entry.label}</span>
                           {entry.project && <span className="max-w-40 shrink-0 truncate text-label text-faint">{entry.project}</span>}
                           {entry.status && <StatusWord status={entry.status} />}
-                          {entry.keys && (
-                            <KbdGroup aria-hidden>
-                              {entry.keys.map((key) => (
-                                <Kbd key={key}>{key}</Kbd>
-                              ))}
-                            </KbdGroup>
-                          )}
                         </>
                       )}
                       <CornerDownLeft aria-hidden className={cn("hidden size-3.5 shrink-0 text-faint group-data-[highlighted]:block", entry.hit && "mt-1")} />
@@ -227,21 +218,6 @@ export function CommandPalette({ open, onOpenChange, projects, onSelect, onOpenH
               </Autocomplete.Group>
             )}
           </CommandList>
-          <div className="flex shrink-0 items-center gap-4 border-t border-rule px-5 py-2.5 text-label text-faint">
-            <span className="flex items-center gap-1.5">
-              <Kbd>↑</Kbd>
-              <Kbd>↓</Kbd>
-              to move
-            </span>
-            <span className="flex items-center gap-1.5">
-              <Kbd>↵</Kbd>
-              to open
-            </span>
-            <span className="ml-auto flex items-center gap-1.5">
-              <Kbd>Esc</Kbd>
-              to close
-            </span>
-          </div>
         </Command>
       </DialogContent>
     </Dialog>

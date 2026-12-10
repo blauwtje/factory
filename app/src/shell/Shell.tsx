@@ -80,13 +80,13 @@ function Breadcrumb({ page, section, selected, onRoot }: { page: Page; section: 
   if (isOverlay(page)) {
     return (
       <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-label">
-        <button type="button" onClick={onRoot} className="ui-press -ml-1.5 flex h-7 items-center rounded-md px-1.5 text-muted ui-focus hover:text-ink">
+        <Button type="button" variant="ghost" size="sm" onClick={onRoot} className="-ml-2 px-2 text-muted hover:text-ink">
           {NAV_LABELS[page]}
-        </button>
+        </Button>
         <span aria-hidden className="text-faint">
           /
         </span>
-        <span aria-current="page" className="px-1 text-ink">
+        <span aria-current="page" className="px-1 font-medium text-ink">
           {SECTIONS.find((entry) => entry.id === section)?.label}
         </span>
       </nav>
@@ -285,7 +285,6 @@ export function Shell({ projects, claude = CLAUDE_UNCHECKED, onSessionsChanged }
                           selectedId={page === "session" ? selectedId : null}
                           onSelect={select}
                           onHome={() => newSession()}
-                          onUsage={() => openOverlay("settings", "usage")}
                           onNewSession={newSession}
                           onSearch={() => setPaletteOpen(true)}
                           onCustomize={(event) => openOverlay("customize", "overview", slideOnClick(event, "in-right"))}
@@ -298,10 +297,10 @@ export function Shell({ projects, claude = CLAUDE_UNCHECKED, onSessionsChanged }
               </div>
             </aside>
           </Panel>
-          <Separator aria-label="Resize sidebar" className="relative w-px bg-edge outline-none transition-colors duration-(--duration-press) before:absolute before:inset-y-0 before:-left-1 before:-right-2 hover:bg-accent/50 focus-visible:bg-accent focus-visible:shadow-[0_0_0_1px_var(--accent)] data-[separator=active]:bg-accent" />
+          <Separator aria-label="Resize sidebar" className="relative w-px bg-transparent outline-none transition-colors duration-(--duration-press) before:absolute before:inset-y-0 before:-left-1 before:-right-2 hover:bg-accent/50 focus-visible:bg-accent focus-visible:shadow-[0_0_0_1px_var(--accent)] data-[separator=active]:bg-accent" />
           <Panel id="main" elementRef={main} minSize={480}>
-            <div className="flex h-full min-w-0 flex-col bg-surface">
-              <header data-tauri-drag-region className={cn("flex h-11 shrink-0 items-center gap-3 pl-4 pr-3", collapsed && (isMac ? "pl-[78px]" : "pl-2"))}>
+            <div className={cn("flex h-full min-w-0 flex-col bg-surface", !collapsed && "border-l border-edge md:mt-1.5 md:h-[calc(100%-0.375rem)] md:rounded-tl-xl md:border-t")}>
+              <header data-tauri-drag-region className={cn("flex h-12 shrink-0 items-center gap-3 border-b border-rule pl-4 pr-3", collapsed && (isMac ? "pl-[78px]" : "pl-2"))}>
                 {collapsed && (
                   <Tooltip>
                     <TooltipTrigger render={<Button variant="ghost" size="icon-sm" ref={showSidebar} aria-label="Show sidebar" onClick={toggleSidebar} />}>
@@ -330,7 +329,7 @@ export function Shell({ projects, claude = CLAUDE_UNCHECKED, onSessionsChanged }
                     </div>
                   )}
                   {page === "session" && selectedId && <JobView key={selectedId} jobId={selectedId} focus={focus} onCustomizeMcp={() => openOverlay("customize", "mcp")} onNew={() => newSession(selected?.project.path)} onHome={() => select(null)} />}
-                  {page === "home" && <Home projects={live} compose={compose} onOpen={select} onCreated={created} />}
+                  {page === "home" && <Home projects={live} compose={compose} onCreated={created} />}
                 </div>
               </main>
             </div>

@@ -5,6 +5,7 @@ import { TextShimmer } from "@/components/motion/text-shimmer";
 import { CopyButton } from "@/components/ai/code-block";
 import { ToolInput, ToolOutput } from "@/components/ai/tool";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { DiffView, lineCounts, type LineCounts } from "./DiffView";
 import { copyLabel, errorLine, inputText, readableName, toolDuration, toolKind, toolState, toolTarget, summaryParts, type ToolState } from "./tools";
@@ -60,14 +61,16 @@ function RowHeader({ verb, label, target, path, mono = true, state, extra, copy 
           <span>{verb}</span>
         </CollapsibleTrigger>
         {target && path ? (
-          <button
+          <Button
             type="button"
+            variant="link"
+            size="xs"
             onClick={openFile(path)}
-            className="relative min-w-0 cursor-pointer truncate rounded-sm font-mono text-label text-faint ui-focus transition-colors duration-(--duration-press) hover:text-ink hover:underline"
+            className="relative h-auto min-w-0 truncate px-0 font-mono text-label font-normal text-faint hover:text-ink"
             title={target}
           >
             {target}
-          </button>
+          </Button>
         ) : (
           target && (
             <span className={cn("min-w-0 truncate text-faint", mono && "font-mono text-label")} title={target}>

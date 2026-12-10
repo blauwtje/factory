@@ -55,7 +55,14 @@ const renderJob = () =>
   );
 
 const endTerminal = async () => {
-  fireEvent.click(await screen.findByRole("button", { name: "Chat" }));
+  fireEvent.click(await screen.findByRole("combobox", { name: "Session view" }));
+  const option = await screen.findByRole("option", { name: "Chat" });
+  fireEvent.pointerMove(option);
+  fireEvent.pointerDown(option);
+  fireEvent.mouseDown(option);
+  fireEvent.pointerUp(option);
+  fireEvent.mouseUp(option);
+  fireEvent.click(option);
   return screen.findByRole("alertdialog");
 };
 
